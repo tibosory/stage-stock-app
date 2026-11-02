@@ -814,10 +814,15 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
     await database.runAsync(CONSO_SNAPSHOT_INSERT_SQL + tuples, chunk.flat());
   }
 
+  const pendingDeletes = await loadPendingInventoryDeletions();
+  const deletedPretIds = new Set(pendingDeletes.filter(d => d.table === 'prets').map(d => d.id));
+  const deletedPretLineIds = new Set(
+    pendingDeletes.filter(d => d.table === 'pret_materiels').map(d => d.id)
+  );
   const prets = filterSnapshotRowsByUnsyncedIds(
     (snap.prets ?? []).filter((p): p is Record<string, unknown> => Boolean(p?.id)),
     unsyncedPrets
-  );
+  ).filter(p => !deletedPretIds.has(String(p.id)));
   const perPret = 18;
   const pretChunk = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / perPret));
   const pretRows = prets.map(pretSnapshotParams);
@@ -829,6 +834,8 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
 
   const pms = (snap.pret_materiels ?? []).filter(
     (pm): pm is Record<string, unknown> => Boolean(pm?.id && pm?.pret_id && pm?.materiel_id)
+  ).filter(
+    pm => !deletedPretIds.has(String(pm.pret_id)) && !deletedPretLineIds.has(String(pm.id))
   );
   const perPm = 6;
   const pmChunk = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / perPm));
@@ -1090,6 +1097,24 @@ async function shouldFullPushBecauseInventoryMismatch(
     remoteMateriels: remote.materiels,
     remoteConsommables: remote.consommables,
   });
+}
+
+/** Pousse un ou plusieurs libellés de catégorie (rename) sans attendre Envoyer tout. */
+export async function pushCategoryRows(rows: Record<string, unknown>[]): Promise<boolean> {
+  if (rows.length === 0) return true;
+  const guard = await canCallApiSync('pushCategoryRows');
+  if (!guard.ok) return false;
+  if (!(await isEndpointConfigured(null))) return false;
+  const res = await inventoryApiFetch(
+    '/api/sync/bulk',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categories: rows }),
+    },
+    null
+  );
+  return res.ok;
 }
 
 export async function syncToInventoryApi(

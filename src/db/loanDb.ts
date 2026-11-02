@@ -510,6 +510,12 @@ export async function deletePret(id: string, database?: LoanDbExecutor): Promise
         }
       }
     }
+    const { logInventoryDeletion } = await import('./regieDeletionSyncDb');
+    for (const item of items) {
+      if (item.id) await logInventoryDeletion('pret_materiels', item.id, db);
+    }
+    await logInventoryDeletion('prets', id, db);
+    await db.runAsync('DELETE FROM pret_materiels WHERE pret_id = ?', [id]);
     await db.runAsync('DELETE FROM prets WHERE id = ?', [id]);
   });
 }

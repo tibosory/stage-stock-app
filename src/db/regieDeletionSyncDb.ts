@@ -6,7 +6,7 @@ export type RegieDeletionTable =
   | 'positions'
   | 'position_photos';
 
-export type InventoryDeletionTable = 'materiels' | 'consommables';
+export type InventoryDeletionTable = 'materiels' | 'consommables' | 'categories' | 'prets' | 'pret_materiels';
 
 const REGIE_TABLE_NAMES: RegieDeletionTable[] = [
   'conduites',
@@ -17,7 +17,13 @@ const REGIE_TABLE_NAMES: RegieDeletionTable[] = [
   'position_photos',
 ];
 
-const INVENTORY_TABLE_NAMES: InventoryDeletionTable[] = ['materiels', 'consommables'];
+const INVENTORY_TABLE_NAMES: InventoryDeletionTable[] = [
+  'pret_materiels',
+  'prets',
+  'materiels',
+  'consommables',
+  'categories',
+];
 
 export type DeletionSyncDb = {
   runAsync(sql: string, params?: readonly unknown[]): Promise<unknown>;
