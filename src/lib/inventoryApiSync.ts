@@ -154,6 +154,7 @@ type Snapshot = {
   tour_lieu_refs?: Record<string, unknown>[];
   ap_capi_lieu_refs?: Record<string, unknown>[];
   ap_capi_spectacle_refs?: Record<string, unknown>[];
+  capi_pret_liens?: Record<string, unknown>[];
   ap_capi_contact_refs?: Record<string, unknown>[];
   ap_capi_espace_refs?: Record<string, unknown>[];
   ap_capi_planning_refs?: Record<string, unknown>[];
@@ -531,6 +532,36 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
       ]);
       await database.runAsync(
         `INSERT OR REPLACE INTO ap_capi_lieu_refs (id, kind, nom, adresse, ville, capi_ref, created_at, updated_at) VALUES ${tuples}`,
+        flat
+      );
+    }
+  }
+
+  if (Array.isArray(snap.capi_pret_liens)) {
+    await database.runAsync('DELETE FROM capi_pret_liens');
+    const liens = snap.capi_pret_liens.filter(
+      (s): s is Record<string, unknown> =>
+        Boolean(s?.id && s?.libelle && s?.capi_ref && (s.kind === 'spectacle' || s.kind === 'evenement'))
+    );
+    const perLien = 9;
+    const lienChunk = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / perLien));
+    for (let i = 0; i < liens.length; i += lienChunk) {
+      const chunk = liens.slice(i, i + lienChunk);
+      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      const nowIso = new Date().toISOString();
+      const flat = chunk.flatMap(s => [
+        String(s.id),
+        String(s.kind),
+        String(s.libelle),
+        s.detail != null ? String(s.detail) : null,
+        s.date_debut != null ? String(s.date_debut) : null,
+        s.date_fin != null ? String(s.date_fin) : null,
+        String(s.capi_ref),
+        s.created_at != null ? String(s.created_at) : nowIso,
+        s.updated_at != null ? String(s.updated_at) : nowIso,
+      ]);
+      await database.runAsync(
+        `INSERT OR REPLACE INTO capi_pret_liens (id, kind, libelle, detail, date_debut, date_fin, capi_ref, created_at, updated_at) VALUES ${tuples}`,
         flat
       );
     }

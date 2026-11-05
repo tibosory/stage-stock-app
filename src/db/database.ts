@@ -32,6 +32,19 @@ export const getDB = async (): Promise<SQLite.SQLiteDatabase> => {
 };
 
 async function runSchemaMigrations(database: SQLite.SQLiteDatabase): Promise<void> {
+  await database.execAsync(`
+    CREATE TABLE IF NOT EXISTS capi_pret_liens (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      libelle TEXT NOT NULL,
+      detail TEXT,
+      date_debut TEXT,
+      date_fin TEXT,
+      capi_ref TEXT NOT NULL,
+      created_at TEXT,
+      updated_at TEXT
+    );
+  `);
   // Legacy installs may not have these tracking tables yet.
   // Ensure they exist before ALTER/INDEX migration steps that reference them.
   await database.execAsync(`
@@ -1207,6 +1220,12 @@ export const getCategories = async (): Promise<Categorie[]> => {
 export const insertCategorie = async (nom: string, parentId?: string | null): Promise<string> => {
   const mod = await import('./catalogDb');
   return mod.insertCategorie(nom, parentId);
+};
+
+/** @deprecated Use `src/db/catalogDb.ts` */
+export const updateCategorie = async (id: string, nom: string): Promise<void> => {
+  const mod = await import('./catalogDb');
+  return mod.updateCategorie(id, nom);
 };
 
 /** @deprecated Use `src/db/catalogDb.ts` */

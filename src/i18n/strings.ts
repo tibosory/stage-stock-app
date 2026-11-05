@@ -877,6 +877,11 @@ const fr: Dict = {
   'loans.field.recipientHint':
     'Choisissez un contact CAPI synchronisé (préfixe « CAPI · ») ou saisissez librement puis enregistrez au répertoire.',
   'loans.field.capiContactPrefix': 'CAPI · ',
+  'loans.field.showOrEvent': 'Spectacle ou événement',
+  'loans.field.showOrEventNone': 'Aucun',
+  'loans.field.showOrEventEmpty': 'Aucun spectacle synchronisé. Recevez les données du serveur pour les voir ici.',
+  'loans.field.spectaclePrefix': 'Spectacle — ',
+  'loans.field.eventPrefix': 'Événement — ',
   'loans.field.borrower': 'Emprunteur',
   'loans.field.fullName': 'Nom complet',
   'loans.field.borrowerAccountOptional': 'Compte emprunteur (optionnel)',
@@ -3020,6 +3025,11 @@ const en: Dict = {
   'loans.field.recipientHint':
     'Pick a synced CAPI contact (prefix “CAPI ·”) or type freely then save to the directory.',
   'loans.field.capiContactPrefix': 'CAPI · ',
+  'loans.field.showOrEvent': 'Show or event',
+  'loans.field.showOrEventNone': 'None',
+  'loans.field.showOrEventEmpty': 'No show synced yet. Receive server data to see them here.',
+  'loans.field.spectaclePrefix': 'Show — ',
+  'loans.field.eventPrefix': 'Event — ',
   'loans.field.borrower': 'Borrower',
   'loans.field.fullName': 'Full name',
   'loans.field.borrowerAccountOptional': 'Borrower account (optional)',

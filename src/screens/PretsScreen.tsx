@@ -11,7 +11,9 @@ import { fr } from 'date-fns/locale';
 import { Colors } from '../theme/colors';
 import { getMateriel } from '../db/inventoryDb';
 import { findMaterielForTourScan } from '../db/inventoryOpsDb';
+import { listCapiPretLiens } from '../db/capiPretLienDb';
 import { getBeneficiaires, insertBeneficiaire, updateBeneficiaire } from '../db/metadataDb';
+import { composeCommentaireLien, lienKeyDepuisCommentaire, noteSansLien } from '../lib/capiPretLien';
 import { isCapiBeneficiaireId, pushAccueilProContactToCapi } from '../lib/capiAccueilProApi';
 import {
   getPrets,
@@ -364,6 +366,8 @@ function PretModal({ visible, onClose, onSaved, item, authUser, readOnly, borrow
   const [retourReel, setRetourReel] = useState('');
   const [valeurEstimee, setValeurEstimee] = useState('');
   const [commentaire, setCommentaire] = useState('');
+  const [lienKey, setLienKey] = useState('');
+  const [liensPret, setLiensPret] = useState<Awaited<ReturnType<typeof listCapiPretLiens>>>([]);
   const [allMateriels, setAllMateriels] = useState<Materiel[]>([]);
   /** Quantités déjà réservées sur d’autres demandes (lots). */
   const [reservedByMaterielId, setReservedByMaterielId] = useState<Record<string, number>>({});
@@ -451,6 +455,22 @@ function PretModal({ visible, onClose, onSaved, item, authUser, readOnly, borrow
     [beneficiaires, t]
   );
 
+  const lienOptions = useMemo(
+    () => [
+      { label: t('loans.field.showOrEventNone'), value: '' },
+      ...liensPret.map(l => ({
+        value: `${l.kind}:${l.capi_ref}`,
+        label: `${l.kind === 'spectacle' ? t('loans.field.spectaclePrefix') : t('loans.field.eventPrefix')}${l.libelle}`,
+      })),
+    ],
+    [liensPret, t],
+  );
+
+  useEffect(() => {
+    if (!visible) return;
+    listCapiPretLiens().then(setLiensPret).catch(() => setLiensPret([]));
+  }, [visible]);
+
   useEffect(() => {
     if (!visible) {
       setQtyByNameKey({});
@@ -522,7 +542,8 @@ function PretModal({ visible, onClose, onSaved, item, authUser, readOnly, borrow
       setRetourPrevu(item.retour_prevu ?? '');
       setRetourReel(item.retour_reel ?? '');
       setValeurEstimee(item.valeur_estimee?.toString() ?? '');
-      setCommentaire(item.commentaire ?? '');
+      setLienKey(lienKeyDepuisCommentaire(item.commentaire));
+      setCommentaire(noteSansLien(item.commentaire));
       setEmprunteurUserId(item.emprunteur_user_id ?? '');
       setSignatureB64(item.signature_emprunteur_data ?? null);
       setRappelJoursAvant(
@@ -536,6 +557,7 @@ function PretModal({ visible, onClose, onSaved, item, authUser, readOnly, borrow
       setOrganisation(''); setTelephone(''); setEmail('');
       setDateDepart(format(new Date(), 'yyyy-MM-dd'));
       setRetourPrevu(''); setRetourReel(''); setValeurEstimee('');
+      setLienKey('');
       setCommentaire('');
       if (!initialMaterielLignes?.length) setQtyByNameKey({});
       setSignatureB64(null);
@@ -864,7 +886,7 @@ function PretModal({ visible, onClose, onSaved, item, authUser, readOnly, borrow
             ? (retourReel || format(new Date(), 'yyyy-MM-dd'))
             : (retourReel || undefined),
         valeur_estimee: valeurEstimee ? parseFloat(valeurEstimee) : undefined,
-        commentaire: commentaire || undefined,
+        commentaire: composeCommentaireLien(lienKey, commentaire),
         emprunteur_user_id: emprunteurUserId || undefined,
         rappel_jours_avant,
       };
@@ -1128,6 +1150,19 @@ function PretModal({ visible, onClose, onSaved, item, authUser, readOnly, borrow
           </View>
         </View>
       )}
+
+      <SelectPicker
+        label={t('loans.field.showOrEvent')}
+        value={lienKey}
+        options={lienOptions}
+        onChange={setLienKey}
+        disabled={formLocked}
+      />
+      {liensPret.length === 0 && !formLocked ? (
+        <Text style={{ color: Colors.textMuted, fontSize: 11, marginBottom: 10 }}>
+          {t('loans.field.showOrEventEmpty')}
+        </Text>
+      ) : null}
 
       <Input
         label={t('loans.field.comment')}

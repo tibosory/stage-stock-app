@@ -1,3 +1,4 @@
+import { capiRefDepuisCommentaire } from '../lib/capiPretLien';
 import type { Pret, PretMateriel } from '../types';
 import {
   clampRappelJoursAvant,
@@ -166,6 +167,40 @@ async function assertLigneDisponiblePourPret(
   return mat;
 }
 
+type LienMateriel = { id: string | null; label: string | null };
+
+async function lienDepuisCommentaire(
+  db: LoanDbExecutor,
+  commentaire: string | null | undefined,
+): Promise<LienMateriel> {
+  const id = capiRefDepuisCommentaire(commentaire);
+  if (!id) return { id: null, label: null };
+  try {
+    const row = await db.getFirstAsync<{ libelle: string | null }>(
+      'SELECT libelle FROM capi_pret_liens WHERE capi_ref = ?',
+      [id],
+    );
+    const label = row?.libelle?.trim() || null;
+    return { id, label };
+  } catch {
+    return { id, label: null };
+  }
+}
+
+async function retagPretMateriels(
+  db: LoanDbExecutor,
+  pretId: string,
+  commentaire: string | null | undefined,
+  now: string,
+): Promise<void> {
+  const lien = await lienDepuisCommentaire(db, commentaire);
+  await db.runAsync(
+    `UPDATE materiels SET capi_spectacle_id = ?, capi_spectacle_label = ?, updated_at = ?, synced = 0
+     WHERE id IN (SELECT materiel_id FROM pret_materiels WHERE pret_id = ?) AND statut = 'en prêt'`,
+    [lien.id, lien.label, now, pretId],
+  );
+}
+
 /** Décrémente le stock lot / passe la pièce unitaire « en prêt » + historique. */
 async function applyLendLine(
   db: LoanDbExecutor,
@@ -176,6 +211,7 @@ async function applyLendLine(
     organisation: string | null | undefined;
     date_depart: string;
     retour_prevu: string | null | undefined;
+    lien?: LienMateriel | null;
   },
   now: string
 ): Promise<void> {
@@ -188,14 +224,16 @@ async function applyLendLine(
 
   if (isLotRow(mat)) {
     const newStock = stockOf(mat) - line.quantite;
+    const enPret = newStock <= 0;
+    const lien = enPret ? pretMeta.lien : null;
     await db.runAsync(
-      `UPDATE materiels SET stock_actuel = ?, statut = ?, updated_at = ?, synced = 0 WHERE id = ?`,
-      [newStock, newStock <= 0 ? 'en prêt' : 'en stock', now, line.materielId]
+      `UPDATE materiels SET stock_actuel = ?, statut = ?, updated_at = ?, synced = 0, capi_spectacle_id = ?, capi_spectacle_label = ? WHERE id = ?`,
+      [newStock, enPret ? 'en prêt' : 'en stock', now, lien?.id ?? null, lien?.label ?? null, line.materielId]
     );
   } else {
     await db.runAsync(
-      "UPDATE materiels SET statut = 'en prêt', updated_at = ?, synced = 0 WHERE id = ?",
-      [now, line.materielId]
+      "UPDATE materiels SET statut = 'en prêt', updated_at = ?, synced = 0, capi_spectacle_id = ?, capi_spectacle_label = ? WHERE id = ?",
+      [now, pretMeta.lien?.id ?? null, pretMeta.lien?.label ?? null, line.materielId]
     );
   }
 
@@ -225,12 +263,12 @@ async function restoreLendLine(
   if (isLotRow(mat)) {
     const newStock = stockOf(mat) + qty;
     await db.runAsync(
-      `UPDATE materiels SET stock_actuel = ?, statut = 'en stock', updated_at = ?, synced = 0 WHERE id = ?`,
+      `UPDATE materiels SET stock_actuel = ?, statut = 'en stock', updated_at = ?, synced = 0, capi_spectacle_id = NULL, capi_spectacle_label = NULL WHERE id = ?`,
       [newStock, now, item.materiel_id]
     );
   } else {
     await db.runAsync(
-      "UPDATE materiels SET statut = 'en stock', updated_at = ?, synced = 0 WHERE id = ?",
+      "UPDATE materiels SET statut = 'en stock', updated_at = ?, synced = 0, capi_spectacle_id = NULL, capi_spectacle_label = NULL WHERE id = ?",
       [now, item.materiel_id]
     );
   }
@@ -283,6 +321,7 @@ async function promoteDemandeMaterielsToPret(pretId: string, database: LoanDbExe
   if (items.length === 0) {
     throw new Error('Aucun materiel sur la demande : ajoutez au moins un article avant validation.');
   }
+  const lien = await lienDepuisCommentaire(database, pret.commentaire);
   for (const line of items) {
     const qty = Math.max(1, Math.floor(Number(line.quantite) || 1));
     const mat = await assertLigneDisponiblePourPret(
@@ -292,14 +331,15 @@ async function promoteDemandeMaterielsToPret(pretId: string, database: LoanDbExe
     );
     if (isLotRow(mat)) {
       const newStock = stockOf(mat) - qty;
+      const enPret = newStock <= 0;
       await database.runAsync(
-        `UPDATE materiels SET stock_actuel = ?, statut = ?, updated_at = ?, synced = 0 WHERE id = ?`,
-        [newStock, newStock <= 0 ? 'en prêt' : 'en stock', now, line.materiel_id]
+        `UPDATE materiels SET stock_actuel = ?, statut = ?, updated_at = ?, synced = 0, capi_spectacle_id = ?, capi_spectacle_label = ? WHERE id = ?`,
+        [newStock, enPret ? 'en prêt' : 'en stock', now, enPret ? lien.id : null, enPret ? lien.label : null, line.materiel_id]
       );
     } else {
       await database.runAsync(
-        "UPDATE materiels SET statut = 'en prêt', updated_at = ?, synced = 0 WHERE id = ?",
-        [now, line.materiel_id]
+        "UPDATE materiels SET statut = 'en prêt', updated_at = ?, synced = 0, capi_spectacle_id = ?, capi_spectacle_label = ? WHERE id = ?",
+        [now, lien.id, lien.label, line.materiel_id]
       );
     }
     await database.runAsync(
@@ -370,6 +410,9 @@ export async function insertPret(
     const now = new Date().toISOString();
     const { sql: pretSql, params: pretParams } = pretInsertSqlAndParams(pret, id, now);
     await db.runAsync(pretSql, pretParams);
+    const lien = pret.statut === 'en cours' || pret.statut === 'en retard'
+      ? await lienDepuisCommentaire(db, pret.commentaire)
+      : null;
 
     for (const line of lignes) {
       await applyLendLine(
@@ -381,6 +424,7 @@ export async function insertPret(
           organisation: pret.organisation,
           date_depart: pret.date_depart,
           retour_prevu: pret.retour_prevu,
+          lien,
         },
         now
       );
@@ -462,6 +506,15 @@ export async function updatePret(
     }
     if (shouldCleanupDemandeOnCancel(previousStatut, data.statut)) {
       await db.runAsync('DELETE FROM pret_materiels WHERE pret_id = ?', [id]);
+    }
+
+    const statutActif = data.statut ?? previousStatut;
+    if (
+      'commentaire' in data &&
+      data.statut !== 'retourné' &&
+      (statutActif === 'en cours' || statutActif === 'en retard')
+    ) {
+      await retagPretMateriels(db, id, data.commentaire, now);
     }
 
     if (data.statut === 'retourné') {
