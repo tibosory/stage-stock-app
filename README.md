@@ -122,31 +122,30 @@ npx expo run:android
 
 ---
 
-## Build APK de production (Windows, chemin court)
+## Build APK (Windows, chemin court)
 
-Source canonique : **`C:\dev\SStock\StageStock`**. Le build compile via le miroir **`C:\SSBuild`** (évite la limite CMake 250 car.).
+Source canonique : **`C:\dev\SStock\StageStock`**. Le build local compile via le miroir **`C:\SSBuild`** (évite la limite CMake 250 car.).
+
+Trois procédures distinctes :
+
+1. **Release commerciale locale.** `assembleRelease`, signée avec la clé privée hors dépôt. Ce n'est pas le certificat Android Debug. Quatre variables d'environnement, modèle vide dans `.env.signing.example` : `CATTRACK_RELEASE_STORE_FILE`, `CATTRACK_RELEASE_STORE_PASSWORD`, `CATTRACK_RELEASE_KEY_ALIAS`, `CATTRACK_RELEASE_KEY_PASSWORD`. Sans elles, ou si le fichier est absent, la compilation s'arrête. Aucun mot de passe dans Git.
 
 ```powershell
 cd C:\dev\SStock\StageStock
 npm run android:assemble-release
 ```
 
-APK : `build-output\CATRACK-Pro-release.apk` + copie sur le Bureau.
-En fin de build, sync auto vers Régie-Tech `mobile/` (`CAPI-Regie\scripts\Sync-CatrackApk.ps1`) pour le bouton **Télécharger CATRACK Pro**.
+APK : `build-output\CATRACK-Pro-release.apk`. En fin de build, sync auto vers Régie-Tech `mobile/` (`CAPI-Regie\scripts\Sync-CatrackApk.ps1`).
 
-Build complet (changement natif / première fois) :
+Build complet (changement natif / première fois) : `npm run android:assemble-release:clean`.
 
-```powershell
-npm run android:assemble-release:clean
-```
+2. **Debug.** `npx expo run:android` ou `assembleDebug`. Le magasin `debug.keystore` ne sert qu'à ce type. Ce n'est pas un APK à livrer.
 
-Build cloud EAS (alternative) :
-
-```bash
-eas build --platform android --profile preview
-```
+3. **`eas build`.** Compilation cloud Expo. Ce n'est pas la signature commerciale locale et ce n'est pas la procédure du paquet. Ne pas l'utiliser pour produire l'APK signé avec la clé de production.
 
 ### Profil EAS (`eas.json`)
+
+Ce bloc décrit le cloud. Il ne signe pas avec la clé locale de production.
 ```json
 {
   "build": {

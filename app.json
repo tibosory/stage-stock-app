@@ -3,7 +3,7 @@
     "name": "CATRACK Pro",
     "slug": "stage-stock",
     "scheme": "stagestock",
-    "version": "1.0.43",
+    "version": "1.0.53",
     "jsEngine": "hermes",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -98,7 +98,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 43
+      "versionCode": 53
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -136,7 +136,9 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withWireGuardQueries",
+      "./plugins/withReleaseSigning"
     ],
     "extra": {
       "eas": {
@@ -148,7 +150,7 @@
       "privacyPolicyUrl": "",
       "termsOfServiceUrl": ""
     },
-    "runtimeVersion": "1.0.43",
+    "runtimeVersion": "1.0.48",
     "updates": {
       "enabled": false
     },
