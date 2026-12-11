@@ -28,14 +28,22 @@ export const R = {
   memorisees: 'Adresses mémorisées',
   aucuneMemoire: 'Aucune adresse mémorisée pour le moment.',
   rechercherPlusTard: 'La recherche réseau sera proposée au lot ETC, une fois, jamais en boucle.',
-  connecterOsc: 'Connecter (OSC lecture)',
+  connecterOsc: 'Connecter (OSC)',
   connexionEnCours: 'Connexion OSC…',
   lecturePatch: 'Lecture du patch…',
   annulerConnexion: 'Annuler',
   nonValideApex: 'Non validé sur une console Apex réelle.',
   bandeauEos:
-    'Lecture seule. Aucune commande lumière n’est envoyée. Intégration non validée sur Apex.',
-  lectureSeule: 'Lecture seule — les commandes arrivent au lot suivant.',
+    'Commandes OSC documentées. L’affichage se recale sur l’état renvoyé par la console. Non validé sur Apex.',
+  lectureSeule: 'Liaison OSC absente — commandes inactives.',
+  commandesOsc: 'Commandes OSC — non validé Apex',
+  attenteRetour: 'Envoyé — en attente du retour console',
+  teinte: 'Teinte',
+  saturation: 'Saturation',
+  annuler: 'Annuler',
+  extinctionConfirm: 'Éteindre la sélection (Out) sur la console ? Ce n’est pas un arrêt d’urgence.',
+  cueConfirm: 'Déclencher cette mémoire sur la console ?',
+  cueFire: 'Déclencher',
   nativeAbsente:
     'Le connecteur TCP n’est pas dans cette compilation. Rebuild de l’APK CatTrack requis (pas Expo Go).',
 
@@ -102,13 +110,13 @@ export const R = {
   previewLocal: 'Aperçu local — non envoyé',
   paramAbsent: 'Ce projecteur n’a pas ce paramètre.',
 
-  groupeVide: 'Aucun groupe dans la maquette.',
+  groupeVide: 'Aucun groupe renvoyé par la console (ou maquette sans groupes).',
   canaux: 'Circuits',
   regler: 'Régler',
 
   patchHint: 'Consultation uniquement. La modification du patch n’est pas proposée.',
   memoiresIndispo:
-    'Les mémoires et playbacks s’afficheront seulement lorsque le connecteur ETC les aura lues sur la console. Rien n’est déclenché depuis cette maquette.',
+    'Aucune mémoire n’a été lue sur la console. Rien n’est proposé au déclenchement tant que GET n’a pas confirmé de cues.',
 
   sessionFermee: 'Ouvrez d’abord une session depuis l’écran de connexion.',
 } as const;

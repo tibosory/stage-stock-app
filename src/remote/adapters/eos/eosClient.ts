@@ -1,8 +1,20 @@
 import { decodeOsc, encodeOsc, adressesOscEgales, type OscValue } from '../../osc/oscCodec';
 import { SlipDecoder, slipEncode } from '../../osc/slip';
 import { extraireComptePatch, projecteurDepuisPatchOsc } from './parsePatch';
+import { fusionnerGroupeOsc, memoireDepuisCueOsc } from './parseGroupes';
+import {
+  adresseCouleurHs,
+  adresseCueFire,
+  adresseExtinction,
+  adresseGroupe,
+  adresseIntensite,
+  adresseParametre,
+  adresseSelection,
+  adresseSubscribe,
+  clampNiveau,
+} from './commandesEos';
 import type { ByteTransport } from './transport';
-import type { Projecteur } from '../../types';
+import type { GroupeRemote, MemoireRemote, Projecteur } from '../../types';
 
 export type EosInfo = {
   host: string;
@@ -30,8 +42,15 @@ export class EosClient {
   private unsubClose: (() => void) | null = null;
   private aborted = false;
   private info: EosInfo | null = null;
+  private onRetour: ((p: { address: string; args: OscValue[] }) => void) | null = null;
+  private groupesBuf = new Map<number, GroupeRemote>();
+  private cuesBuf: MemoireRemote[] = [];
 
   constructor(private transport: ByteTransport) {}
+
+  setOnRetour(cb: ((p: { address: string; args: OscValue[] }) => void) | null): void {
+    this.onRetour = cb;
+  }
 
   async ouvrir(host: string, port = 3037): Promise<EosInfo> {
     this.aborted = false;
@@ -109,6 +128,106 @@ export class EosClient {
     return out;
   }
 
+  async lireGroupes(): Promise<GroupeRemote[]> {
+    this.throwIfAborted();
+    this.groupesBuf.clear();
+    let total = 0;
+    try {
+      const countMsg = await this.demande(
+        '/eos/get/group/count',
+        [],
+        addr => addr.toLowerCase().includes('/eos/out/get/group/count'),
+        GET_MS,
+        'timeout groupes'
+      );
+      total = typeof countMsg.args[0] === 'number' ? countMsg.args[0] : 0;
+    } catch {
+      return [];
+    }
+    for (let i = 0; i < total; i++) {
+      this.throwIfAborted();
+      try {
+        await this.demande(
+          '/eos/get/group/index',
+          [i],
+          addr => addr.toLowerCase().includes('/eos/out/get/group/') && !addr.toLowerCase().includes('/count'),
+          GET_MS,
+          `timeout groupe ${i}`
+        );
+      } catch {
+        /* groupe manquant : on continue */
+      }
+    }
+    return [...this.groupesBuf.values()];
+  }
+
+  async lireCues(liste = 1): Promise<MemoireRemote[]> {
+    this.throwIfAborted();
+    this.cuesBuf = [];
+    let total = 0;
+    try {
+      const countMsg = await this.demande(
+        `/eos/get/cue/${liste}/noparts/count`,
+        [],
+        addr => addr.toLowerCase().includes('/count'),
+        2500,
+        'timeout cues'
+      );
+      total = typeof countMsg.args[0] === 'number' ? Math.min(countMsg.args[0], 40) : 0;
+    } catch {
+      return [];
+    }
+    for (let i = 0; i < total; i++) {
+      this.throwIfAborted();
+      try {
+        await this.demande(
+          `/eos/get/cue/${liste}/index`,
+          [i],
+          addr => addr.toLowerCase().includes('/eos/out/get/cue/'),
+          GET_MS,
+          `timeout cue ${i}`
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+    return this.cuesBuf.slice();
+  }
+
+  async selectionnerCanal(canal: number): Promise<void> {
+    await this.envoyer(adresseSelection(), [canal]);
+  }
+
+  async selectionnerGroupe(numero: number): Promise<void> {
+    await this.envoyer(adresseGroupe(numero), []);
+  }
+
+  async setIntensite(canal: number, niveau: number): Promise<void> {
+    await this.envoyer(adresseIntensite(canal), [clampNiveau(niveau)]);
+  }
+
+  async setParametre(canal: number, nomOsc: string, niveau: number): Promise<void> {
+    await this.envoyer(adresseParametre(canal, nomOsc), [clampNiveau(niveau)]);
+  }
+
+  async setCouleurHs(hue: number, saturation: number): Promise<void> {
+    await this.envoyer(adresseCouleurHs(), [hue, saturation]);
+  }
+
+  async extinctionCanal(canal: number): Promise<void> {
+    await this.envoyer(adresseExtinction(canal), []);
+  }
+
+  async souscrireParams(noms: string[]): Promise<void> {
+    for (const n of noms) {
+      await this.envoyer(adresseSubscribe(n), [1]);
+    }
+  }
+
+  async declencherCue(liste: number, numero: number): Promise<void> {
+    await this.envoyer(adresseCueFire(liste, numero), []);
+  }
+
   async ping(): Promise<void> {
     const token = `hb${Date.now()}`;
     await this.demande(
@@ -169,11 +288,14 @@ export class EosClient {
       } catch {
         continue;
       }
+      this.absorberGet(decoded);
       const i = this.attentes.findIndex(a => a.match(decoded.address, decoded.args));
       if (i >= 0) {
         const a = this.attentes.splice(i, 1)[0]!;
         clearTimeout(a.timer);
         a.resolve(decoded);
+      } else {
+        this.onRetour?.(decoded);
       }
     }
   }
@@ -202,6 +324,21 @@ export class EosClient {
     for (const a of list) {
       clearTimeout(a.timer);
       a.reject(e);
+    }
+  }
+
+  private absorberGet(decoded: { address: string; args: OscValue[] }): void {
+    const low = decoded.address.toLowerCase();
+    if (low.includes('/eos/out/get/group/') && !low.includes('/count')) {
+      const g = fusionnerGroupeOsc(decoded.address, decoded.args);
+      if (!g) return;
+      const merged = fusionnerGroupeOsc(decoded.address, decoded.args, this.groupesBuf.get(g.numero)) ?? g;
+      this.groupesBuf.set(merged.numero, merged);
+      return;
+    }
+    if (low.includes('/eos/out/get/cue/') && !low.includes('/count') && !low.includes('/cuelist')) {
+      const m = memoireDepuisCueOsc(decoded.address, decoded.args);
+      if (m && !this.cuesBuf.some(x => x.id === m.id)) this.cuesBuf.push(m);
     }
   }
 

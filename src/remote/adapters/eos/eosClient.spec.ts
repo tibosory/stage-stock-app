@@ -35,7 +35,8 @@ function parse_patch_message() {
 }
 
 async function client_ping_version_patch() {
-  const client = new EosClient(createFakeEosTransport());
+  const t = createFakeEosTransport();
+  const client = new EosClient(t);
   const info = await client.ouvrir('192.168.10.10', 3037);
   assert.equal(info.versionEos, '3.3.0.273');
   assert.equal(info.userOsc, 7);
@@ -45,8 +46,28 @@ async function client_ping_version_patch() {
   assert.equal(patch[1]!.canal, 12);
   assert.equal(patch[1]!.univers, 2);
   assert.equal(patch[1]!.adresse, 14);
+  const groupes = await client.lireGroupes();
+  assert.equal(groupes.length, 1);
+  assert.equal(groupes[0]!.label, 'FACE');
+  assert.deepEqual(groupes[0]!.canaux, [1, 12]);
+  const cues = await client.lireCues(1);
+  assert.equal(cues.length, 1);
+  assert.equal(cues[0]!.label, 'GO SHOW');
+  const retours: { address: string; args: unknown[] }[] = [];
+  client.setOnRetour(m => retours.push(m));
+  await client.setIntensite(12, 80);
+  assert.ok(t.sent.some(s => s.address === '/eos/chan/12/intens' && s.args[0] === 80));
+  assert.equal(retours[0]?.address, '/eos/out/param/intens');
+  assert.equal(retours[0]?.args[0], 80);
+  await client.extinctionCanal(12);
+  assert.ok(t.sent.some(s => s.address === '/eos/chan/12/out'));
+  await client.declencherCue(1, 1);
+  assert.ok(t.sent.some(s => s.address === '/eos/cue/1/1/fire'));
+  const nSent = t.sent.length;
   client.fermer();
-  console.log('  ✓ client fake : ping, version, patch');
+  await assert.rejects(() => client.setIntensite(12, 10), /annul/);
+  assert.equal(t.sent.length, nSent);
+  console.log('  ✓ client fake : ping, version, patch, groupes, cues, intensité, pas de replay');
 }
 
 async function client_refuse() {

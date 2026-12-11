@@ -1,7 +1,6 @@
 /**
  * File de commandes lumière.
- * Lot 2 : aucune commande n’est envoyée. La file existe pour verrouiller
- * les règles de sécurité (pas de replay à la reconnexion).
+ * Perte de liaison : tout est jeté, rien n’est rejoué.
  */
 
 export type CommandeRemote = {
@@ -20,6 +19,10 @@ export function viderFileSurPerteLiaison(_file: CommandeRemote[]): CommandeRemot
   return [];
 }
 
-export function peutEnvoyerCommandes(mode: 'idle' | 'maquette' | 'osc_pret'): boolean {
-  return mode === 'osc_pret';
+export function peutEnvoyerCommandes(
+  mode: 'idle' | 'maquette' | 'eos' | 'osc_pret',
+  phase?: string
+): boolean {
+  if (mode === 'osc_pret') return true;
+  return mode === 'eos' && phase === 'pret';
 }

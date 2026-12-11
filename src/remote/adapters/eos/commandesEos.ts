@@ -1,0 +1,63 @@
+import type { ParametreProjecteur, Projecteur } from '../../types';
+
+export function adresseIntensite(canal: number): string {
+  return `/eos/chan/${canal}/intens`;
+}
+
+export function adresseParametre(canal: number, nomOsc: string): string {
+  return `/eos/chan/${canal}/param/${nomOsc}`;
+}
+
+export function adresseExtinction(canal: number): string {
+  return `/eos/chan/${canal}/out`;
+}
+
+export function adresseSelection(): string {
+  return '/eos/chan';
+}
+
+export function adresseCouleurHs(): string {
+  return '/eos/color/hs';
+}
+
+export function adresseSubscribe(nomOsc: string): string {
+  return `/eos/subscribe/param/${nomOsc}`;
+}
+
+export function adresseGroupe(numero: number): string {
+  return `/eos/group/${numero}`;
+}
+
+export function adresseCueFire(liste: number, numero: number): string {
+  return `/eos/cue/${liste}/${numero}/fire`;
+}
+
+/** Nom OSC ETC. `couleur` passe par /eos/color/hs, pas un param unique. */
+export function nomOscParametre(p: ParametreProjecteur): string | null {
+  if (p === 'intensite') return 'intens';
+  if (p === 'couleur') return null;
+  if (p === 'focus') return 'focus';
+  return p;
+}
+
+export function clampNiveau(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, n));
+}
+
+export function patchDepuisOutParam(address: string, args: unknown[]): Partial<Projecteur> | null {
+  const low = address.toLowerCase();
+  const m = low.match(/\/eos\/out\/param\/([^/]+)$/);
+  if (!m) return null;
+  const nom = m[1];
+  const raw = args[0];
+  const v = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN;
+  if (!Number.isFinite(v)) return null;
+  if (nom === 'intens') return { intensite: clampNiveau(v) };
+  if (nom === 'pan') return { pan: clampNiveau(v) };
+  if (nom === 'tilt') return { tilt: clampNiveau(v) };
+  if (nom === 'zoom') return { zoom: clampNiveau(v) };
+  if (nom === 'focus') return { focusOptique: clampNiveau(v) };
+  if (nom === 'iris') return { iris: clampNiveau(v) };
+  return null;
+}

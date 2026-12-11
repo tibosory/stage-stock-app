@@ -10,7 +10,7 @@ import type { RemoteStackParamList } from '../types';
 
 export default function RemoteGroupesScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { catalogue, setSelectionId, session } = useRemote();
+  const { catalogue, setSelectionId, session, commanderGroupe } = useRemote();
 
   return (
     <RemoteSafe>
@@ -24,6 +24,7 @@ export default function RemoteGroupesScreen() {
             <Pressable
               key={g.id}
               onPress={() => {
+                commanderGroupe(g.id);
                 if (!premier) return;
                 setSelectionId(premier.id);
                 nav.navigate('RemoteFocus', { projecteurId: premier.id });

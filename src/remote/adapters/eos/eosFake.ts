@@ -45,6 +45,34 @@ export function repondreFakeEos(address: string, args: OscValue[]): { address: s
     return [{ address: '/eos/out/get/version', args: ['3.3.0.273', '3.3.0.102', 0] }];
   }
   if (a === '/eos/get/patch/count') return [{ address: '/eos/out/get/patch/count', args: [2] }];
+  if (/^\/eos\/chan\/\d+\/intens$/.test(a)) {
+    return [{ address: '/eos/out/param/intens', args: [args[0] ?? 0, 0, 100] }];
+  }
+  if (/^\/eos\/chan\/\d+\/param\//.test(a)) {
+    const nom = a.split('/').pop() || 'intens';
+    return [{ address: `/eos/out/param/${nom}`, args: [args[0] ?? 0, 0, 100] }];
+  }
+  if (/^\/eos\/chan\/\d+\/out$/.test(a)) {
+    return [{ address: '/eos/out/param/intens', args: [0, 0, 100] }];
+  }
+  if (a === '/eos/chan' || a.startsWith('/eos/subscribe/param/') || a.startsWith('/eos/group/')) {
+    return [];
+  }
+  if (a === '/eos/color/hs') return [{ address: '/eos/out/param/red', args: [1, 0, 1] }];
+  if (a.includes('/fire')) return [];
+  if (a === '/eos/get/group/count') return [{ address: '/eos/out/get/group/count', args: [1] }];
+  if (a === '/eos/get/group/index') {
+    return [
+      { address: '/eos/out/get/group/2/list/0/5', args: [0, 'uid', 'FACE', 1, 12] },
+      { address: '/eos/out/get/group/2/channels/list/0/2', args: [1, 12] },
+    ];
+  }
+  if (a === '/eos/get/cue/1/noparts/count') {
+    return [{ address: '/eos/out/get/cue/1/noparts/count', args: [1] }];
+  }
+  if (a === '/eos/get/cue/1/index') {
+    return [{ address: '/eos/out/get/cue/1/1/list/0/3', args: [0, 'uid', 'GO SHOW'] }];
+  }
   if (a === '/eos/get/patch/index') {
     const i = typeof args[0] === 'number' ? args[0] : 0;
     if (i === 0) {
@@ -65,13 +93,17 @@ export function repondreFakeEos(address: string, args: OscValue[]): { address: s
   return [];
 }
 
-export function createFakeEosTransport(opts?: { refuse?: boolean; silence?: boolean }): ByteTransport {
+export type FakeEosTransport = ByteTransport & { sent: { address: string; args: OscValue[] }[] };
+
+export function createFakeEosTransport(opts?: { refuse?: boolean; silence?: boolean }): FakeEosTransport {
   const dataCbs: Array<(b: Uint8Array) => void> = [];
   const closeCbs: Array<(r?: string) => void> = [];
   const decoder = new SlipDecoder();
+  const sent: { address: string; args: OscValue[] }[] = [];
   let connected = false;
 
   return {
+    sent,
     async connect(_host, _port, _timeoutMs) {
       if (opts?.refuse) throw new Error('ECONNREFUSED');
       connected = true;
@@ -82,6 +114,7 @@ export function createFakeEosTransport(opts?: { refuse?: boolean; silence?: bool
       const packets = decoder.pousser(bytes);
       for (const p of packets) {
         const msg = decodeOsc(p);
+        sent.push({ address: msg.address, args: msg.args });
         const replies = repondreFakeEos(msg.address, msg.args);
         for (const r of replies) {
           const framed = slipEncode(encodeOsc(r.address, r.args));

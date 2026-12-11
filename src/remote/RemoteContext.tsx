@@ -16,13 +16,16 @@ import { catalogueDepuisEos } from './adapters/eos/eosAdapter';
 import { EosClient } from './adapters/eos/eosClient';
 import { messageErreurOsc } from './adapters/eos/eosErreurs';
 import { createNativeTcpTransport, nativeTcpDisponible } from './adapters/eos/nativeTcpTransport';
-import { creerFileVide, viderFileSurPerteLiaison } from './fileCommandes';
+import { clampNiveau, nomOscParametre, patchDepuisOutParam } from './adapters/eos/commandesEos';
+import { creerDebounce } from './debounce';
+import { creerFileVide, peutEnvoyerCommandes, viderFileSurPerteLiaison } from './fileCommandes';
 import type { CommandeRemote } from './fileCommandes';
 import { snapshotDepuisNetInfo } from './lireReseau';
 import type {
   ConsoleAutorisee,
   OscEtat,
   OscPhase,
+  ParametreProjecteur,
   Projecteur,
   SessionRemote,
   SnapshotReseau,
@@ -63,6 +66,13 @@ type Ctx = {
   setSelectionId: (id: string | null) => void;
   memoriserConsole: (c: ConsoleAutorisee) => void;
   appliquerApercu: (id: string, patch: Partial<Projecteur>) => void;
+  commanderIntensite: (id: string, niveau: number) => void;
+  commanderParametre: (id: string, param: ParametreProjecteur, niveau: number) => void;
+  commanderCouleur: (id: string, hue: number, saturation: number) => void;
+  commanderPanTilt: (id: string, pan: number, tilt: number) => void;
+  commanderExtinction: (id: string) => void;
+  commanderGroupe: (groupeId: string) => void;
+  commanderCue: (memoireId: string) => void;
 };
 
 const RemoteContext = createContext<Ctx | null>(null);
@@ -76,7 +86,51 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
   const [reseau, setReseau] = useState<SnapshotReseau>(RESEAU_VIDE);
   const [osc, setOsc] = useState<OscEtat>(OSC_IDLE);
   const clientRef = useRef<EosClient | null>(null);
+  const catalogueRef = useRef(catalogue);
+  const sessionRef = useRef(session);
+  const oscRef = useRef(osc);
+  const selectionIdRef = useRef(selectionId);
+  catalogueRef.current = catalogue;
+  sessionRef.current = session;
+  oscRef.current = osc;
+  selectionIdRef.current = selectionId;
   const [nativeTcp] = useState(() => nativeTcpDisponible());
+
+  const debIntens = useRef(
+    creerDebounce<{ canal: number; niveau: number }>(40, v => {
+      void clientRef.current?.setIntensite(v.canal, v.niveau).catch(() => undefined);
+    })
+  );
+  const debParam = useRef(
+    creerDebounce<{ canal: number; nomOsc: string; niveau: number }>(40, v => {
+      void clientRef.current?.setParametre(v.canal, v.nomOsc, v.niveau).catch(() => undefined);
+    })
+  );
+  const debCouleur = useRef(
+    creerDebounce<{ canal: number; hue: number; saturation: number }>(40, v => {
+      const c = clientRef.current;
+      if (!c) return;
+      void c
+        .selectionnerCanal(v.canal)
+        .then(() => c.setCouleurHs(v.hue, v.saturation))
+        .catch(() => undefined);
+    })
+  );
+  const debPt = useRef(
+    creerDebounce<{ canal: number; pan: number; tilt: number }>(40, v => {
+      const c = clientRef.current;
+      if (!c) return;
+      void c.setParametre(v.canal, 'pan', v.pan).catch(() => undefined);
+      void c.setParametre(v.canal, 'tilt', v.tilt).catch(() => undefined);
+    })
+  );
+
+  const annulerDebounces = useCallback(() => {
+    debIntens.current.cancel();
+    debParam.current.cancel();
+    debCouleur.current.cancel();
+    debPt.current.cancel();
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -96,12 +150,14 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
       unsub();
+      annulerDebounces();
       clientRef.current?.fermer();
       clientRef.current = null;
     };
-  }, []);
+  }, [annulerDebounces]);
 
   const fermerSession = useCallback(() => {
+    annulerDebounces();
     clientRef.current?.fermer();
     clientRef.current = null;
     setFile(viderFileSurPerteLiaison);
@@ -109,9 +165,10 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
     setSession(SESSION_IDLE);
     setOsc(OSC_IDLE);
     setCatalogue(catalogueMaquette());
-  }, []);
+  }, [annulerDebounces]);
 
   const ouvrirMaquette = useCallback((host: string, label?: string) => {
+    annulerDebounces();
     clientRef.current?.fermer();
     clientRef.current = null;
     setCatalogue(catalogueMaquette());
@@ -125,13 +182,14 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       label: label?.trim() || `Maquette ${host}`,
       openedAt: Date.now(),
     });
-  }, []);
+  }, [annulerDebounces]);
 
   const annulerConnexion = useCallback(() => {
     fermerSession();
   }, [fermerSession]);
 
   const connecterEos = useCallback(async (host: string, port = 3037) => {
+    annulerDebounces();
     clientRef.current?.fermer();
     clientRef.current = null;
     setFile(creerFileVide());
@@ -145,6 +203,15 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       openedAt: null,
     });
     const client = new EosClient(createNativeTcpTransport());
+    client.setOnRetour(msg => {
+      const patch = patchDepuisOutParam(msg.address, msg.args);
+      const id = selectionIdRef.current;
+      if (!patch || !id) return;
+      setCatalogue(prev => ({
+        ...prev,
+        projecteurs: prev.projecteurs.map(p => (p.id === id ? { ...p, ...patch } : p)),
+      }));
+    });
     clientRef.current = client;
     try {
       setOsc(s => ({ ...s, phase: 'ping' }));
@@ -160,8 +227,13 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       const projecteurs = await client.lirePatch((faits, total) => {
         setOsc(s => ({ ...s, patchFaits: faits, patchTotal: total }));
       });
+      const groupes = await client.lireGroupes();
+      const memoires = await client.lireCues(1);
+      await client.souscrireParams(['intens', 'pan', 'tilt', 'zoom', 'focus', 'iris', 'shutter']).catch(
+        () => undefined
+      );
       if (clientRef.current !== client) return;
-      setCatalogue(catalogueDepuisEos(info, projecteurs));
+      setCatalogue(catalogueDepuisEos(info, projecteurs, groupes, memoires));
       setOsc(s => ({ ...s, phase: 'pret', erreur: null }));
       setSession({
         mode: 'eos',
@@ -182,7 +254,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       setSession(s => ({ ...s, mode: 'idle', openedAt: null }));
       throw e;
     }
-  }, []);
+  }, [annulerDebounces]);
 
   useEffect(() => {
     if (session.mode !== 'eos') return;
@@ -190,6 +262,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       const c = clientRef.current;
       if (!c) return;
       void c.ping().catch(() => {
+        annulerDebounces();
         c.fermer();
         clientRef.current = null;
         setFile(viderFileSurPerteLiaison);
@@ -198,7 +271,14 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       });
     }, 5000);
     return () => clearInterval(t);
-  }, [session.mode]);
+  }, [annulerDebounces, session.mode]);
+
+  useEffect(() => {
+    if (session.mode !== 'eos' || osc.phase !== 'pret' || !selectionId) return;
+    const p = catalogueRef.current.projecteurs.find(x => x.id === selectionId);
+    if (!p) return;
+    void clientRef.current?.selectionnerCanal(p.canal).catch(() => undefined);
+  }, [osc.phase, selectionId, session.mode]);
 
   const memoriserConsole = useCallback((c: ConsoleAutorisee) => {
     setConsolesAutorisees(prev => {
@@ -213,6 +293,103 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       projecteurs: prev.projecteurs.map(p => (p.id === id ? { ...p, ...patch } : p)),
     }));
   }, []);
+
+  const live = useCallback(() => {
+    return (
+      peutEnvoyerCommandes(sessionRef.current.mode, oscRef.current.phase) && Boolean(clientRef.current)
+    );
+  }, []);
+
+  const commanderIntensite = useCallback(
+    (id: string, niveau: number) => {
+      const n = clampNiveau(niveau);
+      appliquerApercu(id, { intensite: n });
+      if (!live()) return;
+      const p = catalogueRef.current.projecteurs.find(x => x.id === id);
+      if (!p) return;
+      debIntens.current.push({ canal: p.canal, niveau: n });
+    },
+    [appliquerApercu, live]
+  );
+
+  const commanderParametre = useCallback(
+    (id: string, param: ParametreProjecteur, niveau: number) => {
+      const n = clampNiveau(niveau);
+      const patch: Partial<Projecteur> =
+        param === 'zoom'
+          ? { zoom: n }
+          : param === 'focus'
+            ? { focusOptique: n }
+            : param === 'iris'
+              ? { iris: n }
+              : param === 'pan'
+                ? { pan: n }
+                : param === 'tilt'
+                  ? { tilt: n }
+                  : param === 'intensite'
+                    ? { intensite: n }
+                    : {};
+      if (Object.keys(patch).length) appliquerApercu(id, patch);
+      if (!live()) return;
+      const p = catalogueRef.current.projecteurs.find(x => x.id === id);
+      const nomOsc = nomOscParametre(param);
+      if (!p || !nomOsc) return;
+      debParam.current.push({ canal: p.canal, nomOsc, niveau: n });
+    },
+    [appliquerApercu, live]
+  );
+
+  const commanderCouleur = useCallback(
+    (id: string, hue: number, saturation: number) => {
+      appliquerApercu(id, { hue, saturation });
+      if (!live()) return;
+      const p = catalogueRef.current.projecteurs.find(x => x.id === id);
+      if (!p) return;
+      debCouleur.current.push({ canal: p.canal, hue, saturation });
+    },
+    [appliquerApercu, live]
+  );
+
+  const commanderPanTilt = useCallback(
+    (id: string, pan: number, tilt: number) => {
+      appliquerApercu(id, { pan: clampNiveau(pan), tilt: clampNiveau(tilt) });
+      if (!live()) return;
+      const p = catalogueRef.current.projecteurs.find(x => x.id === id);
+      if (!p) return;
+      debPt.current.push({ canal: p.canal, pan: clampNiveau(pan), tilt: clampNiveau(tilt) });
+    },
+    [appliquerApercu, live]
+  );
+
+  const commanderExtinction = useCallback(
+    (id: string) => {
+      appliquerApercu(id, { intensite: 0 });
+      if (!live()) return;
+      const p = catalogueRef.current.projecteurs.find(x => x.id === id);
+      if (!p) return;
+      void clientRef.current?.extinctionCanal(p.canal).catch(() => undefined);
+    },
+    [appliquerApercu, live]
+  );
+
+  const commanderGroupe = useCallback(
+    (groupeId: string) => {
+      const g = catalogueRef.current.groupes.find(x => x.id === groupeId);
+      if (!g) return;
+      const premier = catalogueRef.current.projecteurs.find(p => p.canal === g.canaux[0]);
+      if (premier) setSelectionId(premier.id);
+      if (!live()) return;
+      void clientRef.current?.selectionnerGroupe(g.numero).catch(() => undefined);
+    },
+    [live]
+  );
+
+  const commanderCue = useCallback((memoireId: string) => {
+    if (!live()) return;
+    const m = catalogueRef.current.memoires.find(x => x.id === memoireId);
+    if (!m) return;
+    void clientRef.current?.declencherCue(m.liste, m.numero).catch(() => undefined);
+  }, [live]);
 
   const value = useMemo<Ctx>(
     () => ({
@@ -231,6 +408,13 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       setSelectionId,
       memoriserConsole,
       appliquerApercu,
+      commanderIntensite,
+      commanderParametre,
+      commanderCouleur,
+      commanderPanTilt,
+      commanderExtinction,
+      commanderGroupe,
+      commanderCue,
     }),
     [
       session,
@@ -247,6 +431,13 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       fermerSession,
       memoriserConsole,
       appliquerApercu,
+      commanderIntensite,
+      commanderParametre,
+      commanderCouleur,
+      commanderPanTilt,
+      commanderExtinction,
+      commanderGroupe,
+      commanderCue,
     ]
   );
 

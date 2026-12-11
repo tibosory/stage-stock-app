@@ -42,7 +42,12 @@ export default function RemoteVueScreen() {
                 : R.maquetteActive
             }
           />
-          <Ligne k={R.etatAuth} v={session.mode === 'eos' ? R.lectureSeule : R.commandesInactives} />
+          <Ligne
+            k={R.etatAuth}
+            v={
+              session.mode === 'eos' && osc.phase === 'pret' ? R.commandesOsc : R.commandesInactives
+            }
+          />
           <Ligne k={R.userOsc} v={osc.userOsc != null ? String(osc.userOsc) : '—'} />
           <Ligne k={R.version} v={catalogue.version ?? osc.versionEos ?? '—'} />
           <Ligne k={R.projecteurs} v={String(catalogue.projecteurs.length)} />

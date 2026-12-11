@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
@@ -27,8 +27,20 @@ export default function RemoteFocusScreen() {
   const route = useRoute<RouteProp<RemoteStackParamList, 'RemoteFocus'>>();
   const { width, height } = useWindowDimensions();
   const paysage = width > height && width >= 640;
-  const { catalogue, selectionId, setSelectionId, appliquerApercu, session } = useRemote();
-  const lectureSeule = session.mode === 'eos';
+  const {
+    catalogue,
+    selectionId,
+    setSelectionId,
+    session,
+    osc,
+    commanderIntensite,
+    commanderParametre,
+    commanderCouleur,
+    commanderPanTilt,
+    commanderExtinction,
+  } = useRemote();
+  const commandesLive = session.mode === 'eos' && osc.phase === 'pret';
+  const lectureSeule = session.mode === 'eos' && !commandesLive;
   const [verrou, setVerrou] = useState(false);
   const lastStop = useRef(0);
 
@@ -37,6 +49,10 @@ export default function RemoteFocusScreen() {
     () => catalogue.projecteurs.find(x => x.id === id) ?? catalogue.projecteurs[0] ?? null,
     [catalogue.projecteurs, id]
   );
+
+  useEffect(() => {
+    if (p) setSelectionId(p.id);
+  }, [p, setSelectionId]);
 
   const a = useCallback(
     (nom: ParametreProjecteur) => Boolean(p?.parametres.includes(nom)),
@@ -58,8 +74,16 @@ export default function RemoteFocusScreen() {
     const now = Date.now();
     if (now - lastStop.current < 800) return;
     lastStop.current = now;
-    Alert.alert(R.extinction, `${R.extinctionMaquette}\n\n${R.extinctionHint}`);
-  }, []);
+    if (!p) return;
+    if (!commandesLive) {
+      Alert.alert(R.extinction, `${R.extinctionMaquette}\n\n${R.extinctionHint}`);
+      return;
+    }
+    Alert.alert(R.extinction, `${R.extinctionConfirm}\n\n${R.extinctionHint}`, [
+      { text: R.annuler, style: 'cancel' },
+      { text: R.extinction, style: 'destructive', onPress: () => commanderExtinction(p.id) },
+    ]);
+  }, [commanderExtinction, commandesLive, p]);
 
   if (!p) {
     return (
@@ -76,7 +100,7 @@ export default function RemoteFocusScreen() {
     <RemoteSafe>
       <RemoteHeader
         title={p.label}
-        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse} · ${lectureSeule ? R.lectureSeule : R.maquetteActive}`}
+        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse} · ${commandesLive ? R.commandesOsc : lectureSeule ? R.lectureSeule : R.maquetteActive}`}
       />
       <View style={styles.body}>
         <BandeauSession mode={session.mode} />
@@ -87,8 +111,8 @@ export default function RemoteFocusScreen() {
               value={p.intensite}
               vertical={paysage}
               disabled={lectureSeule}
-              hint={lectureSeule ? R.lectureSeule : R.previewLocal}
-              onChange={v => appliquerApercu(p.id, { intensite: v })}
+              hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
+              onChange={v => commanderIntensite(p.id, v)}
             />
           ) : (
             <Text style={styles.absent}>{R.paramAbsent}</Text>
@@ -98,7 +122,7 @@ export default function RemoteFocusScreen() {
               pan={p.pan ?? 50}
               tilt={p.tilt ?? 50}
               disabled={lectureSeule}
-              onChange={(pan, tilt) => appliquerApercu(p.id, { pan, tilt })}
+              onChange={(pan, tilt) => commanderPanTilt(p.id, pan, tilt)}
             />
           ) : null}
           <View style={styles.side}>
@@ -113,7 +137,21 @@ export default function RemoteFocusScreen() {
                     },
                   ]}
                 />
-                <Text style={styles.hint}>{R.previewLocal}</Text>
+                <RemoteFader
+                  label={R.teinte}
+                  value={Math.round(((p.hue ?? 0) / 360) * 100)}
+                  vertical={false}
+                  disabled={lectureSeule}
+                  hint={commandesLive ? R.attenteRetour : R.previewLocal}
+                  onChange={v => commanderCouleur(p.id, v * 3.6, p.saturation ?? 0)}
+                />
+                <RemoteFader
+                  label={R.saturation}
+                  value={p.saturation ?? 0}
+                  vertical={false}
+                  disabled={lectureSeule}
+                  onChange={v => commanderCouleur(p.id, p.hue ?? 0, v)}
+                />
               </View>
             ) : null}
             {extra.map(param => (
@@ -131,12 +169,8 @@ export default function RemoteFocusScreen() {
                 }
                 vertical={false}
                 disabled={lectureSeule}
-                hint={lectureSeule ? R.lectureSeule : R.previewLocal}
-                onChange={v => {
-                  if (param === 'zoom') appliquerApercu(p.id, { zoom: v });
-                  else if (param === 'focus') appliquerApercu(p.id, { focusOptique: v });
-                  else if (param === 'iris') appliquerApercu(p.id, { iris: v });
-                }}
+                hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
+                onChange={v => commanderParametre(p.id, param, v)}
               />
             ))}
           </View>
