@@ -68,10 +68,14 @@ async function client_ping_version_patch() {
   assert.ok(t.sent.some(s => s.address === '/eos/filter/add' && s.args[0] === '/eos/out/ping'));
   await client.souscrireParams(['pan'], 0);
   assert.ok(t.sent.some(s => s.address === '/eos/subscribe/param/pan' && s.args[0] === 0));
+  const snap = client.compteur.snapshot();
+  assert.ok(snap.envoyes > 0);
+  assert.ok(snap.recus > 0);
   const nSent = t.sent.length;
   client.fermer();
   await assert.rejects(() => client.setIntensite(12, 10), /annul/);
   assert.equal(t.sent.length, nSent);
+  assert.equal(client.compteur.snapshot().envoyes, 0);
   console.log('  ✓ client fake : ping, version, patch, groupes, cues, intensité, pas de replay');
 }
 

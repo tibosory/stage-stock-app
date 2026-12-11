@@ -16,6 +16,7 @@ import {
   clampNiveau,
 } from './commandesEos';
 import type { ByteTransport } from './transport';
+import { creerCompteurOsc } from '../../compteurOsc';
 import type { GroupeRemote, MemoireRemote, Projecteur } from '../../types';
 
 export type EosInfo = {
@@ -47,6 +48,7 @@ export class EosClient {
   private onRetour: ((p: { address: string; args: OscValue[] }) => void) | null = null;
   private groupesBuf = new Map<number, GroupeRemote>();
   private cuesBuf: MemoireRemote[] = [];
+  readonly compteur = creerCompteurOsc(1000);
 
   constructor(private transport: ByteTransport) {}
 
@@ -258,11 +260,13 @@ export class EosClient {
     this.unsubClose = null;
     this.transport.disconnect();
     this.decoder.reset();
+    this.compteur.reset();
   }
 
   private async envoyer(address: string, args: OscValue[]): Promise<void> {
     this.throwIfAborted();
     const packet = encodeOsc(address, args);
+    this.compteur.noteEnvoi();
     await this.transport.send(slipEncode(packet));
   }
 
@@ -298,6 +302,7 @@ export class EosClient {
       } catch {
         continue;
       }
+      this.compteur.noteRetour();
       this.absorberGet(decoded);
       const i = this.attentes.findIndex(a => a.match(decoded.address, decoded.args));
       if (i >= 0) {

@@ -10,6 +10,9 @@ import { creerDebounce } from './debounce';
 import { estIpv4 } from './ip';
 import { snapshotDepuisNetInfo } from './lireReseau';
 import { etatDualPret, reduireDual } from './liaisonDual';
+import { creerCompteurOsc } from './compteurOsc';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fusionnerGroupeOsc, memoireDepuisCueOsc } from './adapters/eos/parseGroupes';
 import { adresseIntensite, patchDepuisOutParam } from './adapters/eos/commandesEos';
 import {
@@ -176,6 +179,60 @@ function dual_perte_sans_replay() {
   console.log('  ✓ dual : Wi‑Fi perdu coupe Remote, 5G perdue non, pas de replay');
 }
 
+function compteur_fenetre() {
+  const c = creerCompteurOsc(100);
+  c.noteEnvoi(1000);
+  c.noteRetour(1000);
+  c.noteEnvoi(1030);
+  assert.equal(c.snapshot(1030).envoyes, 2);
+  assert.equal(c.snapshot(1030).recus, 1);
+  assert.equal(c.snapshot(1030).parSeconde, 3);
+  assert.equal(c.snapshot(1140).parSeconde, 0);
+  c.reset();
+  assert.equal(c.snapshot(2000).envoyes, 0);
+  console.log('  ✓ compteur OSC fenêtre / reset');
+}
+
+function listerTs(dir: string, acc: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) listerTs(p, acc);
+    else if (/\.(ts|tsx|kt)$/.test(name) && !name.endsWith('.spec.ts')) acc.push(p);
+  }
+  return acc;
+}
+
+function isolation_accueil_pro_et_stock() {
+  const root = process.cwd();
+  const app = readFileSync(join(root, 'App.tsx'), 'utf8');
+  assert.match(app, /getComponent=\{\(\) => require\('\.\/src\/remote\/RemoteWorkspace'\)/);
+  assert.doesNotMatch(app, /import .*RemoteWorkspace/);
+  const interdits = [
+    'ConnectionContext',
+    'catalogDb',
+    "from '../../db/",
+    "from '../../../db/",
+    'bindProcessToNetwork',
+    'src/screens/accueilpro',
+  ];
+  for (const f of listerTs(join(root, 'src/remote'))) {
+    const txt = readFileSync(f, 'utf8');
+    for (const mot of interdits) {
+      assert.equal(txt.includes(mot), false, `${f} contient ${mot}`);
+    }
+  }
+  const kt = readFileSync(
+    join(
+      root,
+      'modules/cattrack-remote-net/android/src/main/java/expo/modules/cattrackremotenet/CattrackRemoteNetModule.kt'
+    ),
+    'utf8'
+  );
+  assert.match(kt, /bindSocket/);
+  assert.doesNotMatch(kt, /\.bindProcessToNetwork\s*\(/);
+  console.log('  ✓ isolation lazy load, pas Accueil Pro / stock / bindProcess');
+}
+
 async function main() {
   console.log('remote.spec.ts');
   catalog_paramsNeverInvented();
@@ -185,6 +242,8 @@ async function main() {
   subscribe_cible_et_verrou();
   ip_and_net();
   dual_perte_sans_replay();
+  compteur_fenetre();
+  isolation_accueil_pro_et_stock();
   await debounce_last_wins_and_cancel();
 }
 
