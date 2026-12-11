@@ -43,8 +43,7 @@ export function AccueilProCapiDossierPanel({ dossier }: { dossier: ApCapiDossier
     return (
       <AccueilProFormCard>
         <Text style={apStyles.empty}>
-          Aucun dossier accueil CAPI synchronisé pour cet événement. Lancez une synchronisation depuis l’accueil
-          Accueil Pro.
+          Aucun dossier accueil synchronisé pour cet événement. Tirez pour actualiser depuis Accueil Pro.
         </Text>
       </AccueilProFormCard>
     );
@@ -94,7 +93,7 @@ export function AccueilProCapiDossierPanel({ dossier }: { dossier: ApCapiDossier
       </Section>
 
       {hasReferents ? (
-        <Section title="Référents association">
+        <Section title="Compagnie">
           {dossier.contactCompagnieNom ? (
             <AccueilProContactCard
               displayName={dossier.contactCompagnieNom}
@@ -226,44 +225,6 @@ export function AccueilProCapiDossierPanel({ dossier }: { dossier: ApCapiDossier
         </Section>
       ) : null}
 
-      {dossier.equipe.length > 0 ? (
-        <Section title="Équipe compagnie (CAPI)">
-          {dossier.equipe.map((m, i) => (
-            <AccueilProContactCard
-              key={m.id ?? `${m.nom}-${i}`}
-              displayName={m.nom}
-              badge={m.origin === 'planning' ? 'Planning CAPI' : 'CAPI'}
-              lines={[
-                m.role ? { label: 'Rôle', value: m.role } : null,
-                m.telephone ? { label: 'Tél.', value: m.telephone } : null,
-                m.email ? { label: 'E-mail', value: m.email } : null,
-              ].filter((x): x is { label: string; value: string } => Boolean(x))}
-              phone={m.telephone}
-              email={m.email}
-              emailSubject={`Accueil · ${m.nom}`}
-            />
-          ))}
-        </Section>
-      ) : null}
-
-      {dossier.planningPersonnel?.length ? (
-        <Section title="Planning par personne (CAPI)">
-          {dossier.planningPersonnel.map((p, i) => (
-            <AccueilProFormCard key={`pp-${p.nom}-${i}`} style={{ marginBottom: Spacing.sm }}>
-              <Text style={apStyles.rowTitle}>{p.nom}</Text>
-              {p.creneaux.map((c, j) => (
-                <Text key={`${c.dateKey}-${j}`} style={apStyles.detailLine}>
-                  {fmtDate(c.dateKey) ?? c.dateKey}
-                  {c.debut || c.fin ? ` · ${c.debut ?? '?'}-${c.fin ?? '?'}` : ''}
-                  {` · ${c.titre}`}
-                  {c.poste ? ` (${c.poste})` : ''}
-                </Text>
-              ))}
-            </AccueilProFormCard>
-          ))}
-        </Section>
-      ) : null}
-
       {dossier.updatedAt ? (
         <Text style={[apStyles.hint, { marginTop: Spacing.sm }]}>
           Dossier CAPI synchronisé : {fmtDate(dossier.updatedAt.slice(0, 10)) ?? dossier.updatedAt}
@@ -277,16 +238,16 @@ export function AccueilProCapiTechniquePanel({ dossier }: { dossier: ApCapiDossi
   if (!dossier) {
     return (
       <AccueilProFormCard>
-        <Text style={apStyles.empty}>Aucun résumé technique CAPI synchronisé.</Text>
+        <Text style={apStyles.empty}>Aucun résumé technique synchronisé.</Text>
       </AccueilProFormCard>
     );
   }
-  const besoins = dossier.besoinsTechnique ?? [];
+  const besoins = (dossier.besoinsTechnique ?? []).filter((b) => b.pole !== 'Accueil public');
   if (!besoins.length) {
     return (
       <AccueilProFormCard>
         <Text style={apStyles.empty}>
-          Aucun besoin technique renseigné sur la fiche CAPI pour cet événement.
+          Aucun besoin technique renseigné sur la fiche pour cet événement.
         </Text>
       </AccueilProFormCard>
     );
@@ -313,6 +274,191 @@ export function AccueilProCapiTechniquePanel({ dossier }: { dossier: ApCapiDossi
         <Text style={apStyles.hint}>
           Synchronisé : {fmtDate(dossier.updatedAt.slice(0, 10)) ?? dossier.updatedAt}
         </Text>
+      ) : null}
+    </>
+  );
+}
+
+function besoinValue(dossier: ApCapiDossierRef, label: string): string | null {
+  const v = dossier.besoinsTechnique.find((b) => b.pole === 'Accueil public' && b.label === label)?.value?.trim();
+  return v || null;
+}
+
+export function AccueilProCapiBriefPanel({ dossier }: { dossier: ApCapiDossierRef | null }) {
+  if (!dossier) {
+    return (
+      <AccueilProFormCard>
+        <Text style={apStyles.empty}>
+          Pas encore de brief pour ce spectacle. Les infos se remplissent dans Régie-Tech (Accueil public, planning).
+        </Text>
+      </AccueilProFormCard>
+    );
+  }
+  const psh = besoinValue(dossier, 'PSH / PMR');
+  const access = besoinValue(dossier, 'Accessibilité');
+  const deroule = besoinValue(dossier, 'Déroulé en salle');
+  const places = besoinValue(dossier, 'Places condamnées');
+  const seances = dossier.representations ?? [];
+  const roles = dossier.equipe.filter((m) => m.origin === 'planning' || m.role);
+  const hasPublic = Boolean(psh || access || deroule || places || seances.some((s) => s.jaugeReelle || (s.accueilPostes?.length ?? 0) > 0));
+  const hasAnything = hasPublic || roles.length > 0 || (dossier.planningPersonnel?.length ?? 0) > 0;
+  if (!hasAnything) {
+    return (
+      <AccueilProFormCard>
+        <Text style={apStyles.empty}>
+          Pas encore de brief pour ce spectacle. Les infos se remplissent dans Régie-Tech (Accueil public, planning).
+        </Text>
+      </AccueilProFormCard>
+    );
+  }
+  return (
+    <>
+      {seances.length > 0 ? (
+        <Section title="Séances">
+          <AccueilProFormCard style={{ marginBottom: Spacing.sm }}>
+            {seances.map((s, i) => {
+              const when = [fmtDate(s.dateKey ?? s.dateHeure), s.heure].filter(Boolean).join(' · ');
+              const postes = (s.accueilPostes ?? []).map((p) => `${p.personnes}× ${p.libelle}`).join(', ');
+              return (
+                <View key={`${s.dateHeure}-${i}`} style={{ marginBottom: i < seances.length - 1 ? 8 : 0 }}>
+                  <Text style={apStyles.rowTitle}>{s.libelle?.trim() || 'Séance'}</Text>
+                  {when ? <Text style={apStyles.detailLine}>{when}</Text> : null}
+                  {s.dureeMinutes ? <Text style={apStyles.detailLine}>Durée : {s.dureeMinutes} min</Text> : null}
+                  {s.jaugeReelle != null ? (
+                    <Text style={apStyles.detailLine}>Jauge réelle : {s.jaugeReelle}</Text>
+                  ) : null}
+                  {postes ? (
+                    <Text style={apStyles.detailLine}>
+                      <Text style={apStyles.detailLabel}>Accueil public : </Text>
+                      {postes}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
+          </AccueilProFormCard>
+        </Section>
+      ) : null}
+
+      {psh || access || deroule || places ? (
+        <Section title="Accueil public">
+          <AccueilProFormCard style={{ marginBottom: Spacing.sm }}>
+            {psh ? (
+              <Text style={apStyles.detailLine}>
+                <Text style={apStyles.detailLabel}>PSH / PMR : </Text>
+                {psh}
+              </Text>
+            ) : null}
+            {access ? (
+              <Text style={apStyles.detailLine}>
+                <Text style={apStyles.detailLabel}>Accessibilité : </Text>
+                {access}
+              </Text>
+            ) : null}
+            {deroule ? (
+              <Text style={apStyles.detailLine}>
+                <Text style={apStyles.detailLabel}>Retardataires / déroulé : </Text>
+                {deroule}
+              </Text>
+            ) : null}
+            {places ? (
+              <Text style={apStyles.detailLine}>
+                <Text style={apStyles.detailLabel}>Places condamnées : </Text>
+                {places}
+              </Text>
+            ) : null}
+          </AccueilProFormCard>
+        </Section>
+      ) : null}
+
+      {roles.length > 0 ? (
+        <Section title="Répartition des rôles">
+          {roles.map((m, i) => (
+            <AccueilProContactCard
+              key={m.id ?? `${m.nom}-${i}`}
+              displayName={m.nom}
+              badge={m.origin === 'planning' ? 'Planifié' : null}
+              lines={[
+                m.role ? { label: 'Rôle', value: m.role } : null,
+                m.telephone ? { label: 'Tél.', value: m.telephone } : null,
+                m.email ? { label: 'E-mail', value: m.email } : null,
+              ].filter((x): x is { label: string; value: string } => Boolean(x))}
+              phone={m.telephone}
+              email={m.email}
+              emailSubject={`Accueil · ${m.nom}`}
+            />
+          ))}
+        </Section>
+      ) : null}
+
+      {dossier.planningPersonnel?.length ? (
+        <Section title="Horaires par personne">
+          {dossier.planningPersonnel.map((p, i) => (
+            <AccueilProFormCard key={`pp-${p.nom}-${i}`} style={{ marginBottom: Spacing.sm }}>
+              <Text style={apStyles.rowTitle}>{p.nom}</Text>
+              {p.creneaux.map((c, j) => (
+                <Text key={`${c.dateKey}-${j}`} style={apStyles.detailLine}>
+                  {fmtDate(c.dateKey) ?? c.dateKey}
+                  {c.debut || c.fin ? ` · ${c.debut ?? '?'}-${c.fin ?? '?'}` : ''}
+                  {` · ${c.titre}`}
+                  {c.poste ? ` (${c.poste})` : ''}
+                </Text>
+              ))}
+            </AccueilProFormCard>
+          ))}
+        </Section>
+      ) : null}
+    </>
+  );
+}
+
+export function AccueilProCapiMaterielPanel({ dossier }: { dossier: ApCapiDossierRef | null }) {
+  if (!dossier) {
+    return (
+      <AccueilProFormCard>
+        <Text style={apStyles.empty}>Aucune location ni matériel immobilisé pour ce spectacle.</Text>
+      </AccueilProFormCard>
+    );
+  }
+  const locations = dossier.locations ?? [];
+  const parc = dossier.materielImmobilise ?? [];
+  if (!locations.length && !parc.length) {
+    return (
+      <AccueilProFormCard>
+        <Text style={apStyles.empty}>Aucune location ni matériel immobilisé pour ce spectacle.</Text>
+      </AccueilProFormCard>
+    );
+  }
+  return (
+    <>
+      {locations.length > 0 ? (
+        <Section title="Locations">
+          {locations.map((l, i) => (
+            <AccueilProFormCard key={`loc-${l.fournisseur}-${i}`} style={{ marginBottom: Spacing.sm }}>
+              <Text style={apStyles.rowTitle}>{l.fournisseur}</Text>
+              {l.objet ? <Text style={apStyles.detailLine}>{l.objet}</Text> : null}
+              {l.statut ? <Text style={apStyles.detailLine}>Statut : {l.statut}</Text> : null}
+              {l.creneauLivraison ? (
+                <Text style={apStyles.detailLine}>Livraison : {fmtDate(l.creneauLivraison) ?? l.creneauLivraison}</Text>
+              ) : null}
+              {l.creneauRetrait ? (
+                <Text style={apStyles.detailLine}>Retrait : {fmtDate(l.creneauRetrait) ?? l.creneauRetrait}</Text>
+              ) : null}
+            </AccueilProFormCard>
+          ))}
+        </Section>
+      ) : null}
+      {parc.length > 0 ? (
+        <Section title="Matériel immobilisé">
+          {parc.map((m, i) => (
+            <AccueilProFormCard key={`mat-${m.nom}-${i}`} style={{ marginBottom: Spacing.sm }}>
+              <Text style={apStyles.rowTitle}>{m.nom}</Text>
+              {m.marque ? <Text style={apStyles.detailLine}>{m.marque}</Text> : null}
+              {m.statut ? <Text style={apStyles.detailLine}>Statut : {m.statut}</Text> : null}
+              {m.qr ? <Text style={apStyles.detailLine}>QR : {m.qr}</Text> : null}
+            </AccueilProFormCard>
+          ))}
+        </Section>
       ) : null}
     </>
   );

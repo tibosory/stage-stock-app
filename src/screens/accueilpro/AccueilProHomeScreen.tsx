@@ -17,25 +17,20 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { useConnection } from '../../context/ConnectionContext';
 import {
-  countConventions,
   countInspections,
   countUpcomingEvents,
-  countVenues,
   listApEvents,
-  listApVenues,
   recentInspections,
   upcomingEvents,
 } from '../../db/accueilProDb';
+import { listApCapiSpectacleRefs } from '../../db/capiAccueilProRefDb';
 import { countAccueilProConflicts } from '../../lib/accueilProMerge';
 import { syncAccueilProBidirectional } from '../../lib/accueilProApiSync';
 import { pullCapiAccueilProCatalogFromServer } from '../../lib/pullCapiAccueilProCatalog';
-import { useAccueilProRole } from '../../modules/accueilpro/hooks/useAccueilProRole';
 import { todayIsoDate } from './accueilProScreenCommon';
-import type { ApEvent, ApRoomInspection, ApVenue } from '../../types/accueilPro';
+import type { ApEvent, ApRoomInspection } from '../../types/accueilPro';
 import { eventsOnDate } from '../../lib/accueilProFeuilleHelpers';
-import { buildEventReadinessSnapshots, type EventReadinessSnapshot } from '../../lib/accueilProEventReadiness';
 import { accueilProEventColor } from '../../lib/accueilProEventColors';
-import { EventDayReadinessCard } from '../../components/accueilpro/EventReadinessChecklist';
 
 function formatShortDate(iso?: string | null): string {
   if (!iso) return '—';
@@ -58,41 +53,32 @@ export default function AccueilProHomeScreen() {
   const navigation = useNavigation<any>();
   const { t } = useLanguage();
   const { status: connStatus } = useConnection();
-  const { isStaff, isClientPortal } = useAccueilProRole();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [stats, setStats] = useState({ venues: 0, events: 0, edl: 0, conventions: 0 });
+  const [stats, setStats] = useState({ events: 0, edl: 0 });
   const [todayEvents, setTodayEvents] = useState(0);
   const [conflictCount, setConflictCount] = useState(0);
-  const [venues, setVenues] = useState<ApVenue[]>([]);
+  const [saisonTitre, setSaisonTitre] = useState<string | null>(null);
   const [events, setEvents] = useState<ApEvent[]>([]);
   const [edl, setEdl] = useState<ApRoomInspection[]>([]);
-  const [todayReadiness, setTodayReadiness] = useState<EventReadinessSnapshot[]>([]);
   const refreshInFlight = useRef(false);
 
   const load = useCallback(async () => {
     const today = todayIsoLocal();
-    const [vCount, eCount, iCount, cCount, vList, evList, edlList, allEvents] = await Promise.all([
-      countVenues(),
+    const [eCount, iCount, evList, edlList, allEvents, spectacleRefs] = await Promise.all([
       countUpcomingEvents(),
       countInspections(),
-      countConventions(),
-      listApVenues(),
       upcomingEvents({ limit: 12 }),
       recentInspections({ limit: 4 }),
       listApEvents(),
+      listApCapiSpectacleRefs(),
     ]);
-    setStats({ venues: vCount, events: eCount, edl: iCount, conventions: cCount });
-    const todayList = eventsOnDate(allEvents, today);
-    setTodayEvents(todayList.length);
-    if (todayList.length > 0) {
-      setTodayReadiness(await buildEventReadinessSnapshots(todayList.map(e => e.id)));
-    } else {
-      setTodayReadiness([]);
-    }
-    setVenues(vList.slice(0, 4));
-    setEvents(evList.slice(0, 3));
+    setStats({ events: eCount, edl: iCount });
+    setTodayEvents(eventsOnDate(allEvents, today).length);
+    setEvents(evList.slice(0, 6));
     setEdl(edlList);
+    const saison = spectacleRefs.find((r) => r.categorieCode === 'SAISON');
+    setSaisonTitre(saison?.titre?.trim() || null);
     setConflictCount(await countAccueilProConflicts());
   }, []);
 
@@ -151,29 +137,19 @@ export default function AccueilProHomeScreen() {
 
   const nav = (screen: string, params?: object) => navigation.navigate(screen as never, params as never);
 
-  const menuItems = (
-    isClientPortal
-      ? [
-          { key: 'AccueilAssociation', label: t('accueilpro.nav.portal'), icon: '🤝' },
-          { key: 'AccueilProPlanning', label: t('accueilpro.nav.planning'), icon: '📆' },
-        ]
-      : [
-          { key: 'AccueilProPlanning', label: t('accueilpro.nav.planning'), icon: '📆' },
-          { key: 'AccueilProDayPlan', label: t('accueilpro.nav.dayPlan'), icon: '🗓' },
-          { key: 'AccueilProFeuilleRoute', label: t('accueilpro.nav.feuille'), icon: '🗒' },
-          { key: 'AccueilProOrganizations', label: t('accueilpro.nav.organizations'), icon: '🏢' },
-          { key: 'AccueilProContacts', label: t('accueilpro.nav.contacts'), icon: '📇' },
-          { key: 'AccueilProPersonnel', label: t('accueilpro.nav.team'), icon: '👥' },
-          { key: 'AccueilProActivityLog', label: t('accueilpro.nav.activity'), icon: '📜' },
-          { key: 'AccueilAssociation', label: t('accueilpro.nav.portal'), icon: '🤝' },
-        ]
-  );
+  const menuItems = [
+    { key: 'AccueilProDayPlan', label: t('accueilpro.nav.myPlanning'), icon: '🗓' },
+    { key: 'AccueilProPlanning', label: t('accueilpro.nav.planning'), icon: '📆' },
+    { key: 'AccueilProFeuilleRoute', label: t('accueilpro.nav.feuille'), icon: '🗒' },
+    { key: 'AccueilProContacts', label: t('accueilpro.nav.contacts'), icon: '📇' },
+    { key: 'AccueilProPersonnel', label: t('accueilpro.nav.team'), icon: '👥' },
+  ];
 
   return (
     <AccueilProScreenLayout
       headerIcon={<Text style={{ fontSize: 24 }}>⊞</Text>}
       headerTitle={t('accueilpro.home.title')}
-      headerSubtitle={t('accueilpro.home.subtitle')}
+      headerSubtitle={saisonTitre ?? t('accueilpro.home.subtitle')}
       headerRightLabel={t('accueilpro.home.sync')}
       onHeaderRight={() => void onRefresh()}
       loading={loading}
@@ -198,51 +174,20 @@ export default function AccueilProHomeScreen() {
         onPress={() => nav('AccueilProEvents', { filter: 'today' })}
       />
 
-      {isStaff && todayReadiness.length > 0 ?
-        <AccueilProSectionCard
-          title={t('accueilpro.home.myDay')}
-          actionLabel={t('accueilpro.home.myDayFeuille')}
-          onAction={() => nav('AccueilProFeuilleRoute')}
-        >
-          {todayReadiness.map(snap => (
-            <EventDayReadinessCard
-              key={snap.event.id}
-              snap={snap}
-              t={t}
-              onPress={() => nav('AccueilProEventDetail', { id: snap.event.id })}
-            />
-          ))}
-        </AccueilProSectionCard>
-      : null}
-
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-        <AccueilProStatTile icon="🏛" value={stats.venues} label={t('accueilpro.nav.venues')} color={AccueilProColors.gold} onPress={() => nav('AccueilProVenues')} />
         <AccueilProStatTile icon="📅" value={stats.events} label={t('accueilpro.nav.events')} color={AccueilProColors.eventSpectacle} onPress={() => nav('AccueilProEvents')} />
+        <AccueilProStatTile icon="📆" value={todayEvents} label={t('accueilpro.nav.myPlanning')} color={AccueilProColors.gold} onPress={() => nav('AccueilProDayPlan', { date: todayIsoDate() })} />
         <AccueilProStatTile icon="📋" value={stats.edl} label={t('accueilpro.nav.inspections')} color={AccueilProColors.statusConfirme} onPress={() => nav('AccueilProInspections')} />
-        <AccueilProStatTile icon="📄" value={stats.conventions} label={t('accueilpro.nav.conventions')} color={AccueilProColors.primary} onPress={() => nav('AccueilProConventions')} />
       </View>
 
       <AccueilProSectionCard title={t('accueilpro.home.quickActions')}>
         <AccueilProQuickActionsRow
-          actions={
-            isStaff
-              ? [
-                  { label: t('accueilpro.home.newEvent'), icon: '📅', color: AccueilProColors.gold, onPress: () => nav('AccueilProEventEdit', {}) },
-                  { label: t('accueilpro.nav.dayPlan'), icon: '🗓', color: AccueilProColors.navy, onPress: () => nav('AccueilProDayPlan', { date: todayIsoDate() }) },
-                  { label: t('accueilpro.home.newVenue'), icon: '🏛', color: AccueilProColors.navy, onPress: () => nav('AccueilProVenueEdit', {}) },
-                  { label: t('accueilpro.home.newEdl'), icon: '📋', color: AccueilProColors.eventSpectacle, onPress: () => nav('AccueilProInspections') },
-                  {
-                    label: t('accueilpro.home.newConvention'),
-                    icon: '📄',
-                    color: AccueilProColors.statusConfirme,
-                    onPress: () => nav('AccueilProConventionEdit', { requireEvent: true }),
-                  },
-                ]
-              : [
-                  { label: t('accueilpro.nav.portal'), icon: '🤝', color: AccueilProColors.gold, onPress: () => nav('AccueilAssociation') },
-                  { label: t('accueilpro.nav.planning'), icon: '📆', color: AccueilProColors.eventSpectacle, onPress: () => nav('AccueilProPlanning') },
-                ]
-          }
+          actions={[
+            { label: t('accueilpro.nav.myPlanning'), icon: '🗓', color: AccueilProColors.navy, onPress: () => nav('AccueilProDayPlan', { date: todayIsoDate() }) },
+            { label: t('accueilpro.nav.planning'), icon: '📆', color: AccueilProColors.gold, onPress: () => nav('AccueilProPlanning') },
+            { label: t('accueilpro.nav.feuille'), icon: '🗒', color: AccueilProColors.eventSpectacle, onPress: () => nav('AccueilProFeuilleRoute') },
+            { label: t('accueilpro.home.newEdl'), icon: '📋', color: AccueilProColors.statusConfirme, onPress: () => nav('AccueilProInspections') },
+          ]}
         />
       </AccueilProSectionCard>
 
@@ -258,19 +203,6 @@ export default function AccueilProHomeScreen() {
             onPress={() => nav('AccueilProEventDetail', { id: e.id })}
             rightAccessory={<AccueilProTypeBadge type={e.type} />}
             showChevron={false}
-          />
-        ))}
-      </AccueilProSectionCard>
-
-      <AccueilProSectionCard title={t('accueilpro.home.myVenues')} actionLabel={t('accueilpro.home.manage')} onAction={() => nav('AccueilProVenues')}>
-        {venues.length === 0 ?
-          <AccueilProEmpty emoji="🏛" message={t('accueilpro.venues.empty')} />
-        : venues.map(v => (
-          <AccueilProListRow
-            key={v.id}
-            title={v.name}
-            meta={[v.city, v.erp_type ? `ERP ${v.erp_type}` : '', v.capacity ? `${v.capacity} pers.` : ''].filter(Boolean).join(' · ')}
-            onPress={() => nav('AccueilProVenueDetail', { id: v.id })}
           />
         ))}
       </AccueilProSectionCard>

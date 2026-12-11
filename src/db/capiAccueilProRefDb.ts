@@ -151,6 +151,8 @@ function mapDossierRow(r: Record<string, unknown>): ApCapiDossierRef {
     equipe: parseJsonArray(r.equipe_json),
     planningPersonnel: parseJsonArray(r.planning_personnel_json),
     besoinsTechnique: parseJsonArray(r.besoins_technique_json),
+    locations: parseJsonArray(r.locations_json),
+    materielImmobilise: parseJsonArray(r.materiel_immobilise_json),
     updatedAt: r.updated_at != null ? String(r.updated_at) : null,
   };
 }

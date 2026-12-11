@@ -729,11 +729,11 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
   );
   if (apDossiers.length) {
     await database.runAsync('DELETE FROM ap_capi_dossier_refs');
-    const per = 30;
+    const per = 32;
     const chunkSize = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / per));
     for (let i = 0; i < apDossiers.length; i += chunkSize) {
       const chunk = apDossiers.slice(i, i + chunkSize);
-      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
       const nowIso = new Date().toISOString();
       const flat = chunk.flatMap((d) => [
         String(d.id),
@@ -764,6 +764,8 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
         d.equipe_json != null ? String(d.equipe_json) : '[]',
         d.planning_personnel_json != null ? String(d.planning_personnel_json) : '[]',
         d.besoins_technique_json != null ? String(d.besoins_technique_json) : '[]',
+        d.locations_json != null ? String(d.locations_json) : '[]',
+        d.materiel_immobilise_json != null ? String(d.materiel_immobilise_json) : '[]',
         d.created_at != null ? String(d.created_at) : nowIso,
         d.updated_at != null ? String(d.updated_at) : nowIso,
       ]);
@@ -775,7 +777,8 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
           contact_compagnie_nom, contact_compagnie_email, contact_compagnie_tel, referents_compagnie_json,
           hebergements_json, repas_json, loges_json, contacts_local_crew_json, zones_accueil_json,
           transports_accueil_json, personnel_accueil, notes_accueil,
-          equipe_json, planning_personnel_json, besoins_technique_json, created_at, updated_at
+          equipe_json, planning_personnel_json, besoins_technique_json,
+          locations_json, materiel_immobilise_json, created_at, updated_at
         ) VALUES ${tuples}`,
         flat,
       );

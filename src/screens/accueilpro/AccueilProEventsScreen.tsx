@@ -60,8 +60,6 @@ export default function AccueilProEventsScreen() {
       onBack={() => navigation.goBack()}
       headerIcon={<Text style={{ fontSize: 22 }}>📅</Text>}
       headerTitle={t('accueilpro.events.title')}
-      headerRightLabel={t('accueilpro.orgs.add')}
-      onHeaderRight={() => navigation.navigate('AccueilProEventEdit')}
       loading={loading}
       scroll={false}
     >

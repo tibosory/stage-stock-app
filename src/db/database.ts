@@ -423,6 +423,8 @@ async function runSchemaMigrations(database: SQLite.SQLiteDatabase): Promise<voi
   await addCol('ap_capi_dossier_refs', 'equipe_json', 'TEXT');
   await addCol('ap_capi_dossier_refs', 'planning_personnel_json', 'TEXT');
   await addCol('ap_capi_dossier_refs', 'besoins_technique_json', 'TEXT');
+  await addCol('ap_capi_dossier_refs', 'locations_json', 'TEXT');
+  await addCol('ap_capi_dossier_refs', 'materiel_immobilise_json', 'TEXT');
 
   await database.execAsync(`
     CREATE TABLE IF NOT EXISTS sync_regie_deletions (

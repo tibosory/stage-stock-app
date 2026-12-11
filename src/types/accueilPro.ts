@@ -448,7 +448,27 @@ export type ApCapiDossierReferent = {
 
 export type ApCapiDossierRepresentation = {
   dateHeure: string;
+  dateKey?: string | null;
+  heure?: string | null;
   libelle?: string | null;
+  dureeMinutes?: number | null;
+  jaugeReelle?: number | null;
+  accueilPostes?: Array<{ libelle: string; personnes: number }>;
+};
+
+export type ApCapiDossierLocation = {
+  fournisseur: string;
+  objet?: string | null;
+  statut?: string | null;
+  creneauLivraison?: string | null;
+  creneauRetrait?: string | null;
+};
+
+export type ApCapiDossierMaterielImmobilise = {
+  nom: string;
+  statut?: string | null;
+  qr?: string | null;
+  marque?: string | null;
 };
 
 export type ApCapiDossierContactLocal = {
@@ -543,5 +563,7 @@ export interface ApCapiDossierRef {
   equipe: ApCapiDossierEquipeMember[];
   planningPersonnel: ApCapiDossierPlanningPerson[];
   besoinsTechnique: ApCapiDossierBesoinTechnique[];
+  locations: ApCapiDossierLocation[];
+  materielImmobilise: ApCapiDossierMaterielImmobilise[];
   updatedAt?: string | null;
 }
