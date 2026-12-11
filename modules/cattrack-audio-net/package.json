@@ -1,0 +1,7 @@
+{
+  "name": "cattrack-audio-net",
+  "version": "0.1.0",
+  "description": "UDP brut local pour OSC Yamaha DM7 — CatTrack Audio Remote",
+  "main": "index.ts",
+  "keywords": ["react-native", "expo"]
+}

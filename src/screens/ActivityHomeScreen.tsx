@@ -271,6 +271,23 @@ export default function ActivityHomeScreen() {
           </TouchableOpacity>
         ) : null}
 
+        {accueilProEnabled ? (
+          <TouchableOpacity
+            style={[s.audioHero, { width: width - 32 }]}
+            onPress={() => navigation.navigate('WorkspaceAudioRemote' as never)}
+            activeOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel={t('home.audioRemoteHero.a11y')}
+          >
+            <View style={s.audioHeroBadge}>
+              <Text style={s.audioHeroBadgeText}>{t('home.audioRemoteHero.badge')}</Text>
+            </View>
+            <Text style={s.audioHeroTitle}>{t('home.tile.audioRemote')}</Text>
+            <Text style={s.audioHeroSub}>{t('home.audioRemoteHero.sub')}</Text>
+            <Text style={s.audioHeroCta}>{t('home.audioRemoteHero.cta')}</Text>
+          </TouchableOpacity>
+        ) : null}
+
         <View style={[s.regieRow, { width: width - 32 }]}>
           <TouchableOpacity
             style={s.regieCard}
@@ -511,6 +528,53 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   remoteHeroCta: { color: Colors.green, fontSize: 15, fontWeight: '800' },
+  audioHero: {
+    alignSelf: 'center',
+    marginBottom: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    borderRadius: 16,
+    backgroundColor: Colors.bgCard,
+    borderWidth: 1,
+    borderColor: Colors.blue,
+    minHeight: 112,
+    justifyContent: 'center',
+    ...Shadow.card,
+  },
+  audioHeroBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: Colors.blue,
+    backgroundColor: Colors.blueBg,
+  },
+  audioHeroBadgeText: {
+    color: Colors.blue,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  audioHeroTitle: {
+    color: Colors.textPrimary,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+    marginBottom: 6,
+    marginTop: 8,
+  },
+  audioHeroSub: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  audioHeroCta: { color: Colors.blue, fontSize: 15, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
   tile: {
     minHeight: 108,

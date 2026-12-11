@@ -452,6 +452,10 @@ function LoggedInNavigator() {
         name="WorkspaceRemote"
         getComponent={() => require('./src/remote/RemoteWorkspace').WorkspaceRemote}
       />
+      <RootStack.Screen
+        name="WorkspaceAudioRemote"
+        getComponent={() => require('./src/audio-remote/AudioWorkspace').WorkspaceAudioRemote}
+      />
       <RootStack.Screen name="WorkspaceCompteEmprunteur" component={WorkspaceCompteEmprunteur} />
     </RootStack.Navigator>
   );
