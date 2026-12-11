@@ -15,7 +15,14 @@ import type { CatalogueMaquette } from './adapters/types';
 import { catalogueDepuisEos } from './adapters/eos/eosAdapter';
 import { EosClient } from './adapters/eos/eosClient';
 import { messageErreurOsc } from './adapters/eos/eosErreurs';
-import { createNativeTcpTransport, nativeTcpDisponible } from './adapters/eos/nativeTcpTransport';
+import {
+  createNativeTcpTransport,
+  decrireReseauNatif,
+  ecouterWifiPerdu,
+  nativeTcpDisponible,
+  relacherDoubleReseau,
+  tenirDoubleReseau,
+} from './adapters/eos/nativeTcpTransport';
 import { clampNiveau, nomOscParametre, patchDepuisOutParam } from './adapters/eos/commandesEos';
 import { creerDebounce } from './debounce';
 import { creerFileVide, peutEnvoyerCommandes, viderFileSurPerteLiaison } from './fileCommandes';
@@ -39,6 +46,9 @@ const RESEAU_VIDE: SnapshotReseau = {
   typeTransport: 'inconnu',
   ssid: null,
   ipTerminal: null,
+  vpn: false,
+  wifiSocketLie: false,
+  cellulaireTenu: false,
 };
 
 const OSC_IDLE: OscEtat = {
@@ -143,8 +153,9 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let live = true;
     let ip: string | null = null;
+    tenirDoubleReseau();
     const apply = (state: Parameters<typeof snapshotDepuisNetInfo>[0]) => {
-      if (live) setReseau(snapshotDepuisNetInfo(state, ip));
+      if (live) setReseau(snapshotDepuisNetInfo(state, ip, decrireReseauNatif()));
     };
     void NetInfo.fetch().then(apply);
     void Network.getIpAddressAsync()
@@ -155,9 +166,24 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       .then(apply)
       .catch(() => undefined);
     const unsub = NetInfo.addEventListener(s => apply(s));
+    const unsubWifi = ecouterWifiPerdu(() => {
+      if (sessionRef.current.mode !== 'eos') return;
+      annulerDebounces();
+      clientRef.current?.fermer();
+      clientRef.current = null;
+      setFile(viderFileSurPerteLiaison);
+      setOsc(s => ({
+        ...s,
+        phase: 'perdu',
+        erreur: 'Wi‑Fi de régie perdu. Aucune commande n’a été renvoyée.',
+      }));
+      setSession(s => ({ ...s, mode: 'idle' }));
+    });
     return () => {
       live = false;
       unsub();
+      unsubWifi();
+      relacherDoubleReseau();
       annulerDebounces();
       restaurerOrientationApp();
       clientRef.current?.fermer();
@@ -260,6 +286,16 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
         label: `Eos ${host}`,
         openedAt: Date.now(),
       });
+      const natif = decrireReseauNatif();
+      if (natif) {
+        setReseau(prev => ({
+          ...prev,
+          vpn: natif.vpn,
+          wifiSocketLie: natif.boundSocketToWifi,
+          cellulaireTenu: natif.cellularHeld,
+          wifiLocal: natif.wifiHeld ? 'ok' : prev.wifiLocal,
+        }));
+      }
     } catch (e) {
       if (clientRef.current !== client) return;
       client.fermer();

@@ -29,9 +29,24 @@ export default function RemoteVueScreen() {
       <RemoteHeader title={catalogue.nomConsole} subtitle={`${catalogue.modele} · ${session.host}`} />
       <ScrollView contentContainerStyle={styles.pad}>
         <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
+        {reseau.vpn ? <Text style={styles.warn}>{R.vpnAlerte}</Text> : null}
         <View style={styles.card}>
           <Voyant etat={reseau.internet} label={R.internet} />
           <Voyant etat={reseau.wifiLocal} label={R.wifiLocal} />
+          <Voyant
+            etat={
+              session.mode === 'eos' && osc.phase === 'pret'
+                ? 'ok'
+                : osc.phase === 'perdu' || osc.phase === 'erreur'
+                  ? 'perdu'
+                  : 'veille'
+            }
+            label={R.voyantConsole}
+          />
+          <Voyant
+            etat={session.mode === 'eos' && osc.phase === 'pret' ? 'ok' : 'veille'}
+            label={R.voyantCommandes}
+          />
           <Ligne
             k={R.etatLiaison}
             v={
@@ -48,6 +63,8 @@ export default function RemoteVueScreen() {
               session.mode === 'eos' && osc.phase === 'pret' ? R.commandesOsc : R.commandesInactives
             }
           />
+          <Ligne k={R.socketWifi} v={reseau.wifiSocketLie ? R.voyantOk : R.socketDefaut} />
+          {reseau.cellulaireTenu ? <Ligne k={R.cellulaireTenu} v={R.voyantOk} /> : null}
           <Ligne k={R.userOsc} v={osc.userOsc != null ? String(osc.userOsc) : '—'} />
           <Ligne k={R.version} v={catalogue.version ?? osc.versionEos ?? '—'} />
           <Ligne k={R.projecteurs} v={String(catalogue.projecteurs.length)} />
@@ -97,7 +114,7 @@ const styles = StyleSheet.create({
   },
   section: { color: rt.text, fontSize: 16, fontWeight: '800' },
   grid: { gap: 8 },
-  warn: { color: rt.warn, fontSize: 15, lineHeight: 22, marginBottom: 12 },
+  warn: { color: rt.warn, fontSize: 15, lineHeight: 22, fontWeight: '700' },
   ligne: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   k: { color: rt.secondary, fontSize: 14, flex: 1 },
   v: { color: rt.text, fontSize: 14, fontWeight: '700', flex: 1, textAlign: 'right' },

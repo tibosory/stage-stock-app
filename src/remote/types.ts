@@ -73,6 +73,9 @@ export type SnapshotReseau = {
   typeTransport: 'wifi' | 'cellulaire' | 'ethernet' | 'aucun' | 'inconnu';
   ssid: string | null;
   ipTerminal: string | null;
+  vpn: boolean;
+  wifiSocketLie: boolean;
+  cellulaireTenu: boolean;
 };
 
 export type SessionRemote = {

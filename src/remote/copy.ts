@@ -46,6 +46,17 @@ export const R = {
   cueFire: 'Déclencher',
   nativeAbsente:
     'Le connecteur TCP n’est pas dans cette compilation. Rebuild de l’APK CatTrack requis (pas Expo Go).',
+  wifiSansInternet:
+    'Si Android indique « Sans Internet » sur le Wi‑Fi de régie, restez connecté. Accueil Pro et le stock passent par la 4G/5G.',
+  vpnAlerte:
+    'Un VPN est actif. Il peut empêcher d’atteindre la console. Remote ne le coupe pas.',
+  dualExperimental:
+    'Double 5G + Wi‑Fi : expérimental, selon l’appareil. Non validé sur Apex.',
+  socketWifi: 'OSC attaché au Wi‑Fi de régie',
+  socketDefaut: 'OSC sur la route par défaut (Wi‑Fi non attaché)',
+  voyantConsole: 'Liaison console',
+  voyantCommandes: 'Commandes',
+  cellulaireTenu: '4G/5G maintenue',
 
   voyantOk: 'OK',
   voyantVeille: 'Absent',

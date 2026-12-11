@@ -9,6 +9,7 @@ import { peutEnvoyerCommandes, viderFileSurPerteLiaison } from './fileCommandes'
 import { creerDebounce } from './debounce';
 import { estIpv4 } from './ip';
 import { snapshotDepuisNetInfo } from './lireReseau';
+import { etatDualPret, reduireDual } from './liaisonDual';
 import { fusionnerGroupeOsc, memoireDepuisCueOsc } from './adapters/eos/parseGroupes';
 import { adresseIntensite, patchDepuisOutParam } from './adapters/eos/commandesEos';
 import {
@@ -134,7 +135,45 @@ function ip_and_net() {
   assert.equal(cell.internet, 'ok');
   assert.equal(cell.wifiLocal, 'veille');
   assert.equal(cell.typeTransport, 'cellulaire');
+  assert.equal(cell.vpn, false);
+  assert.equal(wifi.wifiSocketLie, false);
+  const dual = snapshotDepuisNetInfo(
+    {
+      type: 'cellular',
+      isConnected: true,
+      isInternetReachable: true,
+      details: {},
+    } as never,
+    '10.1.2.3',
+    { wifiHeld: true, cellularHeld: true, vpn: false, boundSocketToWifi: true }
+  );
+  assert.equal(dual.internet, 'ok');
+  assert.equal(dual.wifiLocal, 'ok');
+  assert.equal(dual.wifiSocketLie, true);
+  assert.equal(dual.cellulaireTenu, true);
+  const vpn = snapshotDepuisNetInfo(null, null, {
+    wifiHeld: false,
+    cellularHeld: false,
+    vpn: true,
+    boundSocketToWifi: false,
+  });
+  assert.equal(vpn.vpn, true);
   console.log('  ✓ IPv4 et voyants internet ≠ wifi');
+}
+
+function dual_perte_sans_replay() {
+  const pret = etatDualPret();
+  const wifi = reduireDual(pret, 'wifi_perdu');
+  assert.equal(wifi.commandesActives, false);
+  assert.equal(wifi.rejouerFile, false);
+  assert.equal(wifi.accueilProNotifie, false);
+  const cell = reduireDual(pret, 'cell_perdu');
+  assert.equal(cell.commandesActives, true);
+  assert.equal(cell.remoteContinue, true);
+  assert.equal(cell.accueilProNotifie, false);
+  const fermer = reduireDual(pret, 'fermer');
+  assert.equal(fermer.rejouerFile, false);
+  console.log('  ✓ dual : Wi‑Fi perdu coupe Remote, 5G perdue non, pas de replay');
 }
 
 async function main() {
@@ -145,6 +184,7 @@ async function main() {
   parse_groupes_et_params();
   subscribe_cible_et_verrou();
   ip_and_net();
+  dual_perte_sans_replay();
   await debounce_last_wins_and_cancel();
 }
 

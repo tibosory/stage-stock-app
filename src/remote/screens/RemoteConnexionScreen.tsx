@@ -74,12 +74,26 @@ export default function RemoteConnexionScreen() {
       <RemoteHeader title={R.sousTitre} subtitle={R.facultatif} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <BandeauMaquette />
+        {snap.vpn ? <Text style={styles.warn}>{R.vpnAlerte}</Text> : null}
+        <Text style={styles.hint}>{R.wifiSansInternet}</Text>
+        <Text style={styles.hint}>{R.dualExperimental}</Text>
 
         <View style={styles.card}>
           <Voyant etat={snap.internet} label={R.internet} />
           <Voyant etat={snap.wifiLocal} label={`${R.wifiLocal} · ${transportLabel}`} />
+          <Voyant
+            etat={
+              occupé || osc.phase === 'pret' ? 'ok' : osc.phase === 'perdu' || osc.phase === 'erreur' ? 'perdu' : 'veille'
+            }
+            label={R.voyantConsole}
+          />
+          <Voyant etat="veille" label={R.voyantCommandes} />
           <Ligne k={R.ipTerminal} v={snap.ipTerminal ?? R.ipInconnue} />
           <Ligne k="SSID" v={snap.ssid ?? R.pasDeSsid} />
+          <Ligne
+            k={R.socketWifi}
+            v={snap.wifiSocketLie ? R.voyantOk : R.socketDefaut}
+          />
         </View>
 
         <Text style={styles.section}>{R.ipConsole}</Text>
@@ -208,6 +222,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   hint: { color: rt.secondary, fontSize: 13, lineHeight: 18 },
+  warn: { color: rt.warn, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   note: { color: rt.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
   err: { color: rt.danger, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   actions: { gap: 8 },

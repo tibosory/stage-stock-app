@@ -1,3 +1,4 @@
+import { parseNatifReseau, type NatifReseau } from '../../liaisonDual';
 import { TransportIndisponibleError, type ByteTransport } from './transport';
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -17,6 +18,9 @@ type NativeMod = {
   connect: (host: string, port: number, timeoutMs: number) => Promise<void>;
   disconnect: () => void;
   sendBase64: (data: string) => Promise<void>;
+  holdDualNetworks?: () => void;
+  releaseDualNetworks?: () => void;
+  describeNetworks?: () => unknown;
   addListener: (event: string, cb: (payload: { data?: string; message?: string }) => void) => { remove: () => void };
 };
 
@@ -44,6 +48,45 @@ function chargerModule(): NativeMod | null {
 
 export function nativeTcpDisponible(): boolean {
   return chargerModule() != null;
+}
+
+export function tenirDoubleReseau(): void {
+  try {
+    chargerModule()?.holdDualNetworks?.();
+  } catch {
+    /* tests / Expo Go */
+  }
+}
+
+export function relacherDoubleReseau(): void {
+  try {
+    chargerModule()?.releaseDualNetworks?.();
+  } catch {
+    /* ignore */
+  }
+}
+
+export function decrireReseauNatif(): NatifReseau | null {
+  try {
+    const raw = chargerModule()?.describeNetworks?.();
+    if (raw == null) return null;
+    return parseNatifReseau(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function ecouterWifiPerdu(cb: () => void): () => void {
+  const mod = chargerModule();
+  if (!mod) return () => undefined;
+  const sub = mod.addListener('onWifiLost', () => cb());
+  return () => {
+    try {
+      sub.remove();
+    } catch {
+      /* ignore */
+    }
+  };
 }
 
 export function createNativeTcpTransport(): ByteTransport {
