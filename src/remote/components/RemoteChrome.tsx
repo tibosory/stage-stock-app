@@ -68,7 +68,24 @@ export function BandeauEos() {
   );
 }
 
-export function BandeauSession({ mode }: { mode: 'idle' | 'maquette' | 'eos' }) {
+export function BandeauPerdu({ message }: { message?: string | null }) {
+  return (
+    <View style={[styles.bandeau, styles.bandeauPerdu]} accessibilityRole="alert">
+      <Text style={styles.bandeauText}>{message?.trim() || R.liaisonPerdueBandeau}</Text>
+    </View>
+  );
+}
+
+export function BandeauSession({
+  mode,
+  perdu,
+  messagePerdu,
+}: {
+  mode: 'idle' | 'maquette' | 'eos';
+  perdu?: boolean;
+  messagePerdu?: string | null;
+}) {
+  if (perdu) return <BandeauPerdu message={messagePerdu} />;
   if (mode === 'eos') return <BandeauEos />;
   if (mode === 'maquette') return <BandeauMaquette />;
   return null;
@@ -152,6 +169,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     marginBottom: 12,
+  },
+  bandeauPerdu: {
+    borderWidth: 2,
   },
   bandeauText: { color: rt.text, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   header: { paddingLeft: 56, paddingRight: 16, paddingBottom: 8 },

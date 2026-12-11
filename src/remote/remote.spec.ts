@@ -11,6 +11,13 @@ import { estIpv4 } from './ip';
 import { snapshotDepuisNetInfo } from './lireReseau';
 import { fusionnerGroupeOsc, memoireDepuisCueOsc } from './adapters/eos/parseGroupes';
 import { adresseIntensite, patchDepuisOutParam } from './adapters/eos/commandesEos';
+import {
+  diffSubscribe,
+  FILTRES_OSC_FOCUS,
+  nomsOscASubscribe,
+  peutChangerSelection,
+  pingDansFiltres,
+} from './subscribeCible';
 
 function catalog_paramsNeverInvented() {
   const c = catalogueMaquette();
@@ -85,6 +92,19 @@ function parse_groupes_et_params() {
   console.log('  ✓ parse groupes / cues / out-param');
 }
 
+function subscribe_cible_et_verrou() {
+  assert.equal(pingDansFiltres(FILTRES_OSC_FOCUS), true);
+  assert.ok(FILTRES_OSC_FOCUS.includes('/eos/out/ping'));
+  assert.deepEqual(nomsOscASubscribe(['intensite', 'couleur', 'pan']), ['intens', 'pan']);
+  assert.deepEqual(diffSubscribe(['intens', 'pan'], ['intens']), {
+    activer: [],
+    couper: ['pan'],
+  });
+  assert.equal(peutChangerSelection(true), false);
+  assert.equal(peutChangerSelection(false), true);
+  console.log('  ✓ subscribe ciblé (ping conservé) et verrou');
+}
+
 function ip_and_net() {
   assert.equal(estIpv4('192.168.10.10'), true);
   assert.equal(estIpv4('10.0.0.1'), true);
@@ -123,6 +143,7 @@ async function main() {
   filter_search_and_sort();
   file_no_replay();
   parse_groupes_et_params();
+  subscribe_cible_et_verrou();
   ip_and_net();
   await debounce_last_wins_and_cancel();
 }

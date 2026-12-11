@@ -24,6 +24,14 @@ export function adresseSubscribe(nomOsc: string): string {
   return `/eos/subscribe/param/${nomOsc}`;
 }
 
+export function adresseFiltreAdd(): string {
+  return '/eos/filter/add';
+}
+
+export function adresseFiltreClear(): string {
+  return '/eos/filter/clear';
+}
+
 export function adresseGroupe(numero: number): string {
   return `/eos/group/${numero}`;
 }

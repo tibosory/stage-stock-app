@@ -24,7 +24,7 @@ const TRIS: { id: TriProjecteurs; label: string }[] = [
 
 export default function RemoteProjecteursScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { catalogue, selectionId, setSelectionId, session } = useRemote();
+  const { catalogue, selectionId, setSelectionId, session, selectionVerrouillee } = useRemote();
   const [recherche, setRecherche] = useState('');
   const [type, setType] = useState<string | null>(null);
   const [tri, setTri] = useState<TriProjecteurs>('canal');
@@ -40,6 +40,7 @@ export default function RemoteProjecteursScreen() {
       <RemoteHeader title={R.projecteurs} subtitle={`${liste.length} / ${catalogue.projecteurs.length}`} />
       <View style={styles.pad}>
         <BandeauSession mode={session.mode} />
+        {selectionVerrouillee ? <Text style={styles.lock}>{R.selectionVerrouilleeListe}</Text> : null}
         <TextInput
           value={recherche}
           onChangeText={setRecherche}
@@ -68,6 +69,7 @@ export default function RemoteProjecteursScreen() {
             <Pressable
               key={p.id}
               onPress={() => {
+                if (selectionVerrouillee) return;
                 setSelectionId(p.id);
                 nav.navigate('RemoteFocus', { projecteurId: p.id });
               }}
@@ -138,6 +140,7 @@ const styles = StyleSheet.create({
   chipTxtOn: { color: rt.accent },
   list: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
   empty: { color: rt.secondary, fontSize: 15, paddingVertical: 24 },
+  lock: { color: rt.warn, fontSize: 14, fontWeight: '700', lineHeight: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

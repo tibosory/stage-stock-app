@@ -103,6 +103,10 @@ export const R = {
   liste: 'Liste',
   verrou: 'Verrouiller la sélection',
   verrouOn: 'Sélection verrouillée',
+  pretVoyant: 'Prête',
+  liaisonPerdueBandeau:
+    'Liaison perdue — aucune commande envoyée. Rien n’a été rejoué.',
+  selectionVerrouilleeListe: 'Sélection verrouillée. Déverrouillez depuis le Focus pour changer de circuit.',
   extinction: 'Extinction de la sélection',
   extinctionHint:
     'Ce n’est pas un arrêt d’urgence et cela ne remplace pas les dispositifs de la console.',

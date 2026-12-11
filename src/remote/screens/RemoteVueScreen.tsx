@@ -28,7 +28,7 @@ export default function RemoteVueScreen() {
     <RemoteSafe>
       <RemoteHeader title={catalogue.nomConsole} subtitle={`${catalogue.modele} · ${session.host}`} />
       <ScrollView contentContainerStyle={styles.pad}>
-        <BandeauSession mode={session.mode} />
+        <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
         <View style={styles.card}>
           <Voyant etat={reseau.internet} label={R.internet} />
           <Voyant etat={reseau.wifiLocal} label={R.wifiLocal} />

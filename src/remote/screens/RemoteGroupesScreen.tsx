@@ -10,13 +10,14 @@ import type { RemoteStackParamList } from '../types';
 
 export default function RemoteGroupesScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { catalogue, setSelectionId, session, commanderGroupe } = useRemote();
+  const { catalogue, setSelectionId, session, commanderGroupe, selectionVerrouillee } = useRemote();
 
   return (
     <RemoteSafe>
       <RemoteHeader title={R.groupes} subtitle={`${catalogue.groupes.length}`} />
       <ScrollView contentContainerStyle={styles.list}>
         <BandeauSession mode={session.mode} />
+        {selectionVerrouillee ? <Text style={styles.empty}>{R.selectionVerrouilleeListe}</Text> : null}
         {catalogue.groupes.length === 0 ? <Text style={styles.empty}>{R.groupeVide}</Text> : null}
         {catalogue.groupes.map(g => {
           const premier = catalogue.projecteurs.find(p => p.canal === g.canaux[0]);
@@ -24,6 +25,7 @@ export default function RemoteGroupesScreen() {
             <Pressable
               key={g.id}
               onPress={() => {
+                if (selectionVerrouillee) return;
                 commanderGroupe(g.id);
                 if (!premier) return;
                 setSelectionId(premier.id);

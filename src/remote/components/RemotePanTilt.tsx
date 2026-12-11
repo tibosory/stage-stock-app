@@ -8,13 +8,14 @@ type Props = {
   tilt: number;
   onChange: (pan: number, tilt: number) => void;
   disabled?: boolean;
+  hint?: string;
 };
 
 function clamp(n: number): number {
   return Math.max(0, Math.min(100, Math.round(n)));
 }
 
-export function RemotePanTilt({ pan, tilt, onChange, disabled }: Props) {
+export function RemotePanTilt({ pan, tilt, onChange, disabled, hint }: Props) {
   const size = useRef({ w: 1, h: 1 });
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
@@ -50,7 +51,7 @@ export function RemotePanTilt({ pan, tilt, onChange, disabled }: Props) {
         <View style={[styles.crossV, { left: `${pan}%` as const }]} />
         <View style={[styles.dot, { left: `${pan}%` as const, top: `${100 - tilt}%` as const }]} />
       </View>
-      {disabled ? null : <Text style={styles.hint}>{R.previewLocal}</Text>}
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -62,7 +63,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 180,
     backgroundColor: rt.raised,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: rt.borderStrong,
     borderRadius: 8,
     overflow: 'hidden',

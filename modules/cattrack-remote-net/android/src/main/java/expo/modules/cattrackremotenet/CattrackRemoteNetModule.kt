@@ -1,5 +1,6 @@
 package expo.modules.cattrackremotenet
 
+import android.content.pm.ActivityInfo
 import android.util.Base64
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -37,6 +38,14 @@ class CattrackRemoteNetModule : Module() {
       val out = s.getOutputStream()
       out.write(bytes)
       out.flush()
+    }
+
+    Function("setOrientation") { mode: String ->
+      val act = appContext.currentActivity ?: return@Function
+      val orient =
+        if (mode == "landscape") ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      act.runOnUiThread { act.requestedOrientation = orient }
     }
 
     OnDestroy {

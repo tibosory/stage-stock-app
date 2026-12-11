@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
@@ -7,6 +7,7 @@ import { RemoteFader } from '../components/RemoteFader';
 import { RemotePanTilt } from '../components/RemotePanTilt';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
+import { poserOrientationFocus, restaurerOrientationApp } from '../orientationFocus';
 import { useRemote } from '../RemoteContext';
 import { rt } from '../theme';
 import type { ParametreProjecteur, RemoteStackParamList } from '../types';
@@ -38,11 +39,18 @@ export default function RemoteFocusScreen() {
     commanderCouleur,
     commanderPanTilt,
     commanderExtinction,
+    selectionVerrouillee,
+    setSelectionVerrouillee,
   } = useRemote();
   const commandesLive = session.mode === 'eos' && osc.phase === 'pret';
-  const lectureSeule = session.mode === 'eos' && !commandesLive;
-  const [verrou, setVerrou] = useState(false);
+  const perdu = osc.phase === 'perdu';
+  const lectureSeule = perdu || (session.mode === 'eos' && !commandesLive);
   const lastStop = useRef(0);
+
+  useEffect(() => {
+    poserOrientationFocus();
+    return () => restaurerOrientationApp();
+  }, []);
 
   const id = route.params?.projecteurId ?? selectionId ?? catalogue.projecteurs[0]?.id ?? null;
   const p = useMemo(
@@ -61,13 +69,13 @@ export default function RemoteFocusScreen() {
 
   const aller = useCallback(
     (delta: -1 | 1) => {
-      if (verrou || !p) return;
+      if (selectionVerrouillee || !p) return;
       const n = projecteurVoisin(catalogue.projecteurs, p.id, delta);
       if (!n) return;
       setSelectionId(n.id);
       nav.setParams({ projecteurId: n.id });
     },
-    [catalogue.projecteurs, nav, p, setSelectionId, verrou]
+    [catalogue.projecteurs, nav, p, selectionVerrouillee, setSelectionId]
   );
 
   const extinction = useCallback(() => {
@@ -100,16 +108,28 @@ export default function RemoteFocusScreen() {
     <RemoteSafe>
       <RemoteHeader
         title={p.label}
-        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse} · ${commandesLive ? R.commandesOsc : lectureSeule ? R.lectureSeule : R.maquetteActive}`}
+        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse}${selectionVerrouillee ? ` · ${R.verrouOn}` : ''}`}
       />
       <View style={styles.body}>
-        <BandeauSession mode={session.mode} />
+        <View style={styles.statusRow}>
+          <Text
+            style={[
+              styles.pill,
+              commandesLive && styles.pillOk,
+              perdu && styles.pillDanger,
+            ]}
+          >
+            {perdu ? R.oscPerdu : commandesLive ? R.pretVoyant : session.mode === 'maquette' ? R.maquetteActive : R.lectureSeule}
+          </Text>
+        </View>
+        <BandeauSession mode={session.mode} perdu={perdu} messagePerdu={osc.erreur} />
         <View style={paysage ? styles.row : styles.col}>
           {a('intensite') ? (
             <RemoteFader
               label={R.intensite}
               value={p.intensite}
               vertical={paysage}
+              gros
               disabled={lectureSeule}
               hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
               onChange={v => commanderIntensite(p.id, v)}
@@ -122,6 +142,7 @@ export default function RemoteFocusScreen() {
               pan={p.pan ?? 50}
               tilt={p.tilt ?? 50}
               disabled={lectureSeule}
+              hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
               onChange={(pan, tilt) => commanderPanTilt(p.id, pan, tilt)}
             />
           ) : null}
@@ -141,6 +162,7 @@ export default function RemoteFocusScreen() {
                   label={R.teinte}
                   value={Math.round(((p.hue ?? 0) / 360) * 100)}
                   vertical={false}
+                  gros
                   disabled={lectureSeule}
                   hint={commandesLive ? R.attenteRetour : R.previewLocal}
                   onChange={v => commanderCouleur(p.id, v * 3.6, p.saturation ?? 0)}
@@ -149,6 +171,7 @@ export default function RemoteFocusScreen() {
                   label={R.saturation}
                   value={p.saturation ?? 0}
                   vertical={false}
+                  gros
                   disabled={lectureSeule}
                   onChange={v => commanderCouleur(p.id, p.hue ?? 0, v)}
                 />
@@ -168,6 +191,7 @@ export default function RemoteFocusScreen() {
                         : 0
                 }
                 vertical={false}
+                gros
                 disabled={lectureSeule}
                 hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
                 onChange={v => commanderParametre(p.id, param, v)}
@@ -178,12 +202,13 @@ export default function RemoteFocusScreen() {
       </View>
 
       <View style={styles.bar}>
-        <BarBtn label={R.precedent} disabled={verrou} onPress={() => aller(-1)} />
+        <BarBtn label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
+        <BarBtn label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
         <BarBtn label={R.groupes} onPress={() => nav.navigate('RemoteGroupes')} />
         <BarBtn
-          label={verrou ? R.verrouOn : R.verrou}
-          onPress={() => setVerrou(v => !v)}
-          active={verrou}
+          label={selectionVerrouillee ? R.verrouOn : R.verrou}
+          onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
+          active={selectionVerrouillee}
         />
         <BarBtn label={R.liste} onPress={() => nav.navigate('RemoteProjecteurs')} />
         <BarBtn label={R.extinction} danger onPress={extinction} />
@@ -245,8 +270,22 @@ const styles = StyleSheet.create({
     borderTopColor: rt.border,
     backgroundColor: rt.raised,
   },
+  statusRow: { flexDirection: 'row', alignItems: 'center' },
+  pill: {
+    color: rt.muted,
+    fontSize: 13,
+    fontWeight: '800',
+    borderWidth: 2,
+    borderColor: rt.borderStrong,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    overflow: 'hidden',
+  },
+  pillOk: { color: rt.ok, borderColor: rt.ok },
+  pillDanger: { color: rt.danger, borderColor: rt.danger },
   barBtn: {
-    minHeight: rt.touch,
+    minHeight: rt.touchLg,
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
@@ -256,6 +295,6 @@ const styles = StyleSheet.create({
   },
   barActive: { borderColor: rt.warn, backgroundColor: 'rgba(251,191,36,0.12)' },
   barDanger: { borderColor: rt.danger, backgroundColor: rt.dangerSoft },
-  barTxt: { color: rt.text, fontWeight: '800', fontSize: 13, textAlign: 'center' },
+  barTxt: { color: rt.text, fontWeight: '800', fontSize: 14, textAlign: 'center' },
   barDangerTxt: { color: rt.danger },
 });

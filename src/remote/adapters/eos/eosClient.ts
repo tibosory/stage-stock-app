@@ -6,6 +6,8 @@ import {
   adresseCouleurHs,
   adresseCueFire,
   adresseExtinction,
+  adresseFiltreAdd,
+  adresseFiltreClear,
   adresseGroupe,
   adresseIntensite,
   adresseParametre,
@@ -218,9 +220,17 @@ export class EosClient {
     await this.envoyer(adresseExtinction(canal), []);
   }
 
-  async souscrireParams(noms: string[]): Promise<void> {
+  async souscrireParams(noms: string[], actif = 1): Promise<void> {
     for (const n of noms) {
-      await this.envoyer(adresseSubscribe(n), [1]);
+      await this.envoyer(adresseSubscribe(n), [actif]);
+    }
+  }
+
+  /** Whitelist OSC. Doit toujours inclure /eos/out/ping. */
+  async appliquerFiltres(adresses: readonly string[]): Promise<void> {
+    await this.envoyer(adresseFiltreClear(), []);
+    for (const a of adresses) {
+      await this.envoyer(adresseFiltreAdd(), [a]);
     }
   }
 

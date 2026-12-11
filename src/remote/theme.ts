@@ -22,6 +22,7 @@ export const rt = {
   radiusSm: radius.sm,
   elevation: elevation.card,
   touch: touch.minTarget,
+  touchLg: 56,
   gap: Spacing.md,
   pad: Spacing.lg,
 } as const;

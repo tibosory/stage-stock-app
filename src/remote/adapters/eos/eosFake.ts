@@ -55,7 +55,13 @@ export function repondreFakeEos(address: string, args: OscValue[]): { address: s
   if (/^\/eos\/chan\/\d+\/out$/.test(a)) {
     return [{ address: '/eos/out/param/intens', args: [0, 0, 100] }];
   }
-  if (a === '/eos/chan' || a.startsWith('/eos/subscribe/param/') || a.startsWith('/eos/group/')) {
+  if (
+    a === '/eos/chan' ||
+    a.startsWith('/eos/subscribe/param/') ||
+    a.startsWith('/eos/group/') ||
+    a === '/eos/filter/add' ||
+    a === '/eos/filter/clear'
+  ) {
     return [];
   }
   if (a === '/eos/color/hs') return [{ address: '/eos/out/param/red', args: [1, 0, 1] }];
