@@ -10,9 +10,9 @@ web-build/
 .env.local
 .env.*.local
 
-# Artifacts / natif généré
-android/
-ios/
+# Artifacts / natif généré (racine Expo). Les modules locaux gardent leur android/.
+/android/
+/ios/
 build-output/
 *.apk
 *.aab
