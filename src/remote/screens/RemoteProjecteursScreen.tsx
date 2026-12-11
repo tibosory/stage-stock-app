@@ -13,7 +13,7 @@ import { filtrerProjecteurs, typesDisponibles, type TriProjecteurs } from '../ad
 import { useRemote } from '../RemoteContext';
 import { R } from '../copy';
 import { rt } from '../theme';
-import { BandeauMaquette, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
+import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import type { RemoteStackParamList } from '../types';
 
 const TRIS: { id: TriProjecteurs; label: string }[] = [
@@ -24,7 +24,7 @@ const TRIS: { id: TriProjecteurs; label: string }[] = [
 
 export default function RemoteProjecteursScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { catalogue, selectionId, setSelectionId } = useRemote();
+  const { catalogue, selectionId, setSelectionId, session } = useRemote();
   const [recherche, setRecherche] = useState('');
   const [type, setType] = useState<string | null>(null);
   const [tri, setTri] = useState<TriProjecteurs>('canal');
@@ -39,7 +39,7 @@ export default function RemoteProjecteursScreen() {
     <RemoteSafe>
       <RemoteHeader title={R.projecteurs} subtitle={`${liste.length} / ${catalogue.projecteurs.length}`} />
       <View style={styles.pad}>
-        <BandeauMaquette />
+        <BandeauSession mode={session.mode} />
         <TextInput
           value={recherche}
           onChangeText={setRecherche}

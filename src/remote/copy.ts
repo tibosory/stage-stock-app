@@ -28,7 +28,16 @@ export const R = {
   memorisees: 'Adresses mémorisées',
   aucuneMemoire: 'Aucune adresse mémorisée pour le moment.',
   rechercherPlusTard: 'La recherche réseau sera proposée au lot ETC, une fois, jamais en boucle.',
-  connecterReelPlusTard: 'La connexion réelle à une Eos Apex arrive au lot suivant (connecteur OSC).',
+  connecterOsc: 'Connecter (OSC lecture)',
+  connexionEnCours: 'Connexion OSC…',
+  lecturePatch: 'Lecture du patch…',
+  annulerConnexion: 'Annuler',
+  nonValideApex: 'Non validé sur une console Apex réelle.',
+  bandeauEos:
+    'Lecture seule. Aucune commande lumière n’est envoyée. Intégration non validée sur Apex.',
+  lectureSeule: 'Lecture seule — les commandes arrivent au lot suivant.',
+  nativeAbsente:
+    'Le connecteur TCP n’est pas dans cette compilation. Rebuild de l’APK CatTrack requis (pas Expo Go).',
 
   voyantOk: 'OK',
   voyantVeille: 'Absent',
@@ -45,6 +54,10 @@ export const R = {
   commandesInactives: 'Commandes inactives',
   maquetteActive: 'Maquette — aucune liaison',
   pasAuthentifie: 'Pas d’authentification OSC tierce (normal chez ETC)',
+  userOsc: 'Utilisateur OSC',
+  oscPingOk: 'OSC vivant (ping)',
+  oscPerdu: 'Liaison OSC perdue',
+  portHint: '3037 — Third Party OSC (SLIP)',
 
   vue: 'Vue générale',
   projecteurs: 'Projecteurs',
@@ -97,5 +110,5 @@ export const R = {
   memoiresIndispo:
     'Les mémoires et playbacks s’afficheront seulement lorsque le connecteur ETC les aura lues sur la console. Rien n’est déclenché depuis cette maquette.',
 
-  sessionFermee: 'Ouvrez d’abord la maquette depuis l’écran de connexion.',
+  sessionFermee: 'Ouvrez d’abord une session depuis l’écran de connexion.',
 } as const;

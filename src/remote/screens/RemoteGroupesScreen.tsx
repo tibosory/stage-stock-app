@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
-import { BandeauMaquette, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
+import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
 import { rt } from '../theme';
@@ -10,13 +10,13 @@ import type { RemoteStackParamList } from '../types';
 
 export default function RemoteGroupesScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { catalogue, setSelectionId } = useRemote();
+  const { catalogue, setSelectionId, session } = useRemote();
 
   return (
     <RemoteSafe>
       <RemoteHeader title={R.groupes} subtitle={`${catalogue.groupes.length}`} />
       <ScrollView contentContainerStyle={styles.list}>
-        <BandeauMaquette />
+        <BandeauSession mode={session.mode} />
         {catalogue.groupes.length === 0 ? <Text style={styles.empty}>{R.groupeVide}</Text> : null}
         {catalogue.groupes.map(g => {
           const premier = catalogue.projecteurs.find(p => p.canal === g.canaux[0]);

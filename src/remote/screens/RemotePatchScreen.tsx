@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { filtrerProjecteurs } from '../adapters/stub/filterProjecteurs';
-import { BandeauMaquette, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
+import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
 import { rt } from '../theme';
 
 export default function RemotePatchScreen() {
-  const { catalogue } = useRemote();
+  const { catalogue, session } = useRemote();
   const [recherche, setRecherche] = useState('');
   const liste = useMemo(
     () => filtrerProjecteurs(catalogue.projecteurs, { recherche, type: null, tri: 'univers' }),
@@ -18,7 +18,7 @@ export default function RemotePatchScreen() {
     <RemoteSafe>
       <RemoteHeader title={R.patch} subtitle={R.patchHint} />
       <View style={styles.pad}>
-        <BandeauMaquette />
+        <BandeauSession mode={session.mode} />
         <TextInput
           value={recherche}
           onChangeText={setRecherche}

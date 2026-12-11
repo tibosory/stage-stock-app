@@ -5,7 +5,7 @@ import type { StackNavigationProp } from '@react-navigation/stack';
 import { projecteurVoisin } from '../adapters/stub/filterProjecteurs';
 import { RemoteFader } from '../components/RemoteFader';
 import { RemotePanTilt } from '../components/RemotePanTilt';
-import { BandeauMaquette, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
+import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
 import { rt } from '../theme';
@@ -27,7 +27,8 @@ export default function RemoteFocusScreen() {
   const route = useRoute<RouteProp<RemoteStackParamList, 'RemoteFocus'>>();
   const { width, height } = useWindowDimensions();
   const paysage = width > height && width >= 640;
-  const { catalogue, selectionId, setSelectionId, appliquerApercu } = useRemote();
+  const { catalogue, selectionId, setSelectionId, appliquerApercu, session } = useRemote();
+  const lectureSeule = session.mode === 'eos';
   const [verrou, setVerrou] = useState(false);
   const lastStop = useRef(0);
 
@@ -75,17 +76,18 @@ export default function RemoteFocusScreen() {
     <RemoteSafe>
       <RemoteHeader
         title={p.label}
-        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse} · ${R.maquetteActive}`}
+        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse} · ${lectureSeule ? R.lectureSeule : R.maquetteActive}`}
       />
       <View style={styles.body}>
-        <BandeauMaquette />
+        <BandeauSession mode={session.mode} />
         <View style={paysage ? styles.row : styles.col}>
           {a('intensite') ? (
             <RemoteFader
               label={R.intensite}
               value={p.intensite}
               vertical={paysage}
-              hint={R.previewLocal}
+              disabled={lectureSeule}
+              hint={lectureSeule ? R.lectureSeule : R.previewLocal}
               onChange={v => appliquerApercu(p.id, { intensite: v })}
             />
           ) : (
@@ -95,6 +97,7 @@ export default function RemoteFocusScreen() {
             <RemotePanTilt
               pan={p.pan ?? 50}
               tilt={p.tilt ?? 50}
+              disabled={lectureSeule}
               onChange={(pan, tilt) => appliquerApercu(p.id, { pan, tilt })}
             />
           ) : null}
@@ -127,7 +130,8 @@ export default function RemoteFocusScreen() {
                         : 0
                 }
                 vertical={false}
-                hint={R.previewLocal}
+                disabled={lectureSeule}
+                hint={lectureSeule ? R.lectureSeule : R.previewLocal}
                 onChange={v => {
                   if (param === 'zoom') appliquerApercu(p.id, { zoom: v });
                   else if (param === 'focus') appliquerApercu(p.id, { focusOptique: v });

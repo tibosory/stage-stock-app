@@ -18,8 +18,21 @@ import type { RemoteStackParamList } from '../types';
 
 export default function RemoteConnexionScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { ouvrirMaquette, memoriserConsole, consolesAutorisees, reseau } = useRemote();
+  const {
+    ouvrirMaquette,
+    connecterEos,
+    annulerConnexion,
+    memoriserConsole,
+    consolesAutorisees,
+    reseau,
+    osc,
+    nativeTcp,
+    catalogue,
+    session,
+  } = useRemote();
   const [host, setHost] = useState('192.168.10.10');
+  const [port, setPort] = useState('3037');
+  const occupé = osc.phase === 'connexion' || osc.phase === 'ping' || osc.phase === 'patch';
 
   const snap = reseau;
   const transportLabel =
@@ -41,6 +54,20 @@ export default function RemoteConnexionScreen() {
     ouvrirMaquette(host.trim());
     nav.replace('RemoteVue');
   }, [host, nav, ouvrirMaquette]);
+
+  const connecter = useCallback(async () => {
+    if (!estIpv4(host)) {
+      Alert.alert(R.titre, R.ipInvalide);
+      return;
+    }
+    const p = Number(port) || 3037;
+    try {
+      await connecterEos(host.trim(), p);
+      nav.replace('RemoteVue');
+    } catch {
+      /* erreur déjà dans osc.erreur */
+    }
+  }, [connecterEos, host, nav, port]);
 
   return (
     <RemoteSafe>
@@ -67,15 +94,29 @@ export default function RemoteConnexionScreen() {
           style={styles.input}
           accessibilityLabel={R.saisirIp}
         />
-        <Ligne k={R.port} v={R.portDefaut} />
+        <Text style={styles.hint}>{R.portHint}</Text>
+        <TextInput
+          value={port}
+          onChangeText={setPort}
+          keyboardType="number-pad"
+          style={styles.input}
+          accessibilityLabel={R.port}
+        />
         <Text style={styles.hint}>{R.rechercherPlusTard}</Text>
-        <Text style={styles.hint}>{R.connecterReelPlusTard}</Text>
+        {!nativeTcp ? <Text style={styles.hint}>{R.nativeAbsente}</Text> : null}
 
         <View style={styles.actions}>
-          <Bouton label={R.ouvrirMaquette} onPress={ouvrir} />
+          <Bouton
+            label={occupé ? R.connexionEnCours : R.connecterOsc}
+            onPress={() => void connecter()}
+            disabled={occupé}
+          />
+          {occupé ? <Bouton label={R.annulerConnexion} variant="ghost" onPress={annulerConnexion} /> : null}
+          <Bouton label={R.ouvrirMaquette} variant="ghost" onPress={ouvrir} disabled={occupé} />
           <Bouton
             label={R.mémoriser}
             variant="ghost"
+            disabled={occupé}
             onPress={() => {
               if (!estIpv4(host)) {
                 Alert.alert(R.titre, R.ipInvalide);
@@ -88,11 +129,24 @@ export default function RemoteConnexionScreen() {
 
         <View style={styles.card}>
           <Ligne k={R.consoleDetectee} v={R.aucuneRecherche} />
-          <Ligne k={R.modele} v="—" />
-          <Ligne k={R.version} v="—" />
-          <Ligne k={R.etatLiaison} v={R.oscAbsente} />
+          <Ligne k={R.modele} v={session.mode === 'eos' ? catalogue.modele : '—'} />
+          <Ligne k={R.version} v={osc.versionEos ?? '—'} />
+          <Ligne
+            k={R.etatLiaison}
+            v={
+              occupé
+                ? osc.phase === 'patch'
+                  ? `${R.lecturePatch} ${osc.patchFaits}/${osc.patchTotal || '…'}`
+                  : R.connexionEnCours
+                : osc.phase === 'erreur' || osc.phase === 'perdu'
+                  ? osc.erreur ?? R.oscAbsente
+                  : R.oscAbsente
+            }
+          />
           <Ligne k={R.etatAuth} v={R.commandesInactives} />
+          <Ligne k={R.userOsc} v={osc.userOsc != null ? String(osc.userOsc) : '—'} />
           <Text style={styles.note}>{R.pasAuthentifie}</Text>
+          {osc.erreur ? <Text style={styles.err}>{osc.erreur}</Text> : null}
         </View>
 
         <Text style={styles.section}>{R.memorisees}</Text>
@@ -155,6 +209,7 @@ const styles = StyleSheet.create({
   },
   hint: { color: rt.secondary, fontSize: 13, lineHeight: 18 },
   note: { color: rt.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
+  err: { color: rt.danger, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   actions: { gap: 8 },
   ligne: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, minHeight: 28 },
   k: { color: rt.secondary, fontSize: 14, flex: 1 },

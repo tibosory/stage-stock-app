@@ -5,12 +5,12 @@ import type { StackNavigationProp } from '@react-navigation/stack';
 import { useRemote } from '../RemoteContext';
 import { R } from '../copy';
 import { rt } from '../theme';
-import { BandeauMaquette, Bouton, RemoteHeader, RemoteSafe, Voyant } from '../components/RemoteChrome';
+import { BandeauSession, Bouton, RemoteHeader, RemoteSafe, Voyant } from '../components/RemoteChrome';
 import type { RemoteStackParamList } from '../types';
 
 export default function RemoteVueScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
-  const { session, catalogue, reseau, fermerSession } = useRemote();
+  const { session, catalogue, reseau, osc, fermerSession } = useRemote();
 
   if (session.mode === 'idle') {
     return (
@@ -28,13 +28,23 @@ export default function RemoteVueScreen() {
     <RemoteSafe>
       <RemoteHeader title={catalogue.nomConsole} subtitle={`${catalogue.modele} · ${session.host}`} />
       <ScrollView contentContainerStyle={styles.pad}>
-        <BandeauMaquette />
+        <BandeauSession mode={session.mode} />
         <View style={styles.card}>
           <Voyant etat={reseau.internet} label={R.internet} />
           <Voyant etat={reseau.wifiLocal} label={R.wifiLocal} />
-          <Ligne k={R.etatLiaison} v={R.maquetteActive} />
-          <Ligne k={R.etatAuth} v={R.commandesInactives} />
-          <Ligne k={R.version} v={catalogue.version ?? '—'} />
+          <Ligne
+            k={R.etatLiaison}
+            v={
+              session.mode === 'eos'
+                ? osc.phase === 'pret'
+                  ? R.oscPingOk
+                  : osc.erreur ?? R.oscPerdu
+                : R.maquetteActive
+            }
+          />
+          <Ligne k={R.etatAuth} v={session.mode === 'eos' ? R.lectureSeule : R.commandesInactives} />
+          <Ligne k={R.userOsc} v={osc.userOsc != null ? String(osc.userOsc) : '—'} />
+          <Ligne k={R.version} v={catalogue.version ?? osc.versionEos ?? '—'} />
           <Ligne k={R.projecteurs} v={String(catalogue.projecteurs.length)} />
           <Ligne k={R.groupes} v={String(catalogue.groupes.length)} />
         </View>

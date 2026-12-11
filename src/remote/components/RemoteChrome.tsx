@@ -59,6 +59,21 @@ export function BandeauMaquette() {
   );
 }
 
+export function BandeauEos() {
+  return (
+    <View style={styles.bandeau} accessibilityRole="alert">
+      <Text style={styles.bandeauText}>{R.bandeauEos}</Text>
+      <Text style={[styles.bandeauText, { marginTop: 6 }]}>{R.nonValideApex}</Text>
+    </View>
+  );
+}
+
+export function BandeauSession({ mode }: { mode: 'idle' | 'maquette' | 'eos' }) {
+  if (mode === 'eos') return <BandeauEos />;
+  if (mode === 'maquette') return <BandeauMaquette />;
+  return null;
+}
+
 export function RemoteHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <View style={styles.header}>

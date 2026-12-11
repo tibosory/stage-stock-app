@@ -76,10 +76,22 @@ export type SnapshotReseau = {
 };
 
 export type SessionRemote = {
-  mode: 'idle' | 'maquette';
+  mode: 'idle' | 'maquette' | 'eos';
   host: string;
+  port: number;
   label: string;
   openedAt: number | null;
+};
+
+export type OscPhase = 'idle' | 'connexion' | 'ping' | 'patch' | 'pret' | 'erreur' | 'perdu';
+
+export type OscEtat = {
+  phase: OscPhase;
+  erreur: string | null;
+  patchFaits: number;
+  patchTotal: number;
+  versionEos: string | null;
+  userOsc: number | null;
 };
 
 export type ConsoleAutorisee = {

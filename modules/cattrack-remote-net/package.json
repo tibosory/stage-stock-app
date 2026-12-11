@@ -1,0 +1,7 @@
+{
+  "name": "cattrack-remote-net",
+  "version": "0.1.0",
+  "description": "TCP brut local pour OSC ETC Eos — CatTrack Remote",
+  "main": "index.ts",
+  "keywords": ["react-native", "expo"]
+}

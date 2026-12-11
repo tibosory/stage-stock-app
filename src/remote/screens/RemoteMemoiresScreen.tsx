@@ -1,19 +1,19 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BandeauMaquette, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
+import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
 import { rt } from '../theme';
 
 export default function RemoteMemoiresScreen() {
-  const { catalogue } = useRemote();
+  const { catalogue, session } = useRemote();
   const cues = catalogue.adapter.aCapacite('cues');
 
   return (
     <RemoteSafe>
       <RemoteHeader title={R.memoires} />
       <View style={styles.pad}>
-        <BandeauMaquette />
+        <BandeauSession mode={session.mode} />
         <View style={styles.card}>
           <Text style={styles.body}>
             {cues && catalogue.memoires.length
