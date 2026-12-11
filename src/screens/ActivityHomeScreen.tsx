@@ -254,6 +254,23 @@ export default function ActivityHomeScreen() {
           </TouchableOpacity>
         ) : null}
 
+        {accueilProEnabled ? (
+          <TouchableOpacity
+            style={[s.remoteHero, { width: width - 32 }]}
+            onPress={() => navigation.navigate('WorkspaceRemote' as never)}
+            activeOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel={t('home.remoteHero.a11y')}
+          >
+            <View style={s.remoteHeroBadge}>
+              <Text style={s.remoteHeroBadgeText}>{t('home.remoteHero.badge')}</Text>
+            </View>
+            <Text style={s.remoteHeroTitle}>{t('home.tile.remote')}</Text>
+            <Text style={s.remoteHeroSub}>{t('home.remoteHero.sub')}</Text>
+            <Text style={s.remoteHeroCta}>{t('home.remoteHero.cta')}</Text>
+          </TouchableOpacity>
+        ) : null}
+
         <View style={[s.regieRow, { width: width - 32 }]}>
           <TouchableOpacity
             style={s.regieCard}
@@ -447,6 +464,53 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
   },
   apHeroCta: { color: AccueilProColors.gold, fontSize: 16, fontWeight: '800' },
+  remoteHero: {
+    alignSelf: 'center',
+    marginBottom: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    borderRadius: 16,
+    backgroundColor: Colors.bgCard,
+    borderWidth: 1,
+    borderColor: Colors.green,
+    minHeight: 112,
+    justifyContent: 'center',
+    ...Shadow.card,
+  },
+  remoteHeroBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: Colors.green,
+    backgroundColor: Colors.greenBg,
+  },
+  remoteHeroBadgeText: {
+    color: Colors.green,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  remoteHeroTitle: {
+    color: Colors.textPrimary,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+    marginBottom: 6,
+    marginTop: 8,
+  },
+  remoteHeroSub: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  remoteHeroCta: { color: Colors.green, fontSize: 15, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
   tile: {
     minHeight: 108,

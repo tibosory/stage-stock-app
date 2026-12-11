@@ -1,0 +1,158 @@
+import type { CatalogueMaquette } from '../types';
+import type { CapaciteConsole, GroupeRemote, MemoireRemote, Projecteur } from '../../types';
+
+const CAPACITES_STUB: readonly CapaciteConsole[] = [
+  'connexion',
+  'patchLire',
+  'projecteurs',
+  'selection',
+  'intensite',
+  'couleur',
+  'panTilt',
+  'parametres',
+  'groupes',
+];
+
+const adapter = {
+  id: 'stub-eos-maquette',
+  marque: 'ETC Eos (maquette)',
+  capacites: () => CAPACITES_STUB,
+  aCapacite: (c: CapaciteConsole) => CAPACITES_STUB.includes(c),
+};
+
+/** Jeu fictif pour l’interface — ne correspond à aucune console réelle. */
+const PROJECTEURS: Projecteur[] = [
+  {
+    id: '1',
+    canal: 1,
+    label: 'FACE PC 1',
+    fabricant: 'ADB',
+    type: 'PC 1 kW',
+    univers: 1,
+    adresse: 1,
+    mode: 'Gradateur',
+    parametres: ['intensite'],
+    intensite: 0,
+  },
+  {
+    id: '2',
+    canal: 2,
+    label: 'FACE PC 2',
+    fabricant: 'ADB',
+    type: 'PC 1 kW',
+    univers: 1,
+    adresse: 2,
+    mode: 'Gradateur',
+    parametres: ['intensite'],
+    intensite: 0,
+  },
+  {
+    id: '3',
+    canal: 3,
+    label: 'FACE PC 3',
+    fabricant: 'ADB',
+    type: 'PC 1 kW',
+    univers: 1,
+    adresse: 3,
+    mode: 'Gradateur',
+    parametres: ['intensite'],
+    intensite: 0,
+  },
+  {
+    id: '12',
+    canal: 12,
+    label: 'WASH JARDIN',
+    fabricant: 'ETC',
+    type: 'Relevis Wash',
+    univers: 2,
+    adresse: 14,
+    mode: 'Direct',
+    parametres: ['intensite', 'couleur', 'zoom'],
+    intensite: 45,
+    zoom: 40,
+    hue: 210,
+    saturation: 40,
+  },
+  {
+    id: '13',
+    canal: 13,
+    label: 'WASH COUR',
+    fabricant: 'ETC',
+    type: 'Relevis Wash',
+    univers: 2,
+    adresse: 30,
+    mode: 'Direct',
+    parametres: ['intensite', 'couleur', 'zoom'],
+    intensite: 40,
+    zoom: 35,
+    hue: 30,
+    saturation: 55,
+  },
+  {
+    id: '21',
+    canal: 21,
+    label: 'LYRE SCENE',
+    fabricant: 'Martin',
+    type: 'MAC Aura',
+    univers: 3,
+    adresse: 1,
+    mode: 'Étendu',
+    parametres: ['intensite', 'couleur', 'pan', 'tilt', 'zoom', 'focus'],
+    intensite: 0,
+    pan: 50,
+    tilt: 50,
+    hue: 0,
+    saturation: 0,
+    zoom: 50,
+    focusOptique: 50,
+  },
+  {
+    id: '22',
+    canal: 22,
+    label: 'LYRE DECOR',
+    fabricant: 'Martin',
+    type: 'MAC Aura',
+    univers: 3,
+    adresse: 21,
+    mode: 'Étendu',
+    parametres: ['intensite', 'couleur', 'pan', 'tilt', 'zoom', 'focus'],
+    intensite: 0,
+    pan: 50,
+    tilt: 50,
+    zoom: 50,
+    focusOptique: 50,
+  },
+  {
+    id: '31',
+    canal: 31,
+    label: 'DECOUPE SALON',
+    fabricant: 'Robert Juliat',
+    type: '610SX',
+    univers: 1,
+    adresse: 31,
+    mode: 'Gradateur',
+    parametres: ['intensite', 'iris'],
+    intensite: 0,
+    iris: 80,
+  },
+];
+
+const GROUPES: GroupeRemote[] = [
+  { id: 'g1', numero: 1, label: 'Faces', canaux: [1, 2, 3] },
+  { id: 'g2', numero: 2, label: 'Washs', canaux: [12, 13] },
+  { id: 'g3', numero: 3, label: 'Lyres', canaux: [21, 22] },
+];
+
+const MEMOIRES: MemoireRemote[] = [];
+
+export function catalogueMaquette(): CatalogueMaquette {
+  return {
+    adapter,
+    nomConsole: 'Maquette — aucune console',
+    modele: 'Interface seulement',
+    version: null,
+    projecteurs: PROJECTEURS.map(p => ({ ...p })),
+    groupes: GROUPES.map(g => ({ ...g, canaux: [...g.canaux] })),
+    memoires: [...MEMOIRES],
+  };
+}

@@ -448,6 +448,10 @@ function LoggedInNavigator() {
       <RootStack.Screen name="WorkspaceNotice" component={WorkspaceNotice} />
       <RootStack.Screen name="WorkspaceReseau" component={WorkspaceReseau} />
       <RootStack.Screen name="WorkspaceAccueilPro" component={WorkspaceAccueilPro} />
+      <RootStack.Screen
+        name="WorkspaceRemote"
+        getComponent={() => require('./src/remote/RemoteWorkspace').WorkspaceRemote}
+      />
       <RootStack.Screen name="WorkspaceCompteEmprunteur" component={WorkspaceCompteEmprunteur} />
     </RootStack.Navigator>
   );
