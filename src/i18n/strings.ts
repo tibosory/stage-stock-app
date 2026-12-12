@@ -3287,7 +3287,7 @@ const en: Dict = {
     'On the PC: double-click the installer, follow the wizard, then launch “StageStock Local” from the desktop. A pairing QR appears. This is not Régie-Tech: it is a standalone CATRACK server for a venue that does not have Régie-Tech yet.',
   'onboarding.scanPairingQr': 'Scan pairing QR code',
   'onboarding.scanPairingHint':
-    'Point at the QR in Régie-Tech (Stock → CatTrack integration) or, if there is no Régie-Tech, the “StageStock Local” QR on the PC. Prefer the same Wi‑Fi for the first pairing. Later, on 4G, CATRACK opens the tunnel by itself (Android VPN permission once).'
+    'Point at the QR in Régie-Tech (Stock → CatTrack integration) or, if there is no Régie-Tech, the “StageStock Local” QR on the PC. Prefer the same Wi‑Fi for the first pairing. Later, on 4G, CATRACK opens the tunnel by itself (Android VPN permission once).',
   'onboarding.scanPairingWrongQr':
     'This is not a pairing QR. In Régie-Tech: Stock → CatTrack integration. Without Régie-Tech: open “StageStock Local” on the PC and scan the /pair page QR.',
   'onboarding.pairingSuccess': 'Phone connected to the server',
