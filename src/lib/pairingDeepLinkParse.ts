@@ -99,5 +99,6 @@ export function pairingScanHadApiKey(raw: string): boolean {
 
 export function pairingScanHadWireguard(raw: string): boolean {
   const parsed = parsePairingDeepLink(raw) ?? parseHttpPairingTarget(raw);
-  return Boolean(parsed?.wireguard);
+  if (parsed?.wireguard) return true;
+  return /(?:^|[?&])wgk=/i.test(raw);
 }

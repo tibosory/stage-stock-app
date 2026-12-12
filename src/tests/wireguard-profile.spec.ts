@@ -93,6 +93,7 @@ function testPairingParsersKeepWg() {
   assert.equal(sans!.wireguard, null);
   assert.equal(pairingScanHadWireguard(`http://192.168.1.125:8091/pair?key=abc&${qs}`), true);
   assert.equal(pairingScanHadWireguard('http://192.168.1.125:8091/pair?key=abc'), false);
+  assert.equal(pairingScanHadWireguard('http://192.168.1.125:8091/pair?wgk=x&key=abc'), true);
 }
 
 async function testEnsureOpensWhenTunnelDown() {
