@@ -95,4 +95,10 @@ export const A = {
   shelfHi: 'Shelf aigu',
   shelfLo: 'Shelf grave',
   identite: 'Console',
+  sel: 'Sel',
+  cue: 'Cue',
+  haCourt: 'HA',
+  scenePlus: 'Scène +',
+  sceneMoins: 'Scène −',
+  bypass: 'Bypass bande',
 } as const;

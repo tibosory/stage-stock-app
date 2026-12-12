@@ -47,6 +47,27 @@ export function panVersEntier(p: number): number {
   return Math.max(-63, Math.min(63, Math.round(p)));
 }
 
+export function panVersPercent(p: number): number {
+  return Math.max(0, Math.min(100, ((p + 63) / 126) * 100));
+}
+
+export function percentVersPan(pct: number): number {
+  return panVersEntier((Math.max(0, Math.min(100, pct)) / 100) * 126 - 63);
+}
+
+export const HA_DB_MIN = -6;
+export const HA_DB_MAX = 66;
+
+export function haVersPercent(entier: number): number {
+  const db = entierVersHa(entier);
+  return Math.max(0, Math.min(100, ((db - HA_DB_MIN) / (HA_DB_MAX - HA_DB_MIN)) * 100));
+}
+
+export function percentVersHa(pct: number): number {
+  const db = HA_DB_MIN + (Math.max(0, Math.min(100, pct)) / 100) * (HA_DB_MAX - HA_DB_MIN);
+  return haVersEntier(db);
+}
+
 export function peqFreqVersEntier(hz: number): number {
   return Math.max(200, Math.min(200000, Math.round(hz * 10)));
 }

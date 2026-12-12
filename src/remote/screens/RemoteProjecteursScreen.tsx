@@ -13,6 +13,7 @@ import { filtrerProjecteurs, typesDisponibles, type TriProjecteurs } from '../ad
 import { useRemote } from '../RemoteContext';
 import { R } from '../copy';
 import { rt } from '../theme';
+import { RemoteDock } from '../components/RemoteDock';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import type { RemoteStackParamList } from '../types';
 
@@ -96,6 +97,7 @@ export default function RemoteProjecteursScreen() {
           );
         })}
       </ScrollView>
+      <RemoteDock />
     </RemoteSafe>
   );
 }

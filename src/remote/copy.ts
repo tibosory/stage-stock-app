@@ -118,6 +118,18 @@ export const R = {
   liaisonPerdueBandeau:
     'Liaison perdue — aucune commande envoyée. Rien n’a été rejoué.',
   selectionVerrouilleeListe: 'Sélection verrouillée. Déverrouillez depuis le Focus pour changer de circuit.',
+  go: 'GO',
+  stopBack: 'Stop / Back',
+  full: 'Full',
+  home: 'Home',
+  highlight: 'Highlight',
+  remDim: 'Rem Dim',
+  level: 'Level',
+  rouePlus: 'Roue +',
+  roueMoins: 'Roue −',
+  pad: 'Pavé',
+  enter: 'Enter',
+  clear: 'Clear',
   extinction: 'Extinction de la sélection',
   extinctionHint:
     'Ce n’est pas un arrêt d’urgence et cela ne remplace pas les dispositifs de la console.',

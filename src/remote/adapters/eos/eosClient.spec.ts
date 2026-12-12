@@ -63,6 +63,10 @@ async function client_ping_version_patch() {
   assert.ok(t.sent.some(s => s.address === '/eos/chan/12/out'));
   await client.declencherCue(1, 1);
   assert.ok(t.sent.some(s => s.address === '/eos/cue/1/1/fire'));
+  await client.touche('go_0');
+  assert.ok(t.sent.some(s => s.address === '/eos/key/go_0'));
+  await client.roue(1);
+  assert.ok(t.sent.some(s => s.address === '/eos/wheel' && s.args[0] === 1));
   await client.appliquerFiltres(['/eos/out/ping', '/eos/out/param']);
   assert.ok(t.sent.some(s => s.address === '/eos/filter/clear'));
   assert.ok(t.sent.some(s => s.address === '/eos/filter/add' && s.args[0] === '/eos/out/ping'));

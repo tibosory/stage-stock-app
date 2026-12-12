@@ -5,6 +5,8 @@ import type { StackNavigationProp } from '@react-navigation/stack';
 import { useRemote } from '../RemoteContext';
 import { R } from '../copy';
 import { rt } from '../theme';
+import { RemoteBarrePlayback } from '../components/RemoteBarrePlayback';
+import { RemoteDock } from '../components/RemoteDock';
 import { BandeauSession, Bouton, RemoteHeader, RemoteSafe, Voyant } from '../components/RemoteChrome';
 import type { RemoteStackParamList } from '../types';
 
@@ -89,6 +91,8 @@ export default function RemoteVueScreen() {
           }}
         />
       </ScrollView>
+      <RemoteBarrePlayback disabled={!(session.mode === 'eos' && osc.phase === 'pret')} />
+      <RemoteDock />
     </RemoteSafe>
   );
 }

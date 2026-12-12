@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
+import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
@@ -44,6 +45,7 @@ export default function AudioDcaScreen() {
           </View>
         ))}
       </ScrollView>
+      <AudioDock />
     </AudioSafe>
   );
 }

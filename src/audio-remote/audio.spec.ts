@@ -17,6 +17,8 @@ import {
   percentVersFader,
   peqFreqVersEntier,
 } from './adapters/yamaha-dm7/fader';
+import { percentDepuisPage } from './lib/faderPad';
+import { echantillonsCourbe, magnitudeDb, peqDefaut, xVersFreq } from './lib/peqCourbe';
 import { peutEnvoyerCommandes, viderFileSurPerteLiaison } from './lib/fileCommandes';
 import { creerDebounce } from './lib/debounce';
 import { estIpv4 } from './lib/ip';
@@ -29,6 +31,7 @@ function adresses_spec_v110() {
   assert.equal(adresseSet(P.inchToMixOn, 8, 10), '/yosc:req/set/MIXER:Current/InCh/ToMix/On/8/10');
   assert.equal(adresseSet(P.dcaOn, 12), '/yosc:req/set/MIXER:Current/DCA/Fader/On/12');
   assert.equal(adresseSet(P.inchNom, 25), '/yosc:req/set/MIXER:Current/InCh/Label/Name/25');
+  assert.equal(adresseSet(P.inchCue, 4), '/yosc:req/set/MIXER:Current/Cue/InCh/On/4');
   assert.equal(formaterNumeroScene(4), '4.00');
   assert.equal(CAPACITES_DM7.metres, false);
   assert.equal(CAPACITES_DM7.lectureEtat, false);
@@ -56,6 +59,28 @@ function fader_echelle() {
   assert.ok(faderVersPercent(0) > 0);
   assert.equal(peqFreqVersEntier(1000), 10000);
   console.log('  ✓ échelle fader / PEQ freq');
+}
+
+function fader_pad_page() {
+  const box = { x: 100, y: 200, w: 50, h: 100 };
+  assert.equal(percentDepuisPage(100, 200, box, true), 100);
+  assert.equal(percentDepuisPage(100, 300, box, true), 0);
+  assert.equal(percentDepuisPage(125, 250, box, true), 50);
+  assert.equal(percentDepuisPage(100, 200, box, false), 0);
+  assert.equal(percentDepuisPage(150, 200, box, false), 100);
+  console.log('  ✓ fader pageY / pageX');
+}
+
+function peq_graphique() {
+  const b = peqDefaut();
+  b[1] = { freqHz: 1000, gainDb: 6, q: 1.4 };
+  const peak = magnitudeDb(1000, b);
+  const loin = magnitudeDb(80, b);
+  assert.ok(peak > loin);
+  assert.equal(echantillonsCourbe(b, 24).length, 24);
+  assert.ok(xVersFreq(0, 200) < 30);
+  assert.ok(xVersFreq(200, 200) > 15000);
+  console.log('  ✓ courbe PEQ graphique');
 }
 
 function file_sans_replay() {
@@ -146,6 +171,8 @@ async function main() {
   adresses_spec_v110();
   codec_set_entier();
   fader_echelle();
+  fader_pad_page();
+  peq_graphique();
   file_sans_replay();
   ip_ok();
   isolation();

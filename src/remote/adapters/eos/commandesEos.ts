@@ -40,6 +40,48 @@ export function adresseCueFire(liste: number, numero: number): string {
   return `/eos/cue/${liste}/${numero}/fire`;
 }
 
+/** Touches OSC ETC documentées (Eos Family OSC). */
+export const TOUCHES_EOS = [
+  'go_0',
+  'stop',
+  'full',
+  'out',
+  'home',
+  'highlight',
+  'rem_dim',
+  'level',
+  'last',
+  'next',
+  'enter',
+  'clear_cmd',
+  'plus',
+  'minus',
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+] as const;
+
+export type ToucheEos = (typeof TOUCHES_EOS)[number];
+
+export function estToucheEos(nom: string): nom is ToucheEos {
+  return (TOUCHES_EOS as readonly string[]).includes(nom);
+}
+
+export function adresseTouche(nom: ToucheEos): string {
+  return `/eos/key/${nom}`;
+}
+
+export function adresseRoue(): string {
+  return '/eos/wheel';
+}
+
 /** Nom OSC ETC. `couleur` passe par /eos/color/hs, pas un param unique. */
 export function nomOscParametre(p: ParametreProjecteur): string | null {
   if (p === 'intensite') return 'intens';

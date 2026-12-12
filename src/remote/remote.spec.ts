@@ -14,7 +14,14 @@ import { creerCompteurOsc } from './compteurOsc';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fusionnerGroupeOsc, memoireDepuisCueOsc } from './adapters/eos/parseGroupes';
-import { adresseIntensite, patchDepuisOutParam } from './adapters/eos/commandesEos';
+import {
+  adresseIntensite,
+  adresseRoue,
+  adresseTouche,
+  estToucheEos,
+  patchDepuisOutParam,
+} from './adapters/eos/commandesEos';
+import { percentDepuisPage } from './lib/faderPad';
 import {
   diffSubscribe,
   FILTRES_OSC_FOCUS,
@@ -91,6 +98,11 @@ function parse_groupes_et_params() {
   assert.equal(m?.numero, 1);
   assert.equal(m?.label, 'GO SHOW');
   assert.equal(adresseIntensite(12), '/eos/chan/12/intens');
+  assert.equal(adresseTouche('go_0'), '/eos/key/go_0');
+  assert.equal(adresseTouche('stop'), '/eos/key/stop');
+  assert.equal(adresseRoue(), '/eos/wheel');
+  assert.equal(estToucheEos('full'), true);
+  assert.equal(estToucheEos('invente'), false);
   assert.deepEqual(patchDepuisOutParam('/eos/out/param/intens', [80, 0, 100]), { intensite: 80 });
   assert.equal(patchDepuisOutParam('/eos/out/param/red', [1]), null);
   console.log('  ✓ parse groupes / cues / out-param');
@@ -107,6 +119,14 @@ function subscribe_cible_et_verrou() {
   assert.equal(peutChangerSelection(true), false);
   assert.equal(peutChangerSelection(false), true);
   console.log('  ✓ subscribe ciblé (ping conservé) et verrou');
+}
+
+function fader_pad_page() {
+  const box = { x: 10, y: 20, w: 100, h: 200 };
+  assert.equal(percentDepuisPage(10, 20, box, true), 100);
+  assert.equal(percentDepuisPage(10, 220, box, true), 0);
+  assert.equal(percentDepuisPage(60, 20, box, false), 50);
+  console.log('  ✓ fader pageY / pageX');
 }
 
 function ip_and_net() {
@@ -239,6 +259,7 @@ async function main() {
   filter_search_and_sort();
   file_no_replay();
   parse_groupes_et_params();
+  fader_pad_page();
   subscribe_cible_et_verrou();
   ip_and_net();
   dual_perte_sans_replay();

@@ -32,6 +32,7 @@ export type VoieLocale = {
   on: boolean;
   pan: number;
   ha: number;
+  cue: boolean;
 };
 
 export type MixLocal = {

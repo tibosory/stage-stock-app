@@ -1,5 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { RemoteBarrePlayback } from '../components/RemoteBarrePlayback';
+import { RemoteDock } from '../components/RemoteDock';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
@@ -45,6 +47,8 @@ export default function RemoteMemoiresScreen() {
           ))
         )}
       </View>
+      <RemoteBarrePlayback disabled={!live} />
+      <RemoteDock />
     </RemoteSafe>
   );
 }

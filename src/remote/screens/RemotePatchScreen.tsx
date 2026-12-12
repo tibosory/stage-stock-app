@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { filtrerProjecteurs } from '../adapters/stub/filterProjecteurs';
+import { RemoteDock } from '../components/RemoteDock';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
@@ -50,6 +51,7 @@ export default function RemotePatchScreen() {
           </View>
         ))}
       </ScrollView>
+      <RemoteDock />
     </RemoteSafe>
   );
 }

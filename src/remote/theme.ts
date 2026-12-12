@@ -25,4 +25,9 @@ export const rt = {
   touchLg: 56,
   gap: Spacing.md,
   pad: Spacing.lg,
+  fader: '#F08A24',
+  faderCap: '#F6C07A',
+  go: '#E67E22',
+  stop: '#C0392B',
+  slot: 'rgba(255,255,255,0.16)',
 } as const;

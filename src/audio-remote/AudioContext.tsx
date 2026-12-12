@@ -51,6 +51,7 @@ type Ctx = {
   mixs: MixLocal[];
   dcas: DcaLocal[];
   busMonitor: number;
+  voieSel: number;
   consoles: ConsoleMemorisee[];
   ouvrirMaquette: (host: string) => void;
   connecterDm7: (host: string, port?: number) => Promise<void>;
@@ -71,7 +72,12 @@ type Ctx = {
   commanderOnDca: (n: number, on: boolean) => void;
   commanderPeqOn: (voie: number, on: boolean) => void;
   commanderPeqBande: (voie: number, bande: number, kind: 'freq' | 'gain' | 'q', entier: number) => void;
+  commanderPeqShelf: (voie: number, shelf: 'hi' | 'lo', on: boolean) => void;
+  commanderPeqBypass: (voie: number, bande: number, on: boolean) => void;
+  commanderCueVoie: (n: number, on: boolean) => void;
   commanderScene: (numero: number) => Promise<void>;
+  commanderScenePas: (dir: 1 | -1) => Promise<void>;
+  setVoieSel: (n: number) => void;
 };
 
 const AudioCtx = createContext<Ctx | null>(null);
@@ -84,6 +90,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [mixs, setMixs] = useState<MixLocal[]>(mixInitiaux);
   const [dcas, setDcas] = useState<DcaLocal[]>(dcaInitiaux);
   const [busMonitor, setBusMonitor] = useState(1);
+  const [voieSel, setVoieSel] = useState(1);
   const [consoles, setConsoles] = useState<ConsoleMemorisee[]>([]);
   const [nativeUdp] = useState(() => nativeUdpDisponible());
 
@@ -321,8 +328,25 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     if (peutEnvoyer()) void clientRef.current?.setInt(P.dcaOn, n, on ? 1 : 0).catch(() => undefined);
   }, [peutEnvoyer]);
 
+  const commanderCueVoie = useCallback((n: number, on: boolean) => {
+    setVoies(list => list.map(v => (v.n === n ? { ...v, cue: on } : v)));
+    if (peutEnvoyer()) void clientRef.current?.setInt(P.inchCue, n, on ? 1 : 0).catch(() => undefined);
+  }, [peutEnvoyer]);
+
   const commanderPeqOn = useCallback((voie: number, on: boolean) => {
     if (peutEnvoyer()) void clientRef.current?.setInt(P.inchPeqOn, voie, on ? 1 : 0).catch(() => undefined);
+  }, [peutEnvoyer]);
+
+  const commanderPeqShelf = useCallback((voie: number, shelf: 'hi' | 'lo', on: boolean) => {
+    if (!peutEnvoyer()) return;
+    const id = shelf === 'hi' ? P.inchPeqHighShelf : P.inchPeqLowShelf;
+    void clientRef.current?.setInt(id, voie, on ? 1 : 0).catch(() => undefined);
+  }, [peutEnvoyer]);
+
+  const commanderPeqBypass = useCallback((voie: number, bande: number, on: boolean) => {
+    if (peutEnvoyer()) {
+      void clientRef.current?.setInt(P.inchPeqBypass, voie, on ? 1 : 0, bande).catch(() => undefined);
+    }
   }, [peutEnvoyer]);
 
   const commanderPeqBande = useCallback(
@@ -337,6 +361,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     await clientRef.current?.rappelScene('scene_a', numero);
   }, [peutEnvoyer]);
 
+  const commanderScenePas = useCallback(async (dir: 1 | -1) => {
+    if (!peutEnvoyer()) return;
+    await clientRef.current?.event(dir > 0 ? 'RecallInc' : 'RecallDec');
+  }, [peutEnvoyer]);
+
   const value = useMemo<Ctx>(
     () => ({
       session,
@@ -347,6 +376,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       mixs,
       dcas,
       busMonitor,
+      voieSel,
       consoles,
       ouvrirMaquette,
       connecterDm7,
@@ -354,6 +384,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       fermerSession,
       memoriser: c => setConsoles(list => [c, ...list.filter(x => x.host !== c.host)].slice(0, 8)),
       setBusMonitor,
+      setVoieSel,
       commanderFaderVoie,
       commanderOnVoie,
       commanderPanVoie,
@@ -367,7 +398,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       commanderOnDca,
       commanderPeqOn,
       commanderPeqBande,
+      commanderPeqShelf,
+      commanderPeqBypass,
+      commanderCueVoie,
       commanderScene,
+      commanderScenePas,
     }),
     [
       session,
@@ -378,6 +413,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       mixs,
       dcas,
       busMonitor,
+      voieSel,
       consoles,
       ouvrirMaquette,
       connecterDm7,
@@ -396,7 +432,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       commanderOnDca,
       commanderPeqOn,
       commanderPeqBande,
+      commanderPeqShelf,
+      commanderPeqBypass,
+      commanderCueVoie,
       commanderScene,
+      commanderScenePas,
     ]
   );
 

@@ -3,7 +3,11 @@ import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { projecteurVoisin } from '../adapters/stub/filterProjecteurs';
+import { RemoteBarrePlayback } from '../components/RemoteBarrePlayback';
+import { RemoteCouleurPad } from '../components/RemoteCouleurPad';
+import { RemoteDock } from '../components/RemoteDock';
 import { RemoteFader } from '../components/RemoteFader';
+import { RemotePadNumerique } from '../components/RemotePadNumerique';
 import { RemotePanTilt } from '../components/RemotePanTilt';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
@@ -39,6 +43,7 @@ export default function RemoteFocusScreen() {
     commanderCouleur,
     commanderPanTilt,
     commanderExtinction,
+    commanderTouche,
     selectionVerrouillee,
     setSelectionVerrouillee,
   } = useRemote();
@@ -148,35 +153,14 @@ export default function RemoteFocusScreen() {
           ) : null}
           <View style={styles.side}>
             {a('couleur') ? (
-              <View style={styles.colorBlock}>
-                <Text style={styles.sideTitle}>{R.couleur}</Text>
-                <View
-                  style={[
-                    styles.swatch,
-                    {
-                      backgroundColor: `hsl(${p.hue ?? 0}, ${p.saturation ?? 0}%, 45%)`,
-                    },
-                  ]}
-                />
-                <RemoteFader
-                  label={R.teinte}
-                  value={Math.round(((p.hue ?? 0) / 360) * 100)}
-                  vertical={false}
-                  gros
-                  disabled={lectureSeule}
-                  hint={commandesLive ? R.attenteRetour : R.previewLocal}
-                  onChange={v => commanderCouleur(p.id, v * 3.6, p.saturation ?? 0)}
-                />
-                <RemoteFader
-                  label={R.saturation}
-                  value={p.saturation ?? 0}
-                  vertical={false}
-                  gros
-                  disabled={lectureSeule}
-                  onChange={v => commanderCouleur(p.id, p.hue ?? 0, v)}
-                />
-              </View>
+              <RemoteCouleurPad
+                hue={p.hue ?? 0}
+                saturation={p.saturation ?? 0}
+                disabled={lectureSeule}
+                onChange={(h, s) => commanderCouleur(p.id, h, s)}
+              />
             ) : null}
+            <RemotePadNumerique disabled={lectureSeule} />
             {extra.map(param => (
               <RemoteFader
                 key={param}
@@ -204,15 +188,20 @@ export default function RemoteFocusScreen() {
       <View style={styles.bar}>
         <BarBtn label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
         <BarBtn label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
-        <BarBtn label={R.groupes} onPress={() => nav.navigate('RemoteGroupes')} />
+        <BarBtn label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
+        <BarBtn label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
+        <BarBtn label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
+        <BarBtn label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
+        <BarBtn label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
         <BarBtn
           label={selectionVerrouillee ? R.verrouOn : R.verrou}
           onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
           active={selectionVerrouillee}
         />
-        <BarBtn label={R.liste} onPress={() => nav.navigate('RemoteProjecteurs')} />
         <BarBtn label={R.extinction} danger onPress={extinction} />
       </View>
+      <RemoteBarrePlayback disabled={lectureSeule} />
+      <RemoteDock />
     </RemoteSafe>
   );
 }
@@ -254,9 +243,6 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', gap: 12 },
   col: { flex: 1, gap: 12 },
   side: { flex: 1, gap: 10, minWidth: 140 },
-  sideTitle: { color: rt.secondary, fontSize: 13, fontWeight: '700' },
-  colorBlock: { gap: 8 },
-  swatch: { height: 56, borderRadius: 8, borderWidth: 1, borderColor: rt.borderStrong },
   hint: { color: rt.muted, fontSize: 11 },
   absent: { color: rt.muted, fontSize: 14 },
   empty: { color: rt.secondary, padding: 16 },

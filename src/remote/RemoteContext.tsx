@@ -23,7 +23,13 @@ import {
   relacherDoubleReseau,
   tenirDoubleReseau,
 } from './adapters/eos/nativeTcpTransport';
-import { clampNiveau, nomOscParametre, patchDepuisOutParam } from './adapters/eos/commandesEos';
+import {
+  clampNiveau,
+  estToucheEos,
+  nomOscParametre,
+  patchDepuisOutParam,
+  type ToucheEos,
+} from './adapters/eos/commandesEos';
 import { creerDebounce } from './debounce';
 import { creerFileVide, peutEnvoyerCommandes, viderFileSurPerteLiaison } from './fileCommandes';
 import { restaurerOrientationApp } from './orientationFocus';
@@ -87,6 +93,9 @@ type Ctx = {
   commanderExtinction: (id: string) => void;
   commanderGroupe: (groupeId: string) => void;
   commanderCue: (memoireId: string) => void;
+  commanderTouche: (nom: ToucheEos) => void;
+  commanderRoue: (delta: number) => void;
+  commanderSelectionCanal: (canal: number) => void;
 };
 
 const RemoteContext = createContext<Ctx | null>(null);
@@ -455,6 +464,32 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
     void clientRef.current?.declencherCue(m.liste, m.numero).catch(() => undefined);
   }, [live]);
 
+  const commanderTouche = useCallback(
+    (nom: ToucheEos) => {
+      if (!estToucheEos(nom) || !live()) return;
+      void clientRef.current?.touche(nom).catch(() => undefined);
+    },
+    [live]
+  );
+
+  const commanderRoue = useCallback(
+    (delta: number) => {
+      if (!live()) return;
+      void clientRef.current?.roue(delta).catch(() => undefined);
+    },
+    [live]
+  );
+
+  const commanderSelectionCanal = useCallback(
+    (canal: number) => {
+      const p = catalogueRef.current.projecteurs.find(x => x.canal === canal);
+      if (p && !verrouRef.current) setSelectionId(p.id);
+      if (!live()) return;
+      void clientRef.current?.selectionnerCanal(canal).catch(() => undefined);
+    },
+    [live, setSelectionId]
+  );
+
   const value = useMemo<Ctx>(
     () => ({
       session,
@@ -481,6 +516,9 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       commanderExtinction,
       commanderGroupe,
       commanderCue,
+      commanderTouche,
+      commanderRoue,
+      commanderSelectionCanal,
     }),
     [
       session,
@@ -506,6 +544,9 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       commanderExtinction,
       commanderGroupe,
       commanderCue,
+      commanderTouche,
+      commanderRoue,
+      commanderSelectionCanal,
     ]
   );
 

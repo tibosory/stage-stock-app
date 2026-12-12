@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
+import { RemoteDock } from '../components/RemoteDock';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
@@ -47,6 +48,7 @@ export default function RemoteGroupesScreen() {
           );
         })}
       </ScrollView>
+      <RemoteDock />
     </RemoteSafe>
   );
 }

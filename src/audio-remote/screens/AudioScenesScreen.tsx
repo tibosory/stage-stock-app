@@ -3,6 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-nati
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { formaterNumeroScene } from '../adapters/yamaha-dm7/adresses';
+import { AudioDock } from '../components/AudioDock';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { useAudio } from '../AudioContext';
@@ -11,7 +12,7 @@ import type { AudioStackParamList } from '../types';
 
 export default function AudioScenesScreen() {
   const nav = useNavigation<StackNavigationProp<AudioStackParamList>>();
-  const { session, osc, commanderScene } = useAudio();
+  const { session, osc, commanderScene, commanderScenePas } = useAudio();
   const [numero, setNumero] = useState('1');
 
   if (session.mode === 'idle') {
@@ -57,11 +58,36 @@ export default function AudioScenesScreen() {
         <Text style={styles.preview}>{formaterNumeroScene(n)}</Text>
         <Bouton label={A.rappeler} variant="danger" onPress={() => confirmer(n)} />
         <View style={styles.grid}>
+          <Bouton
+            label={A.sceneMoins}
+            variant="ghost"
+            compact
+            onPress={() => {
+              Alert.alert(A.scenes, A.sceneConfirm, [
+                { text: 'Annuler', style: 'cancel' },
+                { text: A.sceneMoins, onPress: () => void commanderScenePas(-1) },
+              ]);
+            }}
+          />
+          <Bouton
+            label={A.scenePlus}
+            variant="ghost"
+            compact
+            onPress={() => {
+              Alert.alert(A.scenes, A.sceneConfirm, [
+                { text: 'Annuler', style: 'cancel' },
+                { text: A.scenePlus, onPress: () => void commanderScenePas(1) },
+              ]);
+            }}
+          />
+        </View>
+        <View style={styles.grid}>
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
             <Bouton key={i} label={`${i}`} variant="ghost" compact onPress={() => confirmer(i)} />
           ))}
         </View>
       </ScrollView>
+      <AudioDock />
     </AudioSafe>
   );
 }

@@ -59,6 +59,8 @@ export function repondreFakeEos(address: string, args: OscValue[]): { address: s
     a === '/eos/chan' ||
     a.startsWith('/eos/subscribe/param/') ||
     a.startsWith('/eos/group/') ||
+    a.startsWith('/eos/key/') ||
+    a === '/eos/wheel' ||
     a === '/eos/filter/add' ||
     a === '/eos/filter/clear'
   ) {

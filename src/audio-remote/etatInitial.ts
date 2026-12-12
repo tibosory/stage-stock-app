@@ -5,7 +5,7 @@ import type { DcaLocal, MixLocal, VoieLocale } from './types';
 export function voiesInitiales(): VoieLocale[] {
   const out: VoieLocale[] = [];
   for (let n = 1; n <= INCH_MAX; n++) {
-    out.push({ n, nom: `Voie ${n}`, fader: FADER_INF, on: true, pan: 0, ha: 0 });
+    out.push({ n, nom: `Voie ${n}`, fader: FADER_INF, on: true, pan: 0, ha: 0, cue: false });
   }
   return out;
 }

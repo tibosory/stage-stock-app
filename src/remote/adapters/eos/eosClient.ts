@@ -11,9 +11,12 @@ import {
   adresseGroupe,
   adresseIntensite,
   adresseParametre,
+  adresseRoue,
   adresseSelection,
   adresseSubscribe,
+  adresseTouche,
   clampNiveau,
+  type ToucheEos,
 } from './commandesEos';
 import type { ByteTransport } from './transport';
 import { creerCompteurOsc } from '../../compteurOsc';
@@ -238,6 +241,14 @@ export class EosClient {
 
   async declencherCue(liste: number, numero: number): Promise<void> {
     await this.envoyer(adresseCueFire(liste, numero), []);
+  }
+
+  async touche(nom: ToucheEos): Promise<void> {
+    await this.envoyer(adresseTouche(nom), []);
+  }
+
+  async roue(delta: number): Promise<void> {
+    await this.envoyer(adresseRoue(), [delta]);
   }
 
   async ping(): Promise<void> {

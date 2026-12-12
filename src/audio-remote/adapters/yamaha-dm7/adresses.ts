@@ -43,6 +43,7 @@ export const P = {
   inchPeqBypass: 'MIXER:Current/InCh/PEQ/Band/Bypass',
   inchPeqHighShelf: 'MIXER:Current/InCh/PEQ/HighShelving/On',
   inchPeqLowShelf: 'MIXER:Current/InCh/PEQ/LowShelving/On',
+  inchCue: 'MIXER:Current/Cue/InCh/On',
   mixFader: 'MIXER:Current/Mix/Fader/Level',
   mixOn: 'MIXER:Current/Mix/Fader/On',
   mixNom: 'MIXER:Current/Mix/Label/Name',

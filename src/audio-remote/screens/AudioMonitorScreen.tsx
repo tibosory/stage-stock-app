@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { MIX_MAX, TRANCHES_PAGE } from '../adapters/yamaha-dm7/adresses';
 import { FADER_INF } from '../adapters/yamaha-dm7/fader';
+import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
@@ -145,6 +146,7 @@ export default function AudioMonitorScreen() {
           );
         })}
       </ScrollView>
+      <AudioDock />
     </AudioSafe>
   );
 }

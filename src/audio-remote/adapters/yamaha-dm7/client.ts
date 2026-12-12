@@ -6,6 +6,7 @@ export type YamahaClient = {
   setInt: (paramId: string, x: number, value: number, y?: number) => Promise<void>;
   setString: (paramId: string, x: number, value: string, y?: number) => Promise<void>;
   rappelScene: (liste: 'scene_a' | 'scene_b', numero: number) => Promise<void>;
+  event: (nom: 'RecallInc' | 'RecallDec') => Promise<void>;
 };
 
 export function creerClientYamaha(
@@ -27,6 +28,9 @@ export function creerClientYamaha(
     },
     rappelScene(liste, numero) {
       return envoyer('/yosc:req/ssrecallt_ex', [liste, formaterNumeroScene(numero)]);
+    },
+    event(nom) {
+      return envoyer('/yosc:req/event', [nom]);
     },
   };
 }

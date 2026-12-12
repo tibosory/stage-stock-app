@@ -25,4 +25,11 @@ export const at = {
   touchLg: 56,
   gap: Spacing.md,
   pad: Spacing.lg,
+  fader: '#E0B422',
+  faderCap: '#F6D768',
+  onLit: '#E6C200',
+  cueLit: '#E24B4B',
+  selLit: '#3DA9FC',
+  slot: 'rgba(255,255,255,0.16)',
+  strip: '#101114',
 } as const;
