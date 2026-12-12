@@ -142,6 +142,7 @@ export default function AccueilProHomeScreen() {
     { key: 'AccueilProPlanning', label: t('accueilpro.nav.planning'), icon: '📆' },
     { key: 'AccueilProFeuilleRoute', label: t('accueilpro.nav.feuille'), icon: '🗒' },
     { key: 'AccueilProPersonnel', label: t('accueilpro.nav.directory'), icon: '📒' },
+    { key: 'AccueilProProjet', label: t('accueilpro.nav.projet'), icon: '📌' },
   ];
 
   return (

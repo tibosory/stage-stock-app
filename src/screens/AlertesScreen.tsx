@@ -27,6 +27,14 @@ import {
   niveauLabel,
   rescheduleCapiRetroReminders,
 } from '../lib/capiRetroNotifications';
+import { useAppAuth } from '../context/AuthContext';
+import { loadProjetPersonnel } from '../lib/accueilProProjet';
+import { niveauEcheance } from '../lib/accueilProProjet.utils';
+import { rescheduleCapiProjetReminders } from '../lib/capiProjetNotifications';
+import {
+  filterProjetNotificationsForPerson,
+  listCapiProjetNotifications,
+} from '../db/capiProjetNotificationDb';
 import {
   openConsoFicheFromAlerte,
   openMaterielFicheFromAlerte,
@@ -39,7 +47,8 @@ type AlerteRow =
   | { type: 'conso'; data: Consommable }
   | { type: 'maint'; data: Materiel }
   | { type: 'vgp'; data: Materiel }
-  | { type: 'capi_retro'; data: CapiRetroNotification };
+  | { type: 'capi_retro'; data: CapiRetroNotification }
+  | { type: 'capi_projet'; data: { id: string; title: string; sub: string; niveau: string } };
 
 type AlerteSection = { title: string; data: AlerteRow[] };
 type AchatDraft = { id: string; selected: boolean; quantity: string };
@@ -73,6 +82,7 @@ function formatQtyUnit(qty: number, unitRaw: string | undefined): string {
 
 export default function AlertesScreen() {
   const { t } = useLanguage();
+  const { user } = useAppAuth();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [consoBas, setConsoBas] = useState<Consommable[]>([]);
@@ -80,6 +90,7 @@ export default function AlertesScreen() {
   const [maint, setMaint] = useState<Materiel[]>([]);
   const [vgp, setVgp] = useState<Materiel[]>([]);
   const [capiRetro, setCapiRetro] = useState<CapiRetroNotification[]>([]);
+  const [capiProjet, setCapiProjet] = useState<Array<{ id: string; title: string; sub: string; niveau: string }>>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [destEmail, setDestEmail] = useState('');
@@ -87,19 +98,58 @@ export default function AlertesScreen() {
   const [mailSeuilEnabled, setMailSeuilEnabled] = useState(true);
 
   const load = useCallback(async () => {
-    const [conso, prets, matMaint, vgpList, capiRows, prefs] = await Promise.all([
+    const [conso, prets, matMaint, vgpList, capiRows, prefs, projet, projetNotifs] = await Promise.all([
       getConsommablesAlerte(),
       getPrets(),
       getMaterielsPourMaintenanceAlertes(30),
       getMaterielsPourVgpAlertes(30),
       listCapiRetroNotifications(),
       loadNotificationPrefs(),
+      loadProjetPersonnel(user),
+      listCapiProjetNotifications(),
     ]);
     setMailSeuilEnabled(prefs.mailSuggestionSeuil);
     setConsoBas(conso);
     setMaint(matMaint);
     setVgp(vgpList);
     setCapiRetro(capiRows);
+    const projetRows: Array<{ id: string; title: string; sub: string; niveau: string }> = [];
+    const now = Date.now();
+    const horizon = now + 36 * 60 * 60 * 1000;
+    for (const r of projet.reunions) {
+      const ts = new Date(r.dateHeure).getTime();
+      if (Number.isNaN(ts) || ts < now - 60 * 60 * 1000 || ts > horizon) continue;
+      projetRows.push({
+        id: `reu:${r.id}`,
+        title: r.titre,
+        sub: [r.heure, r.lieu, r.tableauNom].filter(Boolean).join(' · '),
+        niveau: 'proche',
+      });
+    }
+    for (const t of projet.taches) {
+      const niv = niveauEcheance(t.dateEcheance);
+      if (!niv) continue;
+      projetRows.push({
+        id: `tache:${t.id}`,
+        title: t.titre,
+        sub: [t.tableauNom, t.dateEcheance ? `Échéance ${t.dateEcheance}` : null].filter(Boolean).join(' · '),
+        niveau: niv,
+      });
+    }
+    const filtered = filterProjetNotificationsForPerson(
+      projetNotifs,
+      new Set(projet.taches.map((x) => x.capiRef)),
+      new Set(projet.taches.map((x) => x.tableauNom)),
+    );
+    for (const n of filtered) {
+      projetRows.push({
+        id: `notif:${n.id}`,
+        title: n.carteTitre || n.tableauNom || t('alerts.capiProjetTask'),
+        sub: n.texte,
+        niveau: n.niveau === 'commentaire' ? 'proche' : n.niveau,
+      });
+    }
+    setCapiProjet(projetRows);
     const today = new Date().toISOString().split('T')[0];
     setPretsRetard(
       prets.filter(
@@ -109,13 +159,14 @@ export default function AlertesScreen() {
           p.retour_prevu < today
       )
     );
-  }, []);
+  }, [user, t]);
 
   useFocusEffect(
     useCallback(() => {
       load();
       void maybeSendAutoAlertEmailsIfNeeded();
       void rescheduleCapiRetroReminders();
+      void rescheduleCapiProjetReminders();
     }, [load])
   );
 
@@ -224,7 +275,7 @@ export default function AlertesScreen() {
     [navigation]
   );
 
-  const total = capiRetro.length + consoBas.length + pretsRetard.length + maint.length + vgp.length;
+  const total = capiRetro.length + capiProjet.length + consoBas.length + pretsRetard.length + maint.length + vgp.length;
   const bottomSafePad =
     Platform.OS === 'android' ? Math.max(insets.bottom, 64) : Math.max(insets.bottom, 16);
 
@@ -234,6 +285,12 @@ export default function AlertesScreen() {
       out.push({
         title: t('alerts.capiRetroSection'),
         data: capiRetro.map((n) => ({ type: 'capi_retro' as const, data: n })),
+      });
+    }
+    if (capiProjet.length) {
+      out.push({
+        title: t('alerts.capiProjetSection'),
+        data: capiProjet.map((n) => ({ type: 'capi_projet' as const, data: n })),
       });
     }
     if (pretsRetard.length) {
@@ -267,7 +324,7 @@ export default function AlertesScreen() {
       });
     }
     return out;
-  }, [capiRetro, pretsRetard, consoBas, maint, vgpEpi, vgpAutres, t]);
+  }, [capiRetro, capiProjet, pretsRetard, consoBas, maint, vgpEpi, vgpAutres, t]);
 
   return (
     <TabScreenSafeArea style={s.container}>
@@ -304,12 +361,14 @@ export default function AlertesScreen() {
           keyExtractor={(item: AlerteRow) => `${item.type}-${item.data.id}`}
           renderSectionHeader={({ section }: { section: AlerteSection }) => {
             const isCapi = section.title === t('alerts.capiRetroSection');
-            const icon = isCapi ? '📋 '
+            const isProjet = section.title === t('alerts.capiProjetSection');
+            const icon = isProjet ? '📌 '
+              : isCapi ? '📋 '
               : section.title.startsWith('PRÊTS') ? '⚠️ '
               : section.title.startsWith('MAINT') ? '🔧 '
               : section.title.startsWith('VGP') ? '📅 '
               : '📦 ';
-            const showCount = isCapi || section.title.startsWith('STOCKS') || section.title.startsWith('MAINT') || section.title.startsWith('VGP');
+            const showCount = isCapi || isProjet || section.title.startsWith('STOCKS') || section.title.startsWith('MAINT') || section.title.startsWith('VGP');
             return (
               <Text style={s.sectionLabel}>
                 {icon}{section.title}{showCount ? ` (${section.data.length})` : ''}
@@ -317,6 +376,22 @@ export default function AlertesScreen() {
             );
           }}
           renderItem={({ item }: { item: AlerteRow }) => {
+            if (item.type === 'capi_projet') {
+              const n = item.data;
+              const border = capiRetroNiveauColor(n.niveau);
+              return (
+                <Card style={[s.alertCard, { borderColor: border }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Text style={{ fontSize: 20 }}>📌</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.alertName}>{n.title}</Text>
+                      {n.sub ? <Text style={s.alertSub}>{n.sub}</Text> : null}
+                      <Text style={s.alertSub}>{niveauLabel(n.niveau)}</Text>
+                    </View>
+                  </View>
+                </Card>
+              );
+            }
             if (item.type === 'capi_retro') {
               const n = item.data;
               const border = capiRetroNiveauColor(n.niveau);

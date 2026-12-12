@@ -14,6 +14,9 @@ import { useAppAuth } from '../../context/AuthContext';
 import { getApDayNote, saveApDayNote } from '../../db/accueilProDb';
 import { formatDayPlanTimeRange } from '../../lib/accueilProDayPlanHelpers';
 import { loadMonPlanningForDate, type MonPlanningDay } from '../../lib/accueilProMonPlanning';
+import { loadProjetPersonnel, reunionsDuJour } from '../../lib/accueilProProjet';
+import { reunionStatutLabel } from '../../lib/accueilProProjet.utils';
+import type { ApCapiReunionRef } from '../../types/accueilPro';
 import { shiftIsoDate } from '../../lib/accueilProFeuilleHelpers';
 import { identityFullName } from '../../lib/accueilProMonPlanning.utils';
 import { todayIsoDate } from './accueilProScreenCommon';
@@ -26,14 +29,20 @@ export default function AccueilProDayPlanScreen() {
   const initialDate = (route.params?.date as string | undefined) ?? todayIsoDate();
   const [date, setDate] = useState(initialDate);
   const [day, setDay] = useState<MonPlanningDay | null>(null);
+  const [reunions, setReunions] = useState<ApCapiReunionRef[]>([]);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingNote, setSavingNote] = useState(false);
 
   const load = useCallback(async () => {
-    const [mine, dayNote] = await Promise.all([loadMonPlanningForDate(date, user), getApDayNote(date)]);
+    const [mine, dayNote, projet] = await Promise.all([
+      loadMonPlanningForDate(date, user),
+      getApDayNote(date),
+      loadProjetPersonnel(user),
+    ]);
     setDay(mine);
     setNote(dayNote?.note ?? '');
+    setReunions(reunionsDuJour(projet, date));
   }, [date, user]);
 
   useFocusEffect(
@@ -133,10 +142,35 @@ export default function AccueilProDayPlanScreen() {
 
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <AccueilProLinkButton label={t('accueilpro.nav.planning')} onPress={() => navigation.navigate('AccueilProPlanning')} />
+        <AccueilProLinkButton label={t('accueilpro.nav.projet')} onPress={() => navigation.navigate('AccueilProProjet')} />
         {day?.reason !== 'ok' ?
           <AccueilProLinkButton label={t('accueilpro.myPlanning.openProfile')} onPress={openProfile} />
         : null}
       </View>
+
+      {reunions.length ?
+        <AccueilProSectionCard title={t('accueilpro.projet.daySection')}>
+          {reunions.map((r, index) => (
+            <View
+              key={r.id}
+              style={{
+                paddingVertical: 12,
+                borderBottomWidth: index === reunions.length - 1 ? 0 : 1,
+                borderBottomColor: AccueilProColors.borderSubtle,
+              }}
+            >
+              <Text style={{ fontWeight: '800', color: AccueilProColors.gold, fontSize: 16, marginBottom: 6 }}>
+                {r.heure ?? '—'}
+                {r.dureeMinutes ? ` · ${r.dureeMinutes} min` : ''}
+              </Text>
+              <Text style={{ fontWeight: '700', fontSize: 15, marginBottom: 4 }}>{r.titre}</Text>
+              <Text style={{ fontSize: 13, color: AccueilProColors.textSecondary }}>
+                {[r.lieu, reunionStatutLabel(r.statut), r.tableauNom].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+          ))}
+        </AccueilProSectionCard>
+      : null}
 
       {!day?.slots.length ?
         <AccueilProEmpty emoji="🗓" message={emptyMessage} />

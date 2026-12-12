@@ -4,8 +4,11 @@ import type {
   ApCapiDossierRef,
   ApCapiEspaceRef,
   ApCapiLieuRef,
+  ApCapiPersonneConcernee,
   ApCapiPlanningRef,
+  ApCapiReunionRef,
   ApCapiSpectacleRef,
+  ApCapiTacheRef,
 } from '../types/accueilPro';
 import { getDB } from './database';
 
@@ -255,4 +258,65 @@ export async function getApCapiContactRefById(id: string): Promise<ApCapiContact
     [id],
   );
   return row ? mapContactRow(row) : null;
+}
+
+function mapPersonne(raw: unknown): ApCapiPersonneConcernee | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const nom = r.nom != null ? String(r.nom).trim() : '';
+  if (!nom) return null;
+  return {
+    personnelId: r.personnelId != null ? String(r.personnelId) : null,
+    prestataireId: r.prestataireId != null ? String(r.prestataireId) : null,
+    nom,
+    email: r.email != null ? String(r.email) : null,
+    role: r.role != null ? String(r.role) : null,
+  };
+}
+
+function mapReunionRow(r: Record<string, unknown>): ApCapiReunionRef {
+  return {
+    id: String(r.id),
+    capiRef: String(r.capi_ref),
+    titre: String(r.titre),
+    dateHeure: String(r.date_heure),
+    dateKey: String(r.date_key ?? ''),
+    heure: r.heure != null ? String(r.heure) : null,
+    dureeMinutes: r.duree_minutes != null ? Number(r.duree_minutes) : 60,
+    lieu: r.lieu != null ? String(r.lieu) : null,
+    statut: String(r.statut ?? ''),
+    tableauNom: r.tableau_nom != null ? String(r.tableau_nom) : null,
+    spectacleTitre: r.spectacle_titre != null ? String(r.spectacle_titre) : null,
+    participants: parseJsonArray(r.participants_json).map(mapPersonne).filter((p): p is ApCapiPersonneConcernee => p != null),
+  };
+}
+
+function mapTacheRow(r: Record<string, unknown>): ApCapiTacheRef {
+  return {
+    id: String(r.id),
+    capiRef: String(r.capi_ref),
+    titre: String(r.titre),
+    tableauNom: String(r.tableau_nom ?? ''),
+    listeNom: String(r.liste_nom ?? ''),
+    priorite: String(r.priorite ?? 'NORMALE'),
+    dateEcheance: r.date_echeance != null ? String(r.date_echeance) : null,
+    dateDebut: r.date_debut != null ? String(r.date_debut) : null,
+    concerne: parseJsonArray(r.concerne_json).map(mapPersonne).filter((p): p is ApCapiPersonneConcernee => p != null),
+  };
+}
+
+export async function listApCapiReunionRefs(): Promise<ApCapiReunionRef[]> {
+  const db = await getDB();
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    'SELECT * FROM ap_capi_reunion_refs ORDER BY date_heure ASC',
+  );
+  return rows.map(mapReunionRow);
+}
+
+export async function listApCapiTacheRefs(): Promise<ApCapiTacheRef[]> {
+  const db = await getDB();
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    'SELECT * FROM ap_capi_tache_refs ORDER BY date_echeance ASC, titre COLLATE NOCASE ASC',
+  );
+  return rows.map(mapTacheRow);
 }

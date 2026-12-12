@@ -404,6 +404,50 @@ async function runSchemaMigrations(database: SQLite.SQLiteDatabase): Promise<voi
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     );
+    CREATE TABLE IF NOT EXISTS ap_capi_reunion_refs (
+      id TEXT PRIMARY KEY,
+      capi_ref TEXT NOT NULL,
+      titre TEXT NOT NULL,
+      date_heure TEXT NOT NULL,
+      date_key TEXT NOT NULL,
+      heure TEXT,
+      duree_minutes INTEGER NOT NULL DEFAULT 60,
+      lieu TEXT,
+      statut TEXT,
+      tableau_nom TEXT,
+      spectacle_titre TEXT,
+      participants_json TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS ap_capi_tache_refs (
+      id TEXT PRIMARY KEY,
+      capi_ref TEXT NOT NULL,
+      titre TEXT NOT NULL,
+      tableau_nom TEXT NOT NULL,
+      liste_nom TEXT,
+      priorite TEXT,
+      date_echeance TEXT,
+      date_debut TEXT,
+      concerne_json TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS capi_projet_notifications (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      tableau_id TEXT NOT NULL,
+      tableau_nom TEXT,
+      carte_id TEXT,
+      carte_titre TEXT,
+      texte TEXT NOT NULL,
+      auteur TEXT,
+      date_echeance TEXT,
+      jours_restants INTEGER,
+      niveau TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
     CREATE TABLE IF NOT EXISTS capi_retro_notifications (
       id TEXT PRIMARY KEY,
       capi_action_id TEXT NOT NULL,

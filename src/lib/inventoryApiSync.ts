@@ -161,7 +161,10 @@ type Snapshot = {
   ap_capi_planning_refs?: Record<string, unknown>[];
   ap_capi_document_refs?: Record<string, unknown>[];
   ap_capi_dossier_refs?: Record<string, unknown>[];
+  ap_capi_reunion_refs?: Record<string, unknown>[];
+  ap_capi_tache_refs?: Record<string, unknown>[];
   capi_retro_notifications?: Record<string, unknown>[];
+  capi_projet_notifications?: Record<string, unknown>[];
 };
 
 function joinBasePath(base: string, path: string): string {
@@ -808,6 +811,77 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
     }
   }
 
+  if (Array.isArray(snap.ap_capi_reunion_refs)) {
+    const apReunions = snap.ap_capi_reunion_refs.filter(
+      (r): r is Record<string, unknown> => Boolean(r?.id && r?.capi_ref && r?.titre && r?.date_heure),
+    );
+    await database.runAsync('DELETE FROM ap_capi_reunion_refs');
+    const per = 14;
+    const chunkSize = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / per));
+    for (let i = 0; i < apReunions.length; i += chunkSize) {
+      const chunk = apReunions.slice(i, i + chunkSize);
+      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      const nowIso = new Date().toISOString();
+      const flat = chunk.flatMap((r) => [
+        String(r.id),
+        String(r.capi_ref),
+        String(r.titre),
+        String(r.date_heure),
+        r.date_key != null ? String(r.date_key) : '',
+        r.heure != null ? String(r.heure) : null,
+        r.duree_minutes != null ? Number(r.duree_minutes) : 60,
+        r.lieu != null ? String(r.lieu) : null,
+        r.statut != null ? String(r.statut) : null,
+        r.tableau_nom != null ? String(r.tableau_nom) : null,
+        r.spectacle_titre != null ? String(r.spectacle_titre) : null,
+        r.participants_json != null ? String(r.participants_json) : '[]',
+        r.created_at != null ? String(r.created_at) : nowIso,
+        r.updated_at != null ? String(r.updated_at) : nowIso,
+      ]);
+      await database.runAsync(
+        `INSERT OR REPLACE INTO ap_capi_reunion_refs (
+          id, capi_ref, titre, date_heure, date_key, heure, duree_minutes, lieu, statut,
+          tableau_nom, spectacle_titre, participants_json, created_at, updated_at
+        ) VALUES ${tuples}`,
+        flat,
+      );
+    }
+  }
+
+  if (Array.isArray(snap.ap_capi_tache_refs)) {
+    const apTaches = snap.ap_capi_tache_refs.filter(
+      (t): t is Record<string, unknown> => Boolean(t?.id && t?.capi_ref && t?.titre),
+    );
+    await database.runAsync('DELETE FROM ap_capi_tache_refs');
+    const per = 11;
+    const chunkSize = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / per));
+    for (let i = 0; i < apTaches.length; i += chunkSize) {
+      const chunk = apTaches.slice(i, i + chunkSize);
+      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      const nowIso = new Date().toISOString();
+      const flat = chunk.flatMap((t) => [
+        String(t.id),
+        String(t.capi_ref),
+        String(t.titre),
+        t.tableau_nom != null ? String(t.tableau_nom) : '',
+        t.liste_nom != null ? String(t.liste_nom) : null,
+        t.priorite != null ? String(t.priorite) : null,
+        t.date_echeance != null ? String(t.date_echeance) : null,
+        t.date_debut != null ? String(t.date_debut) : null,
+        t.concerne_json != null ? String(t.concerne_json) : '[]',
+        t.created_at != null ? String(t.created_at) : nowIso,
+        t.updated_at != null ? String(t.updated_at) : nowIso,
+      ]);
+      await database.runAsync(
+        `INSERT OR REPLACE INTO ap_capi_tache_refs (
+          id, capi_ref, titre, tableau_nom, liste_nom, priorite, date_echeance, date_debut,
+          concerne_json, created_at, updated_at
+        ) VALUES ${tuples}`,
+        flat,
+      );
+    }
+  }
+
   if (apLieux.length || apSpectacles.length || apContacts.length || apEspaces.length || apPlanning.length || apDocs.length || apDossiers.length) {
     try {
       const { materializeCapiAccueilProCatalog } = await import('./capiAccueilProMaterialize');
@@ -841,6 +915,28 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       throw new Error(`Notifications rétro CAPI : ${msg}`);
+    }
+  }
+
+  if (Array.isArray(snap.capi_projet_notifications)) {
+    const capiProjetRows = snap.capi_projet_notifications.filter(
+      (n): n is Record<string, unknown> => Boolean(n?.id && n?.texte && n?.niveau && n?.tableau_id),
+    );
+    try {
+      const { replaceCapiProjetNotifications } = await import('../db/capiProjetNotificationDb');
+      await replaceCapiProjetNotifications(capiProjetRows);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new Error(`Notifications projet CAPI : ${msg}`);
+    }
+  }
+
+  if (Array.isArray(snap.ap_capi_reunion_refs) || Array.isArray(snap.ap_capi_tache_refs) || Array.isArray(snap.capi_projet_notifications)) {
+    try {
+      const { rescheduleCapiProjetReminders } = await import('./capiProjetNotifications');
+      void rescheduleCapiProjetReminders();
+    } catch {
+      /* rappels optionnels si expo-notifications indisponible en test */
     }
   }
 

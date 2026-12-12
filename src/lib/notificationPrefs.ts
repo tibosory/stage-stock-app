@@ -16,6 +16,8 @@ export type NotificationPrefs = {
   mailAutoSendWifiCellular: boolean;
   /** Rappels échéances rétroplanning CAPI (via sync CATRACK) */
   pushCapiRetro: boolean;
+  /** Rappels réunions et tâches Gestion de projet (via Recevoir) */
+  pushCapiProjet: boolean;
 };
 
 const DEFAULT_PREFS: NotificationPrefs = {
@@ -27,6 +29,7 @@ const DEFAULT_PREFS: NotificationPrefs = {
   mailSuggestionPrets: true,
   mailAutoSendWifiCellular: true,
   pushCapiRetro: true,
+  pushCapiProjet: true,
 };
 
 function normalizePrefs(p: Partial<NotificationPrefs> | null | undefined): NotificationPrefs {
@@ -39,6 +42,7 @@ function normalizePrefs(p: Partial<NotificationPrefs> | null | undefined): Notif
     mailSuggestionPrets: p?.mailSuggestionPrets !== false,
     mailAutoSendWifiCellular: p?.mailAutoSendWifiCellular !== false,
     pushCapiRetro: p?.pushCapiRetro !== false,
+    pushCapiProjet: p?.pushCapiProjet !== false,
   };
 }
 

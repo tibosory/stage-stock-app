@@ -21,6 +21,9 @@ type CapiCatalogSnapshot = {
   ap_capi_planning_refs?: Record<string, unknown>[];
   ap_capi_document_refs?: Record<string, unknown>[];
   ap_capi_dossier_refs?: Record<string, unknown>[];
+  ap_capi_reunion_refs?: Record<string, unknown>[];
+  ap_capi_tache_refs?: Record<string, unknown>[];
+  capi_projet_notifications?: Record<string, unknown>[];
 };
 
 export async function pullCapiAccueilProCatalogFromServer(
@@ -49,6 +52,9 @@ export async function pullCapiAccueilProCatalogFromServer(
     ap_capi_planning_refs: full.ap_capi_planning_refs,
     ap_capi_document_refs: full.ap_capi_document_refs,
     ap_capi_dossier_refs: full.ap_capi_dossier_refs,
+    ap_capi_reunion_refs: full.ap_capi_reunion_refs,
+    ap_capi_tache_refs: full.ap_capi_tache_refs,
+    capi_projet_notifications: full.capi_projet_notifications,
   });
 
   const materialized = await materializeCapiAccueilProCatalog();

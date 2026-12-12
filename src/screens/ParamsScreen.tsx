@@ -125,6 +125,7 @@ export default function ParamsScreen() {
     pushVgpControle: true,
     pushSeuilBas: true,
     pushCapiRetro: true,
+    pushCapiProjet: true,
     mailSuggestionSeuil: true,
     mailSuggestionVgp: true,
     mailSuggestionPrets: true,
@@ -705,6 +706,11 @@ export default function ParamsScreen() {
             label="Notifications — stocks consommables (seuil bas)"
             value={notifPrefs.pushSeuilBas}
             onValueChange={v => void persistNotif({ pushSeuilBas: v })}
+          />
+          <NotifRow
+            label="Notifications — réunions et tâches (Régie-Tech)"
+            value={notifPrefs.pushCapiProjet}
+            onValueChange={v => void persistNotif({ pushCapiProjet: v })}
           />
           <NotifRow
             label="E-mail — demande de devis (seuil bas)"

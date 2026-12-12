@@ -439,6 +439,41 @@ export interface ApCapiDocumentRef {
   capiRef: string;
 }
 
+export type ApCapiPersonneConcernee = {
+  personnelId?: string | null;
+  prestataireId?: string | null;
+  nom: string;
+  email?: string | null;
+  role?: string | null;
+};
+
+export interface ApCapiReunionRef {
+  id: string;
+  capiRef: string;
+  titre: string;
+  dateHeure: string;
+  dateKey: string;
+  heure: string | null;
+  dureeMinutes: number;
+  lieu: string | null;
+  statut: string;
+  tableauNom: string | null;
+  spectacleTitre: string | null;
+  participants: ApCapiPersonneConcernee[];
+}
+
+export interface ApCapiTacheRef {
+  id: string;
+  capiRef: string;
+  titre: string;
+  tableauNom: string;
+  listeNom: string;
+  priorite: string;
+  dateEcheance: string | null;
+  dateDebut: string | null;
+  concerne: ApCapiPersonneConcernee[];
+}
+
 export type ApCapiDossierReferent = {
   id?: string;
   nom: string;

@@ -21,6 +21,7 @@ import AccueilProEventInfoSheetScreen from '../screens/accueilpro/AccueilProEven
 import AccueilProDayPlanScreen from '../screens/accueilpro/AccueilProDayPlanScreen';
 import AccueilProDayPlanEditScreen from '../screens/accueilpro/AccueilProDayPlanEditScreen';
 import AccueilProPersonnelScreen from '../screens/accueilpro/AccueilProPersonnelScreen';
+import AccueilProProjetScreen from '../screens/accueilpro/AccueilProProjetScreen';
 import AccueilProPersonnelEditScreen from '../screens/accueilpro/AccueilProPersonnelEditScreen';
 import AccueilProContactsScreen from '../screens/accueilpro/AccueilProContactsScreen';
 import AccueilProOrganizationsScreen from '../screens/accueilpro/AccueilProOrganizationsScreen';
@@ -65,6 +66,7 @@ export type AccueilProStackParamList = {
   AccueilProDayPlan: { date?: string };
   AccueilProDayPlanEdit: { id?: string; date: string; eventId?: string };
   AccueilProPersonnel: { kind?: string; venueId?: string; organizationId?: string };
+  AccueilProProjet: undefined;
   AccueilProPersonnelEdit: { id?: string; kind?: string; venueId?: string; organizationId?: string };
   AccueilProContacts: undefined;
   AccueilProOrganizations: undefined;
@@ -111,6 +113,7 @@ export function AccueilProStackNavigator() {
       <Stack.Screen name="AccueilProDayPlan" component={AccueilProDayPlanScreen} />
       <Stack.Screen name="AccueilProDayPlanEdit" component={AccueilProDayPlanEditScreen} />
       <Stack.Screen name="AccueilProPersonnel" component={AccueilProPersonnelScreen} />
+      <Stack.Screen name="AccueilProProjet" component={AccueilProProjetScreen} />
       <Stack.Screen name="AccueilProPersonnelEdit" component={AccueilProPersonnelEditScreen} />
       <Stack.Screen name="AccueilProContacts" component={AccueilProContactsScreen} />
       <Stack.Screen name="AccueilProOrganizations" component={AccueilProOrganizationsScreen} />

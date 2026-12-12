@@ -33,6 +33,8 @@ function test_patched_accueil_pro_sql() {
     'INSERT INTO ap_events (id,venue_id,organization_id,name,type,organisateur,date_debut,date_fin,heure_debut,heure_fin, participants,description,status,spaces_mode,selected_space_ids_json,space_id,capi_spectacle_ref_id,capi_lieu_ref_id,created_at,updated_at,synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)',
     'INSERT INTO ap_team_members (id,venue_id,name,first_name,last_name,address,role,mission,phone,email,kind,organization_id,role_permanent,notes,photo_uri,photo_storage_path,capi_contact_ref_id,capi_contact_kind,updated_at,synced) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)',
     'INSERT OR REPLACE INTO ap_capi_spectacle_refs (id, titre, compagnie, categorie_code, categorie_libelle, salle_id, salle_nom, capi_lieu_ref_id, date_debut, date_fin, capi_ref, etat_des_lieux_actif, espaces_occupes_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT OR REPLACE INTO ap_capi_reunion_refs (id, capi_ref, titre, date_heure, date_key, heure, duree_minutes, lieu, statut, tableau_nom, spectacle_titre, participants_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT OR REPLACE INTO ap_capi_tache_refs (id, capi_ref, titre, tableau_nom, liste_nom, priorite, date_echeance, date_debut, concerne_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
   ];
   for (const sql of sqls) {
     assert.equal(describeInsertMismatch(sql), null, sql.slice(0, 80));

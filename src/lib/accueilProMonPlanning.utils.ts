@@ -151,7 +151,7 @@ export function pickMatchingPerson(
   return null;
 }
 
-function samePerson(match: MonPlanningPerson, row: { nom: string; personnelId?: string | null; email?: string | null }): boolean {
+export function samePerson(match: MonPlanningPerson, row: { nom: string; personnelId?: string | null; email?: string | null }): boolean {
   const id = match.personnelId?.trim();
   const rowId = row.personnelId?.trim();
   if (id && rowId && id === rowId) return true;
