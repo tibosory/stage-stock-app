@@ -96,6 +96,11 @@ export const A = {
   bande: 'Bande',
   shelfHi: 'Shelf aigu',
   shelfLo: 'Shelf grave',
+  coupeBas: 'Coupe-bas',
+  coupeHaut: 'Coupe-haut',
+  pente: 'Pente',
+  eqHint:
+    'Boost au-dessus de 0 dB, atténuation en dessous. Coupe-bas et coupe-haut : fréquence et pente (6 à 24 dB/oct).',
   identite: 'Console',
   sel: 'Sel',
   cue: 'Cue',

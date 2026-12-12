@@ -18,7 +18,16 @@ import {
   peqFreqVersEntier,
 } from './adapters/yamaha-dm7/fader';
 import { percentDepuisPage } from './lib/faderPad';
-import { echantillonsCourbe, magnitudeDb, peqDefaut, xVersFreq } from './lib/peqCourbe';
+import {
+  echantillonsCourbe,
+  etatPeqDefaut,
+  hpfDb,
+  lpfDb,
+  magnitudeDb,
+  magnitudeEtat,
+  peqDefaut,
+  xVersFreq,
+} from './lib/peqCourbe';
 import { peutEnvoyerCommandes, viderFileSurPerteLiaison } from './lib/fileCommandes';
 import { creerDebounce } from './lib/debounce';
 import { estIpv4 } from './lib/ip';
@@ -77,9 +86,31 @@ function peq_graphique() {
   const peak = magnitudeDb(1000, b);
   const loin = magnitudeDb(80, b);
   assert.ok(peak > loin);
+  assert.ok(peak > 4);
+  b[1] = { freqHz: 1000, gainDb: -6, q: 1.4 };
+  const creux = magnitudeDb(1000, b);
+  assert.ok(creux < -4, 'un cut doit passer sous 0 dB');
+  assert.ok(creux < magnitudeDb(80, b));
   assert.equal(echantillonsCourbe(b, 24).length, 24);
   assert.ok(xVersFreq(0, 200) < 30);
   assert.ok(xVersFreq(200, 200) > 15000);
+
+  const etat = etatPeqDefaut();
+  etat.hpf = { on: true, freqHz: 100, ordre: 4 };
+  assert.ok(hpfDb(25, 100, 4) < -20);
+  assert.ok(magnitudeEtat(1000, etat) > magnitudeEtat(25, etat));
+  etat.hpf.on = false;
+  etat.lpf = { on: true, freqHz: 8000, ordre: 4 };
+  assert.ok(lpfDb(18000, 8000, 4) < -12);
+  assert.ok(magnitudeEtat(1000, etat) > magnitudeEtat(18000, etat));
+  etat.lpf.on = false;
+  etat.shelfLo = true;
+  etat.bandes[0] = { freqHz: 120, gainDb: 6, q: 0.7 };
+  assert.ok(magnitudeEtat(30, etat) > magnitudeEtat(4000, etat));
+  etat.shelfLo = false;
+  etat.shelfHi = true;
+  etat.bandes[3] = { freqHz: 8000, gainDb: -6, q: 0.7 };
+  assert.ok(magnitudeEtat(16000, etat) < magnitudeEtat(400, etat));
   console.log('  ✓ courbe PEQ graphique');
 }
 
