@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { projecteurVoisin } from '../adapters/stub/filterProjecteurs';
@@ -9,6 +9,7 @@ import { RemoteDock } from '../components/RemoteDock';
 import { RemoteFader } from '../components/RemoteFader';
 import { RemotePadNumerique } from '../components/RemotePadNumerique';
 import { RemotePanTilt } from '../components/RemotePanTilt';
+import { ConsoleKey } from '../../components/ConsoleKey';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
 import { poserOrientationFocus, restaurerOrientationApp } from '../orientationFocus';
@@ -109,178 +110,141 @@ export default function RemoteFocusScreen() {
 
   const extra = p.parametres.filter(x => x !== 'intensite' && x !== 'couleur' && x !== 'pan' && x !== 'tilt');
 
+  const extras = extra.map(param => (
+    <RemoteFader
+      key={param}
+      label={PARAM_LABEL[param]}
+      value={
+        param === 'zoom'
+          ? p.zoom ?? 0
+          : param === 'focus'
+            ? p.focusOptique ?? 0
+            : param === 'iris'
+              ? p.iris ?? 0
+              : 0
+      }
+      vertical={false}
+      disabled={lectureSeule}
+      onChange={v => commanderParametre(p.id, param, v)}
+    />
+  ));
+
+  const intensite = a('intensite') ? (
+    <RemoteFader
+      label={R.intensite}
+      value={p.intensite}
+      vertical
+      gros
+      disabled={lectureSeule}
+      hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
+      onChange={v => commanderIntensite(p.id, v)}
+    />
+  ) : (
+    <Text style={styles.absent}>{R.paramAbsent}</Text>
+  );
+
+  const panTilt =
+    a('pan') && a('tilt') ? (
+      <RemotePanTilt
+        pan={p.pan ?? 50}
+        tilt={p.tilt ?? 50}
+        disabled={lectureSeule}
+        hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
+        onChange={(pan, tilt) => commanderPanTilt(p.id, pan, tilt)}
+      />
+    ) : null;
+
+  const couleur = a('couleur') ? (
+    <RemoteCouleurPad
+      hue={p.hue ?? 0}
+      saturation={p.saturation ?? 0}
+      disabled={lectureSeule}
+      onChange={(h, s) => commanderCouleur(p.id, h, s)}
+    />
+  ) : null;
+
   return (
     <RemoteSafe>
       <RemoteHeader
+        compact
         title={p.label}
         subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse}${selectionVerrouillee ? ` · ${R.verrouOn}` : ''}`}
       />
-      <View style={styles.body}>
-        <View style={styles.statusRow}>
-          <Text
-            style={[
-              styles.pill,
-              commandesLive && styles.pillOk,
-              perdu && styles.pillDanger,
-            ]}
-          >
-            {perdu ? R.oscPerdu : commandesLive ? R.pretVoyant : session.mode === 'maquette' ? R.maquetteActive : R.lectureSeule}
-          </Text>
+      <View style={styles.statusRow}>
+        <Text
+          style={[
+            styles.pill,
+            commandesLive && styles.pillOk,
+            perdu && styles.pillDanger,
+          ]}
+        >
+          {perdu ? R.oscPerdu : commandesLive ? R.pretVoyant : session.mode === 'maquette' ? R.maquetteActive : R.lectureSeule}
+        </Text>
+      </View>
+      <BandeauSession mode={session.mode} perdu={perdu} messagePerdu={osc.erreur} />
+      <View style={[styles.deck, paysage ? styles.deckPaysage : styles.deckPortrait]}>
+        {intensite}
+        {paysage ? panTilt : null}
+        <View style={[styles.padCol, paysage && styles.padColPaysage]}>
+          <RemotePadNumerique disabled={lectureSeule} />
         </View>
-        <BandeauSession mode={session.mode} perdu={perdu} messagePerdu={osc.erreur} />
-        <View style={paysage ? styles.row : styles.col}>
-          {a('intensite') ? (
-            <RemoteFader
-              label={R.intensite}
-              value={p.intensite}
-              vertical={paysage}
-              gros
-              disabled={lectureSeule}
-              hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
-              onChange={v => commanderIntensite(p.id, v)}
-            />
-          ) : (
-            <Text style={styles.absent}>{R.paramAbsent}</Text>
-          )}
-          {a('pan') && a('tilt') ? (
-            <RemotePanTilt
-              pan={p.pan ?? 50}
-              tilt={p.tilt ?? 50}
-              disabled={lectureSeule}
-              hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
-              onChange={(pan, tilt) => commanderPanTilt(p.id, pan, tilt)}
-            />
-          ) : null}
-          <View style={styles.side}>
-            {a('couleur') ? (
-              <RemoteCouleurPad
-                hue={p.hue ?? 0}
-                saturation={p.saturation ?? 0}
-                disabled={lectureSeule}
-                onChange={(h, s) => commanderCouleur(p.id, h, s)}
-              />
-            ) : null}
-            <RemotePadNumerique disabled={lectureSeule} />
-            {extra.map(param => (
-              <RemoteFader
-                key={param}
-                label={PARAM_LABEL[param]}
-                value={
-                  param === 'zoom'
-                    ? p.zoom ?? 0
-                    : param === 'focus'
-                      ? p.focusOptique ?? 0
-                      : param === 'iris'
-                        ? p.iris ?? 0
-                        : 0
-                }
-                vertical={false}
-                gros
-                disabled={lectureSeule}
-                hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
-                onChange={v => commanderParametre(p.id, param, v)}
-              />
-            ))}
-          </View>
+        <View style={styles.toolsCol}>
+          {couleur}
+          {extras}
+          {paysage ? null : panTilt}
         </View>
       </View>
 
-      <View style={styles.bar}>
-        <BarBtn label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
-        <BarBtn label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
-        <BarBtn label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
-        <BarBtn label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
-        <BarBtn label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
-        <BarBtn label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
-        <BarBtn label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
-        <BarBtn
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        style={styles.cmdScroll}
+        contentContainerStyle={styles.cmdRow}
+      >
+        <ConsoleKey label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
+        <ConsoleKey label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
+        <ConsoleKey label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
+        <ConsoleKey label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
+        <ConsoleKey label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
+        <ConsoleKey label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
+        <ConsoleKey label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
+        <ConsoleKey
           label={selectionVerrouillee ? R.verrouOn : R.verrou}
+          lit={selectionVerrouillee}
+          litColor={rt.info}
           onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
-          active={selectionVerrouillee}
         />
-        <BarBtn label={R.extinction} danger onPress={extinction} />
-      </View>
+        <ConsoleKey variant="stop" label={R.extinction} onPress={extinction} />
+      </ScrollView>
       <RemoteBarrePlayback disabled={lectureSeule} />
       <RemoteDock />
     </RemoteSafe>
   );
 }
 
-function BarBtn({
-  label,
-  onPress,
-  disabled,
-  danger,
-  active,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-  active?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      style={({ pressed }) => [
-        styles.barBtn,
-        danger && styles.barDanger,
-        active && styles.barActive,
-        { opacity: disabled ? 0.35 : pressed ? 0.85 : 1 },
-      ]}
-    >
-      <Text style={[styles.barTxt, danger && styles.barDangerTxt]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingHorizontal: 16, gap: 8 },
-  row: { flex: 1, flexDirection: 'row', gap: 12 },
-  col: { flex: 1, gap: 12 },
-  side: { flex: 1, gap: 10, minWidth: 140 },
-  hint: { color: rt.muted, fontSize: 11 },
+  deck: { flex: 1, minHeight: 0, paddingHorizontal: 8, gap: 8 },
+  deckPaysage: { flexDirection: 'row' },
+  deckPortrait: { flexDirection: 'column' },
+  padCol: { flex: 1, minHeight: 160, zIndex: 4 },
+  padColPaysage: { width: 168, minWidth: 148, flexGrow: 0, flexShrink: 0, minHeight: 0 },
+  toolsCol: { flex: 1, minWidth: 110, minHeight: 0, gap: 8 },
   absent: { color: rt.muted, fontSize: 14 },
   empty: { color: rt.secondary, padding: 16 },
-  bar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: rt.border,
-    backgroundColor: rt.raised,
-  },
-  statusRow: { flexDirection: 'row', alignItems: 'center' },
+  cmdScroll: { flexGrow: 0, flexShrink: 0, maxHeight: 48, borderTopWidth: 1, borderTopColor: rt.border, backgroundColor: rt.raised },
+  cmdRow: { gap: 6, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, marginBottom: 4 },
   pill: {
     color: rt.muted,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: rt.borderStrong,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     overflow: 'hidden',
   },
   pillOk: { color: rt.ok, borderColor: rt.ok },
   pillDanger: { color: rt.danger, borderColor: rt.danger },
-  barBtn: {
-    minHeight: rt.touchLg,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: rt.borderStrong,
-    justifyContent: 'center',
-    flexGrow: 1,
-  },
-  barActive: { borderColor: rt.warn, backgroundColor: 'rgba(251,191,36,0.12)' },
-  barDanger: { borderColor: rt.danger, backgroundColor: rt.dangerSoft },
-  barTxt: { color: rt.text, fontWeight: '800', fontSize: 14, textAlign: 'center' },
-  barDangerTxt: { color: rt.danger },
 });

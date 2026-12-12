@@ -46,11 +46,11 @@ export function RemoteCouleurPad({ hue, saturation, onChange, disabled }: Props)
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6, minHeight: 140 },
+  wrap: { gap: 4, flex: 1, minHeight: 0 },
   label: { color: rt.secondary, fontSize: 12, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   pad: {
     flex: 1,
-    minHeight: 120,
+    minHeight: 72,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: rt.slot,

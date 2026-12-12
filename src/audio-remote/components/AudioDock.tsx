@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   },
   item: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 36,
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',

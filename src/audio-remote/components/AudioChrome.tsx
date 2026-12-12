@@ -85,14 +85,22 @@ export function BandeauSession({
   return null;
 }
 
-export function AudioHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function AudioHeader({
+  title,
+  subtitle,
+  compact,
+}: {
+  title: string;
+  subtitle?: string;
+  compact?: boolean;
+}) {
   return (
-    <View style={styles.header}>
-      <Text style={styles.kicker}>{A.titre}</Text>
-      <Text style={styles.title} accessibilityRole="header">
+    <View style={[styles.header, compact && styles.headerCompact]}>
+      {compact ? null : <Text style={styles.kicker}>{A.titre}</Text>}
+      <Text style={[styles.title, compact && styles.titleCompact]} accessibilityRole="header">
         {title}
       </Text>
-      {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+      {subtitle ? <Text style={[styles.sub, compact && styles.subCompact]}>{subtitle}</Text> : null}
     </View>
   );
 }
@@ -160,13 +168,16 @@ const styles = StyleSheet.create({
     borderColor: at.danger,
     borderWidth: 1,
     borderRadius: at.radiusSm,
-    paddingVertical: 10,
+    paddingVertical: 6,
     paddingHorizontal: 12,
-    marginBottom: 12,
+    marginBottom: 6,
   },
   bandeauPerdu: { borderWidth: 2 },
   bandeauText: { color: at.text, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   header: { paddingLeft: 56, paddingRight: 16, paddingBottom: 8 },
+  headerCompact: { paddingBottom: 4 },
+  titleCompact: { fontSize: 16 },
+  subCompact: { fontSize: 12, marginTop: 2, lineHeight: 16 },
   kicker: {
     color: at.accent,
     fontSize: 11,

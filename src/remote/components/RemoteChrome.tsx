@@ -91,14 +91,22 @@ export function BandeauSession({
   return null;
 }
 
-export function RemoteHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function RemoteHeader({
+  title,
+  subtitle,
+  compact,
+}: {
+  title: string;
+  subtitle?: string;
+  compact?: boolean;
+}) {
   return (
-    <View style={styles.header}>
-      <Text style={styles.kicker}>{R.titre}</Text>
-      <Text style={styles.title} accessibilityRole="header">
+    <View style={[styles.header, compact && styles.headerCompact]}>
+      {compact ? null : <Text style={styles.kicker}>{R.titre}</Text>}
+      <Text style={[styles.title, compact && styles.titleCompact]} accessibilityRole="header">
         {title}
       </Text>
-      {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
+      {subtitle ? <Text style={[styles.sub, compact && styles.subCompact]}>{subtitle}</Text> : null}
     </View>
   );
 }
@@ -166,15 +174,18 @@ const styles = StyleSheet.create({
     borderColor: rt.danger,
     borderWidth: 1,
     borderRadius: rt.radiusSm,
-    paddingVertical: 10,
+    paddingVertical: 6,
     paddingHorizontal: 12,
-    marginBottom: 12,
+    marginBottom: 6,
   },
   bandeauPerdu: {
     borderWidth: 2,
   },
   bandeauText: { color: rt.text, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   header: { paddingLeft: 56, paddingRight: 16, paddingBottom: 8 },
+  headerCompact: { paddingBottom: 4 },
+  titleCompact: { fontSize: 16 },
+  subCompact: { fontSize: 12, marginTop: 2, lineHeight: 16 },
   kicker: {
     color: rt.accent,
     fontSize: 11,

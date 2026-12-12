@@ -16,7 +16,7 @@ import {
 import { at } from '../theme';
 import { usePadXy } from './useFaderPad';
 
-const COLORS = ['#3DA9FC', '#7DCEA0', '#F4D03F', '#E67E22'];
+const COLORS = ['#6a8aaa', '#4d6b5c', '#8a7a4a', '#8f5428'];
 
 type Props = {
   bandes: BandePeq[];

@@ -29,6 +29,19 @@ function snapZeroDb(pct: number): number {
   return Math.abs(pct - zero) < 1.6 ? zero : pct;
 }
 
+function Cap({ vertical }: { vertical: boolean }) {
+  return (
+    <View style={[styles.cap, vertical ? styles.capV : styles.capH]} pointerEvents="none">
+      <View style={styles.capShine} />
+      <View style={vertical ? styles.ridgesV : styles.ridgesH}>
+        <View style={styles.ridge} />
+        <View style={styles.ridge} />
+        <View style={styles.ridge} />
+      </View>
+    </View>
+  );
+}
+
 export function AudioFader({
   label,
   value,
@@ -46,8 +59,8 @@ export function AudioFader({
   const lecture = echelle === 'yamaha' ? formaterDb(value) : `${Math.round(pct)}`;
   const fill = vertical ? { height: `${pct}%` as const } : { width: `${pct}%` as const };
   const cap = vertical
-    ? { bottom: `${pct}%` as const, marginBottom: -11 }
-    : { left: `${pct}%` as const, marginLeft: -14 };
+    ? { bottom: `${pct}%` as const, marginBottom: -12, left: '50%' as const, marginLeft: -22 }
+    : { left: `${pct}%` as const, marginLeft: -10, top: '50%' as const, marginTop: -20 };
 
   const ticks = useCallback(() => {
     if (!vertical) return null;
@@ -63,7 +76,10 @@ export function AudioFader({
   }, [vertical]);
 
   return (
-    <View style={styles.wrap} accessibilityLabel={`${label} ${lecture}`}>
+    <View
+      style={[styles.wrap, vertical ? styles.wrapV : styles.wrapH]}
+      accessibilityLabel={`${label} ${lecture}`}
+    >
       <Text style={styles.label}>{label}</Text>
       <Text style={[styles.value, gros && styles.valueGros]}>{lecture}</Text>
       <View
@@ -78,47 +94,64 @@ export function AudioFader({
         {...pan.panHandlers}
       >
         {echelle === 'yamaha' ? ticks() : null}
-        <View
-          pointerEvents="none"
-          style={[styles.fill, vertical ? styles.fillV : styles.fillH, fill]}
-        />
-        <View pointerEvents="none" style={[styles.cap, vertical ? styles.capV : styles.capH, cap]} />
+        <View pointerEvents="none" style={[styles.rail, vertical ? styles.railV : styles.railH]}>
+          <View style={[styles.fill, vertical ? styles.fillV : styles.fillH, fill]} />
+        </View>
+        <View pointerEvents="none" style={[styles.capPos, cap]}>
+          <Cap vertical={vertical} />
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 2, flex: 1 },
+  wrap: { alignItems: 'center', gap: 2 },
+  wrapV: { flex: 1, minHeight: 0, paddingHorizontal: 8 },
+  wrapH: { alignSelf: 'stretch', flexGrow: 0 },
   label: { color: at.secondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
   value: { color: at.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  valueGros: { fontSize: 20 },
+  valueGros: { fontSize: 16 },
   track: {
-    backgroundColor: '#07080A',
+    backgroundColor: '#121416',
     borderWidth: 1,
-    borderColor: at.slot,
+    borderColor: '#2a2e32',
     borderRadius: 3,
     overflow: 'visible',
   },
-  trackV: { width: 44, flex: 1, minHeight: 160, justifyContent: 'flex-end' },
-  trackVGros: { width: 56, minHeight: 220 },
-  trackH: { height: 36, width: '100%', minWidth: 140, justifyContent: 'center' },
-  trackHGros: { height: 48, minWidth: 200 },
-  fill: { backgroundColor: at.fader, opacity: 0.85, position: 'absolute' },
+  trackV: { width: 32, flex: 1, minHeight: 0, justifyContent: 'flex-end' },
+  trackVGros: { width: 40 },
+  trackH: { height: 28, width: '100%', minWidth: 96, justifyContent: 'center' },
+  trackHGros: { height: 36, minWidth: 120 },
+  rail: { position: 'absolute', backgroundColor: '#070809', overflow: 'hidden' },
+  railV: { width: 8, left: '50%', marginLeft: -4, top: 6, bottom: 6 },
+  railH: { height: 8, top: 10, left: 8, right: 8 },
+  fill: { backgroundColor: at.faderFill, position: 'absolute' },
   fillV: { width: '100%', left: 0, bottom: 0 },
   fillH: { height: '100%', left: 0, top: 0 },
+  capPos: { position: 'absolute', zIndex: 2, alignItems: 'center', justifyContent: 'center' },
   cap: {
-    position: 'absolute',
     backgroundColor: at.faderCap,
     borderWidth: 1,
-    borderColor: '#FFF3C4',
-    zIndex: 2,
+    borderColor: '#1c1e22',
+    overflow: 'hidden',
   },
-  capV: { left: -6, right: -6, height: 22, borderRadius: 3 },
-  capH: { top: -6, bottom: -6, width: 28, borderRadius: 3 },
+  capV: { width: 44, height: 24, borderRadius: 3 },
+  capH: { width: 20, height: 40, borderRadius: 3 },
+  capShine: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '38%',
+    backgroundColor: 'rgba(255,255,255,0.10)',
+  },
+  ridgesV: { flex: 1, justifyContent: 'center', gap: 3, paddingHorizontal: 8 },
+  ridgesH: { flex: 1, justifyContent: 'center', gap: 3, paddingVertical: 6 },
+  ridge: { height: 1, backgroundColor: at.faderCapHi, opacity: 0.85 },
   disabled: { opacity: 0.4 },
   tick: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
-  tickBar: { height: 1, width: 8, backgroundColor: 'rgba(255,255,255,0.18)' },
+  tickBar: { height: 1, width: 6, backgroundColor: 'rgba(255,255,255,0.14)' },
   tickTxt: {
     color: 'rgba(255,255,255,0.28)',
     fontSize: 8,

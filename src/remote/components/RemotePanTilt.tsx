@@ -46,11 +46,11 @@ export function RemotePanTilt({ pan, tilt, onChange, disabled, hint }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minHeight: 200, gap: 8 },
+  wrap: { flex: 1, minWidth: 120, minHeight: 0, gap: 6 },
   label: { color: rt.text, fontSize: 15, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   pad: {
     flex: 1,
-    minHeight: 180,
+    minHeight: 0,
     backgroundColor: '#050608',
     borderWidth: 1,
     borderColor: rt.slot,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: rt.fader,
     borderWidth: 2,
-    borderColor: '#FFE8C8',
+    borderColor: '#e8e4dc',
     marginLeft: -11,
     marginTop: -11,
   },

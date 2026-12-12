@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { ConsoleKey } from '../../components/ConsoleKey';
 import { R } from '../copy';
 import { useRemote } from '../RemoteContext';
 import { rt } from '../theme';
@@ -33,17 +34,19 @@ export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
         {buf || '—'}
       </Text>
       <View style={styles.grid}>
-        {TOUCHES.map(k => (
-          <Pressable
-            key={k}
-            disabled={disabled}
-            onPress={() => tap(k)}
-            style={[styles.key, k === 'enter' && styles.enter, disabled && styles.off]}
-            accessibilityRole="button"
-            accessibilityLabel={k === 'enter' ? R.enter : k === 'clear' ? R.clear : k}
-          >
-            <Text style={styles.keyTxt}>{k === 'enter' ? R.enter : k === 'clear' ? R.clear : k}</Text>
-          </Pressable>
+        {[0, 1, 2, 3].map(row => (
+          <View key={row} style={styles.row}>
+            {TOUCHES.slice(row * 3, row * 3 + 3).map(k => (
+              <ConsoleKey
+                key={k}
+                flex
+                label={k === 'enter' ? R.enter : k === 'clear' ? R.clear : k}
+                disabled={disabled}
+                variant={k === 'enter' ? 'enter' : 'neutral'}
+                onPress={() => tap(k)}
+              />
+            ))}
+          </View>
         ))}
       </View>
     </View>
@@ -51,27 +54,15 @@ export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
+  wrap: { flex: 1, minHeight: 0, minWidth: 148, gap: 6, zIndex: 4 },
   buf: {
-    color: rt.fader,
-    fontSize: 22,
+    color: rt.text,
+    fontSize: 20,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
-    minHeight: 28,
+    minHeight: 24,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
-  key: {
-    width: '30%',
-    minHeight: 44,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: rt.slot,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: rt.raised,
-  },
-  enter: { borderColor: rt.go },
-  keyTxt: { color: rt.text, fontWeight: '800', fontSize: 14 },
-  off: { opacity: 0.35 },
+  grid: { flex: 1, minHeight: 0, gap: 6 },
+  row: { flex: 1, flexDirection: 'row', gap: 6, minHeight: 36 },
 });
