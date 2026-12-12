@@ -12,6 +12,22 @@ const WG_KEY_B64 = /^[A-Za-z0-9+/]{42,44}={0,2}$/;
 const CIDR = /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/;
 const ENDPOINT = /^[A-Za-z0-9._:-]+:\d{1,5}$/;
 
+/**
+ * Le scanneur Android décode souvent `%2B` puis `URLSearchParams` traite `+` comme espace.
+ * Les clés WireGuard (base64) contiennent presque toujours `+` ou `/`.
+ */
+export function normalizeWireGuardKey(raw: string): string {
+  const t = raw.trim();
+  if (!t) return '';
+  let s = t.replace(/ /g, '+');
+  if (/[-_]/.test(s)) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+  }
+  const rem = s.length % 4;
+  if (rem) s += '='.repeat(4 - rem);
+  return s;
+}
+
 function keyBytes(b64: string): number {
   try {
     return Buffer.from(b64, 'base64').length;
@@ -21,7 +37,7 @@ function keyBytes(b64: string): number {
 }
 
 export function isWireGuardKey(b64: string): boolean {
-  const s = b64.trim();
+  const s = normalizeWireGuardKey(b64);
   if (!WG_KEY_B64.test(s)) return false;
   return keyBytes(s) === 32;
 }
@@ -47,16 +63,37 @@ export function parseWireGuardFromSearchParams(
   params: URLSearchParams
 ): WireGuardProfile | null {
   const profile: WireGuardProfile = {
-    privateKey: params.get('wgk')?.trim() ?? '',
-    address: params.get('wga')?.trim() ?? '',
-    serverPublicKey: params.get('wgp')?.trim() ?? '',
-    endpoint: params.get('wge')?.trim() ?? '',
-    allowedIps: params.get('wgi')?.trim() ?? '',
+    privateKey: normalizeWireGuardKey(params.get('wgk') ?? ''),
+    address: (params.get('wga') ?? '').trim().replace(/ /g, '+'),
+    serverPublicKey: normalizeWireGuardKey(params.get('wgp') ?? ''),
+    endpoint: (params.get('wge') ?? '').trim(),
+    allowedIps: (params.get('wgi') ?? '').trim().replace(/ /g, '+'),
   };
   if (!profile.privateKey && !profile.address && !profile.serverPublicKey) {
     return null;
   }
   return isWireGuardProfile(profile) ? profile : null;
+}
+
+/** Lit wgk/wga/… sur la query brute : `+` reste un plus, pas un espace. */
+export function parseWireGuardFromRawQuery(raw: string): WireGuardProfile | null {
+  const q = raw.indexOf('?');
+  if (q < 0) return null;
+  const params = new URLSearchParams();
+  for (const part of raw.slice(q + 1).split('&')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    let name = part.slice(0, eq);
+    let val = part.slice(eq + 1);
+    try {
+      name = decodeURIComponent(name);
+      val = decodeURIComponent(val.replace(/\+/g, '%2B'));
+    } catch {
+      /* conserver brut */
+    }
+    params.set(name, val);
+  }
+  return parseWireGuardFromSearchParams(params);
 }
 
 export function buildWireGuardClientConfig(profile: WireGuardProfile): string {

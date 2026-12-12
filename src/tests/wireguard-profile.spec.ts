@@ -3,6 +3,8 @@ import {
   buildWireGuardClientConfig,
   isWireGuardKey,
   isWireGuardProfile,
+  normalizeWireGuardKey,
+  parseWireGuardFromRawQuery,
   parseWireGuardFromSearchParams,
 } from '../lib/wireguardProfile';
 import {
@@ -54,6 +56,25 @@ function testParseFromQr() {
     parseWireGuardFromSearchParams(new URLSearchParams({ wgk: 'x', wga: '10.66.0.2/32' })),
     null
   );
+}
+
+function testScannerTurnsPlusIntoSpace() {
+  const priv = 'qIT8XlrFXkHxxAKntvaNJEDALrxQvh/9dK+GZCTc/2Q=';
+  const pub = 'Gnm0J6av6fiHIunNCLLQEdwZhEQSsAV5Kr6htU3M+AI=';
+  assert.equal(isWireGuardKey(priv), true);
+  assert.equal(isWireGuardKey(pub), true);
+  assert.equal(normalizeWireGuardKey(priv.replace(/\+/g, ' ')), priv);
+  const decoded =
+    `http://192.168.1.77:8091/pair?wgk=${priv}&wga=10.66.0.10/32&wgp=${pub}` +
+    `&wge=88.178.242.81:32181&wgi=192.168.1.77/32&key=abc`;
+  const http = parseHttpPairingTarget(decoded);
+  assert.ok(http?.wireguard);
+  assert.equal(http!.wireguard!.privateKey, priv);
+  assert.equal(http!.wireguard!.serverPublicKey, pub);
+  const b64url = priv.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  assert.equal(normalizeWireGuardKey(b64url), priv);
+  const fromRaw = parseWireGuardFromRawQuery(decoded);
+  assert.equal(fromRaw?.privateKey, priv);
 }
 
 function testPairingParsersKeepWg() {
@@ -191,6 +212,7 @@ function testCleEchecTunnel() {
 void (async () => {
   testKeysAndConfig();
   testParseFromQr();
+  testScannerTurnsPlusIntoSpace();
   testPairingParsersKeepWg();
   await testEnsureOpensWhenTunnelDown();
   await testEnsureSkippedWhenAlreadyUp();

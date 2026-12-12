@@ -1,5 +1,6 @@
 import { looksLikeHttpUrl, stripStageStockServerRootSuffix } from './httpUrlUtils';
 import {
+  parseWireGuardFromRawQuery,
   parseWireGuardFromSearchParams,
   type WireGuardProfile,
 } from './wireguardProfile';
@@ -33,12 +34,12 @@ export function parsePairingDeepLink(url: string): PairingParsed | null {
   const base = params.get('base')?.trim() ?? '';
   if (!base || !looksLikeHttpUrl(base)) return null;
   const key = params.get('key')?.trim();
-  return {
-    baseUrl: stripStageStockServerRootSuffix(trimSlash(base)),
-    apiKey: key || null,
-    capiBaseUrl: parseCapiParam(params.get('capi')),
-    wireguard: parseWireGuardFromSearchParams(params),
-  };
+    return {
+      baseUrl: stripStageStockServerRootSuffix(trimSlash(base)),
+      apiKey: key || null,
+      capiBaseUrl: parseCapiParam(params.get('capi')),
+      wireguard: parseWireGuardFromSearchParams(params) ?? parseWireGuardFromRawQuery(t),
+    };
 }
 
 function isHttpPairingCandidate(u: URL): boolean {
@@ -69,7 +70,7 @@ export function parseHttpPairingTarget(raw: string): PairingParsed | null {
       baseUrl: base,
       apiKey: key || null,
       capiBaseUrl: parseCapiParam(u.searchParams.get('capi')),
-      wireguard: parseWireGuardFromSearchParams(u.searchParams),
+      wireguard: parseWireGuardFromSearchParams(u.searchParams) ?? parseWireGuardFromRawQuery(t),
     };
   } catch {
     return null;
