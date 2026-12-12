@@ -423,6 +423,9 @@ function LoggedInNavigator() {
     >
       <RootStack.Screen name="WorkspaceOnboarding" component={WorkspaceOnboardingScreen} />
       <RootStack.Screen name="ActivityHome" component={ActivityHomeScreen} />
+      <RootStack.Screen name="HubOutils" getComponent={() => require('./src/screens/HubOutilsScreen').default} />
+      <RootStack.Screen name="HubActivites" getComponent={() => require('./src/screens/HubActivitesScreen').default} />
+      <RootStack.Screen name="HubStock" getComponent={() => require('./src/screens/HubStockScreen').default} />
       <RootStack.Screen name="FullApp" component={MainTabs} />
       <RootStack.Screen name="QuickSearch" getComponent={() => require('./src/screens/QuickSearchScreen').default} />
       <RootStack.Screen name="ProfileEditor" getComponent={() => require('./src/screens/ProfileEditorScreen').default} />

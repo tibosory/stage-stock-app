@@ -1,14 +1,14 @@
 /** Libellés Remote — français métier, isolés de strings.ts. */
 
 export const R = {
-  titre: 'CatTrack Remote',
+  titre: 'CATRACK Light Remote',
   sousTitre: 'Télécommande lumière',
   facultatif: 'Module facultatif',
   maquetteBandeau:
     'Aucune liaison console. Vous parcourez les écrans : aucune commande n’est envoyée.',
   connexionDeuxChemins:
     'Connecter envoie les commandes à la console lumière. « Ouvrir sans console » sert seulement à parcourir les écrans, sans rien envoyer.',
-  fermer: 'Fermer Remote',
+  fermer: 'Fermer Light Remote',
   accueil: 'Retour à l’accueil',
 
   internet: 'Internet (4G/5G)',

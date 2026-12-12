@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TabScreenSafeArea } from '../components/UI';
-import { Colors, Shadow, AccueilProColors } from '../theme/colors';
+import { Colors, Shadow } from '../theme/colors';
 import { HitSlop, Spacing } from '../theme/spacing';
 import { Typography } from '../theme/typography';
 import { useAppAuth } from '../context/AuthContext';
@@ -31,50 +31,6 @@ type MainTile = {
 };
 
 type TileTemplate = Omit<MainTile, 'label'> & { labelKey: string };
-
-const ACCUEIL_PRO_GRADIENT = [AccueilProColors.navy, '#243556', '#2F4268'] as const;
-
-const PRIDE_TILE_DEFS_STAFF: TileTemplate[] = [
-  { key: 'stock', labelKey: 'stock.title', route: 'WorkspaceStock', accent: '#EF4444', tint: 'rgba(239,68,68,0.12)' },
-  {
-    key: 'conso',
-    labelKey: 'consumables.title',
-    route: 'WorkspaceConsommable',
-    accent: '#F59E0B',
-    tint: 'rgba(245,158,11,0.12)',
-  },
-  { key: 'pret', labelKey: 'home.tile.loanHub', route: 'WorkspacePret', accent: '#EAB308', tint: 'rgba(234,179,8,0.12)' },
-  {
-    key: 'ctrl',
-    labelKey: 'home.tile.inspectionHub',
-    route: 'WorkspaceControle',
-    accent: '#10B981',
-    tint: 'rgba(16,185,129,0.12)',
-  },
-  {
-    key: 'res',
-    labelKey: 'home.tile.network',
-    route: 'WorkspaceReseau',
-    accent: '#06B6D4',
-    tint: 'rgba(6,182,212,0.12)',
-  },
-  { key: 'param', labelKey: 'tab.settings', route: 'WorkspaceParams', accent: '#3B82F6', tint: 'rgba(59,130,246,0.12)' },
-  { key: 'alerte', labelKey: 'tab.alerts', route: 'WorkspaceAlertes', accent: '#8B5CF6', tint: 'rgba(139,92,246,0.12)' },
-  {
-    key: 'io',
-    labelKey: 'tab.importExport',
-    route: 'WorkspaceImportExport',
-    accent: '#EC4899',
-    tint: 'rgba(236,72,153,0.12)',
-  },
-  {
-    key: 'print',
-    labelKey: 'home.tile.print',
-    route: 'WorkspaceImpression',
-    accent: '#06B6D4',
-    tint: 'rgba(6,182,212,0.12)',
-  },
-];
 
 const PRIDE_ALL_GRADIENT = ['#E40303', '#FF8C00', '#FFD000', '#008026', '#004DFF', '#750787', '#FF6B9D'] as const;
 
@@ -122,19 +78,16 @@ export default function ActivityHomeScreen() {
   const { t } = useLanguage();
 
   const isEmp = user?.role === 'emprunteur';
-  const tourModeEnabled = !isEmp;
-  const accueilProEnabled = !isEmp;
   const tiles = useMemo(
     (): MainTile[] =>
-      (isEmp ? PRIDE_TILE_DEFS_EMPRUNTEUR : PRIDE_TILE_DEFS_STAFF).map(d => ({
+      (isEmp ? PRIDE_TILE_DEFS_EMPRUNTEUR : []).map(d => ({
         ...d,
         label: t(d.labelKey),
       })),
     [isEmp, t]
   );
   const gap = 10;
-  const col = 2;
-  const tileW = (width - 16 * 2 - gap) / col;
+  const tileW = (width - 16 * 2 - gap) / 2;
   const bottomMenuPad =
     Platform.OS === 'android'
       ? Math.max(insets.bottom, 52) + 72
@@ -170,6 +123,8 @@ export default function ActivityHomeScreen() {
     ]);
   }, [logout, t]);
 
+  const cardW = width - 32;
+
   return (
     <TabScreenSafeArea style={s.safe}>
       <ScrollView
@@ -185,7 +140,7 @@ export default function ActivityHomeScreen() {
             <Text style={s.logoutPillText}>{t('home.logout')}</Text>
           </TouchableOpacity>
         </View>
-        <Text style={s.subtitle}>{t('home.subtitle')}</Text>
+        <Text style={s.subtitle}>{isEmp ? t('home.subtitleBorrower') : t('home.subtitle')}</Text>
 
         <View style={s.searchBlock}>
           <Text style={s.searchLabel}>
@@ -214,138 +169,79 @@ export default function ActivityHomeScreen() {
           </View>
         </View>
 
-        {tourModeEnabled ? (
-          <TouchableOpacity
-            style={[s.tourHero, { width: width - 32 }]}
-            onPress={() => navigation.navigate('TourList' as never)}
-            activeOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.tourHero.a11y')}
-          >
-            <Text style={s.tourHeroEmoji}>🎪</Text>
-            <Text style={s.tourHeroTitle}>{t('home.tourHero.title')}</Text>
-            <Text style={s.tourHeroSub}>{t('home.tourHero.sub')}</Text>
-            <Text style={s.tourHeroCta}>{t('home.tourHero.cta')}</Text>
-          </TouchableOpacity>
-        ) : null}
+        {isEmp ? (
+          <View style={[s.grid, { width: cardW }]}>
+            {tiles.map(tile => (
+              <TouchableOpacity
+                key={tile.key}
+                style={[
+                  s.tile,
+                  {
+                    width: tileW,
+                    backgroundColor: tile.tint,
+                    borderColor: tile.accent,
+                  },
+                ]}
+                onPress={() => navigation.navigate(tile.route as never)}
+                activeOpacity={0.88}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.tile.openA11y').replace('{{label}}', tile.label)}
+              >
+                <View style={[s.tileAccentDot, { backgroundColor: tile.accent }]} />
+                <Text style={[s.tileText, { color: tile.accent }]}>{tile.label}</Text>
+              </TouchableOpacity>
+            ))}
 
-        {accueilProEnabled ? (
-          <TouchableOpacity
-            style={[s.apHero, { width: width - 32 }]}
-            onPress={() => navigation.navigate('WorkspaceAccueilPro' as never)}
-            activeOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.accueilProHero.a11y')}
-          >
-            <LinearGradient
-              colors={[...ACCUEIL_PRO_GRADIENT]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={s.apHeroGrad}
-            >
-              <View style={s.apHeroBadge}>
-                <Text style={s.apHeroBadgeText}>{t('home.accueilProHero.badge')}</Text>
-              </View>
-              <Text style={s.apHeroEmoji}>🏛️</Text>
-              <Text style={s.apHeroTitle}>{t('home.tile.accueilPro')}</Text>
-              <Text style={s.apHeroSub}>{t('home.accueilProHero.sub')}</Text>
-              <Text style={s.apHeroCta}>{t('home.accueilProHero.cta')}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        ) : null}
-
-        {accueilProEnabled ? (
-          <TouchableOpacity
-            style={[s.remoteHero, { width: width - 32 }]}
-            onPress={() => navigation.navigate('WorkspaceRemote' as never)}
-            activeOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.remoteHero.a11y')}
-          >
-            <View style={s.remoteHeroBadge}>
-              <Text style={s.remoteHeroBadgeText}>{t('home.remoteHero.badge')}</Text>
-            </View>
-            <Text style={s.remoteHeroTitle}>{t('home.tile.remote')}</Text>
-            <Text style={s.remoteHeroSub}>{t('home.remoteHero.sub')}</Text>
-            <Text style={s.remoteHeroCta}>{t('home.remoteHero.cta')}</Text>
-          </TouchableOpacity>
-        ) : null}
-
-        {accueilProEnabled ? (
-          <TouchableOpacity
-            style={[s.audioHero, { width: width - 32 }]}
-            onPress={() => navigation.navigate('WorkspaceAudioRemote' as never)}
-            activeOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.audioRemoteHero.a11y')}
-          >
-            <View style={s.audioHeroBadge}>
-              <Text style={s.audioHeroBadgeText}>{t('home.audioRemoteHero.badge')}</Text>
-            </View>
-            <Text style={s.audioHeroTitle}>{t('home.tile.audioRemote')}</Text>
-            <Text style={s.audioHeroSub}>{t('home.audioRemoteHero.sub')}</Text>
-            <Text style={s.audioHeroCta}>{t('home.audioRemoteHero.cta')}</Text>
-          </TouchableOpacity>
-        ) : null}
-
-        <View style={[s.regieRow, { width: width - 32 }]}>
-          <TouchableOpacity
-            style={s.regieCard}
-            onPress={() => navigation.navigate('ConduiteList' as never)}
-            activeOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel="Ouvrir les conduites techniques"
-          >
-            <Text style={s.regieEmoji}>🎬</Text>
-            <Text style={s.regieTitle}>Conduites</Text>
-            <Text style={s.regieSub}>Tops & mode live</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={s.regieCard}
-            onPress={() => navigation.navigate('MiseTechniqueList' as never)}
-            activeOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel="Ouvrir la mise technique"
-          >
-            <Text style={s.regieEmoji}>🗺️</Text>
-            <Text style={s.regieTitle}>Mise technique</Text>
-            <Text style={s.regieSub}>Plan de scène & photos</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={[s.grid, { width: width - 32 }]}>
-          {tiles.map(tile => (
             <TouchableOpacity
-              key={tile.key}
-              style={[
-                s.tile,
-                {
-                  width: tileW,
-                  backgroundColor: tile.tint,
-                  borderColor: tile.accent,
-                },
-              ]}
-              onPress={() => navigation.navigate(tile.route as never)}
-              activeOpacity={0.88}
-              accessibilityRole="button"
-              accessibilityLabel={t('home.tile.openA11y').replace('{{label}}', tile.label)}
+              onPress={() => navigation.navigate('FullApp' as never)}
+              style={[s.tile, s.tileAll, { width: '100%' }]}
+              activeOpacity={0.9}
             >
-              <View style={[s.tileAccentDot, { backgroundColor: tile.accent }]} />
-              <Text style={[s.tileText, { color: tile.accent }]}>{tile.label}</Text>
+              <LinearGradient colors={[...PRIDE_ALL_GRADIENT]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tileAllGrad}>
+                <Text style={s.tileText}>{t('home.tileAll')}</Text>
+                <Text style={s.tileAllHint}>{t('home.tileAllHint')}</Text>
+              </LinearGradient>
             </TouchableOpacity>
-          ))}
+          </View>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={[s.pole, s.poleOutils, { width: cardW }]}
+              onPress={() => navigation.navigate('HubOutils' as never)}
+              activeOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel={t('home.pole.outilsA11y')}
+            >
+              <Text style={s.poleKicker}>{t('home.pole.outilsKicker')}</Text>
+              <Text style={s.poleTitle}>{t('home.pole.outils')}</Text>
+              <Text style={s.poleSub}>{t('home.pole.outilsSub')}</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={() => navigation.navigate('FullApp' as never)}
-            style={[s.tile, s.tileAll, { width: '100%' }]}
-            activeOpacity={0.9}
-          >
-            <LinearGradient colors={[...PRIDE_ALL_GRADIENT]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tileAllGrad}>
-              <Text style={s.tileText}>{t('home.tileAll')}</Text>
-              <Text style={s.tileAllHint}>{t('home.tileAllHint')}</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={[s.pole, s.poleActivites, { width: cardW }]}
+              onPress={() => navigation.navigate('HubActivites' as never)}
+              activeOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel={t('home.pole.activitesA11y')}
+            >
+              <Text style={s.poleKicker}>{t('home.pole.activitesKicker')}</Text>
+              <Text style={s.poleTitle}>{t('home.pole.activites')}</Text>
+              <Text style={s.poleSub}>{t('home.pole.activitesSub')}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[s.pole, s.poleStock, { width: cardW }]}
+              onPress={() => navigation.navigate('HubStock' as never)}
+              activeOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel={t('home.pole.stockA11y')}
+            >
+              <Text style={s.poleKicker}>{t('home.pole.stockKicker')}</Text>
+              <Text style={s.poleTitle}>{t('home.pole.stock')}</Text>
+              <Text style={s.poleSub}>{t('home.pole.stockSub')}</Text>
+            </TouchableOpacity>
+          </>
+        )}
 
         <Text style={s.footerNote}>{t('home.footerNote')}</Text>
       </ScrollView>
@@ -399,182 +295,42 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   searchGoText: { color: Colors.green, fontWeight: '800' },
-  tourHero: {
+  pole: {
     alignSelf: 'center',
-    marginBottom: 16,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    backgroundColor: '#0F766E',
-    borderWidth: 2,
-    borderColor: 'rgba(52, 211, 153, 0.55)',
-    alignItems: 'center',
-    minHeight: 132,
-    justifyContent: 'center',
-  },
-  tourHeroEmoji: { fontSize: 40, marginBottom: 6 },
-  tourHeroTitle: {
-    color: '#ECFDF5',
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    marginBottom: 8,
-  },
-  tourHeroSub: {
-    color: 'rgba(236, 253, 245, 0.92)',
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  tourHeroCta: { color: '#6EE7B7', fontSize: 16, fontWeight: '800' },
-  apHero: {
-    alignSelf: 'center',
-    marginBottom: 16,
-    borderRadius: 22,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: AccueilProColors.gold,
-    ...Shadow.card,
-  },
-  apHeroGrad: {
+    marginBottom: 14,
     paddingVertical: 22,
     paddingHorizontal: 20,
-    alignItems: 'center',
-    minHeight: 148,
-    justifyContent: 'center',
-  },
-  apHeroBadge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(200, 151, 58, 0.22)',
+    borderRadius: 16,
+    backgroundColor: Colors.bgCard,
     borderWidth: 1,
-    borderColor: 'rgba(200, 151, 58, 0.55)',
+    minHeight: 120,
+    justifyContent: 'center',
+    ...Shadow.card,
   },
-  apHeroBadgeText: {
-    color: AccueilProColors.gold,
-    fontSize: 10,
+  poleOutils: { borderColor: Colors.green },
+  poleActivites: { borderColor: '#C8973A' },
+  poleStock: { borderColor: '#EF4444' },
+  poleKicker: {
+    color: Colors.textMuted,
+    fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
+    marginBottom: 6,
   },
-  apHeroEmoji: { fontSize: 38, marginBottom: 6 },
-  apHeroTitle: {
-    color: AccueilProColors.cream,
-    fontSize: 24,
+  poleTitle: {
+    color: Colors.textPrimary,
+    fontSize: 26,
     fontWeight: '900',
-    letterSpacing: 0.3,
+    letterSpacing: -0.3,
     marginBottom: 6,
   },
-  apHeroSub: {
-    color: 'rgba(247, 244, 238, 0.88)',
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 10,
-    paddingHorizontal: 8,
-  },
-  apHeroCta: { color: AccueilProColors.gold, fontSize: 16, fontWeight: '800' },
-  remoteHero: {
-    alignSelf: 'center',
-    marginBottom: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    backgroundColor: Colors.bgCard,
-    borderWidth: 1,
-    borderColor: Colors.green,
-    minHeight: 112,
-    justifyContent: 'center',
-    ...Shadow.card,
-  },
-  remoteHeroBadge: {
-    position: 'absolute',
-    top: 10,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: Colors.green,
-    backgroundColor: Colors.greenBg,
-  },
-  remoteHeroBadgeText: {
-    color: Colors.green,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  remoteHeroTitle: {
-    color: Colors.textPrimary,
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-    marginBottom: 6,
-    marginTop: 8,
-  },
-  remoteHeroSub: {
+  poleSub: {
     color: Colors.textSecondary,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
-    lineHeight: 20,
-    marginBottom: 8,
+    lineHeight: 22,
   },
-  remoteHeroCta: { color: Colors.green, fontSize: 15, fontWeight: '800' },
-  audioHero: {
-    alignSelf: 'center',
-    marginBottom: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    backgroundColor: Colors.bgCard,
-    borderWidth: 1,
-    borderColor: Colors.blue,
-    minHeight: 112,
-    justifyContent: 'center',
-    ...Shadow.card,
-  },
-  audioHeroBadge: {
-    position: 'absolute',
-    top: 10,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: Colors.blue,
-    backgroundColor: Colors.blueBg,
-  },
-  audioHeroBadgeText: {
-    color: Colors.blue,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  audioHeroTitle: {
-    color: Colors.textPrimary,
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-    marginBottom: 6,
-    marginTop: 8,
-  },
-  audioHeroSub: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  audioHeroCta: { color: Colors.blue, fontSize: 15, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
   tile: {
     minHeight: 108,
@@ -584,21 +340,6 @@ const s = StyleSheet.create({
     borderWidth: 2,
     ...Shadow.card,
   },
-  regieRow: { flexDirection: 'row', gap: 12, marginBottom: 12, alignSelf: 'center' },
-  regieCard: {
-    flex: 1,
-    backgroundColor: Colors.bgCard,
-    borderWidth: 1,
-    borderColor: Colors.green,
-    borderRadius: 16,
-    padding: 16,
-    minHeight: 96,
-    justifyContent: 'center',
-    ...Shadow.card,
-  },
-  regieEmoji: { fontSize: 24, marginBottom: 6 },
-  regieTitle: { ...Typography.sectionTitle, color: Colors.green },
-  regieSub: { ...Typography.caption, marginTop: 2 },
   tileAll: { width: '100%', padding: 0, overflow: 'hidden', borderColor: 'rgba(255,255,255,0.2)' },
   tileAllGrad: { flex: 1, minHeight: 88, padding: 14, justifyContent: 'center', alignItems: 'center' },
   tileAccentDot: {

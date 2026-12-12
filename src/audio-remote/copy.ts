@@ -1,7 +1,7 @@
 /** Libellés Audio Remote — français métier, isolés. */
 
 export const A = {
-  titre: 'CatTrack Audio Remote',
+  titre: 'CATRACK Audio Remote',
   sousTitre: 'Télécommande son',
   facultatif: 'Module facultatif',
   mix: 'Audio Mix',
