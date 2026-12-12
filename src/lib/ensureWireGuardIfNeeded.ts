@@ -33,7 +33,7 @@ function resolveDeps(overrides?: Partial<EnsureWireGuardDeps>): EnsureWireGuardD
   };
 }
 
-/** Ouvre le tunnel seulement si le serveur LAN ne répond pas. */
+/** Ouvre le tunnel CATRACK dès qu’un profil existe (même en Wi‑Fi, pour l’autorisation VPN). */
 export async function ensureWireGuardIfNeeded(
   overrides?: Partial<EnsureWireGuardDeps>
 ): Promise<EnsureWireGuardResult> {

@@ -24,9 +24,10 @@ export async function runEnsureWireGuard(
 ): Promise<EnsureWireGuardResult> {
   const profile = await deps.loadProfile();
   if (!profile) return 'missing';
-  if (await deps.ping()) return 'skipped';
   const native = deps.native;
   if (!native) return 'missing';
+  /** Déjà monté et serveur joignable : ne pas redemander le VPN. */
+  if (native.isUp() && (await deps.ping())) return 'skipped';
   try {
     const prepared = await native.prepare();
     if (prepared === 'refused') return 'refused';

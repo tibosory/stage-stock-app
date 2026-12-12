@@ -71,7 +71,7 @@ function testPairingParsersKeepWg() {
   assert.equal(sans!.wireguard, null);
 }
 
-async function testEnsureSkippedOnLan() {
+async function testEnsureOpensWhenTunnelDown() {
   resetEnsureWireGuardInflight();
   let prepared = 0;
   const native: WireGuardNative = {
@@ -90,6 +90,29 @@ async function testEnsureSkippedOnLan() {
     invalidateCache: () => {},
     waitMs: 0,
   });
+  assert.equal(r, 'up');
+  assert.equal(prepared, 1);
+}
+
+async function testEnsureSkippedWhenAlreadyUp() {
+  resetEnsureWireGuardInflight();
+  let prepared = 0;
+  const native: WireGuardNative = {
+    prepare: async () => {
+      prepared += 1;
+      return 'ready';
+    },
+    up: async () => {},
+    down: async () => {},
+    isUp: () => true,
+  };
+  const r = await ensureWireGuardQueued({
+    loadProfile: async () => PROFILE,
+    ping: async () => true,
+    native,
+    invalidateCache: () => {},
+    waitMs: 0,
+  });
   assert.equal(r, 'skipped');
   assert.equal(prepared, 0);
 }
@@ -97,7 +120,6 @@ async function testEnsureSkippedOnLan() {
 async function testEnsureOpensWhenUnreachable() {
   resetEnsureWireGuardInflight();
   let up = 0;
-  let pingN = 0;
   const native: WireGuardNative = {
     prepare: async () => 'ready',
     up: async () => {
@@ -108,10 +130,7 @@ async function testEnsureOpensWhenUnreachable() {
   };
   const r = await ensureWireGuardQueued({
     loadProfile: async () => PROFILE,
-    ping: async () => {
-      pingN += 1;
-      return pingN > 1;
-    },
+    ping: async () => true,
     native,
     invalidateCache: () => {},
     waitMs: 0,
@@ -170,7 +189,8 @@ void (async () => {
   testKeysAndConfig();
   testParseFromQr();
   testPairingParsersKeepWg();
-  await testEnsureSkippedOnLan();
+  await testEnsureOpensWhenTunnelDown();
+  await testEnsureSkippedWhenAlreadyUp();
   await testEnsureOpensWhenUnreachable();
   await testEnsureMissingWithoutProfile();
   await testEnsureRefused();

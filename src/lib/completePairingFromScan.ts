@@ -96,13 +96,11 @@ export async function completePairingFromScan(
     };
   }
 
-  // Ping direct puis balayage des ports si le serveur a basculé (8092…) ou démarre encore.
+  // Toujours monter le tunnel au jumelage : sinon, en Wi‑Fi, Android n’affiche
+  // jamais la demande VPN et la 4G n’a ensuite aucun handshake.
+  await ensureWireGuardIfNeeded();
   const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };
   let ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
-  if (!ping.ok) {
-    await ensureWireGuardIfNeeded();
-    ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
-  }
   if (!ping.ok) {
     const probed = await resolveStageStockBaseFromHealthProbe(baseUrl, {
       maxExtraPorts: 20,
