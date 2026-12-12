@@ -14,6 +14,7 @@ import {
   parseHttpPairingTarget,
   parsePairingDeepLink,
 } from '../lib/pairingDeepLinkParse';
+import { cleEchecTunnel } from '../lib/tunnel4gConsigne';
 
 const PRIV = Buffer.alloc(32, 1).toString('base64');
 const PUB = Buffer.alloc(32, 2).toString('base64');
@@ -157,6 +158,14 @@ async function testEnsureRefused() {
   assert.equal(r, 'refused');
 }
 
+function testCleEchecTunnel() {
+  assert.equal(cleEchecTunnel('missing'), 'network.tunnel.missing');
+  assert.equal(cleEchecTunnel('refused'), 'network.tunnel.refused');
+  assert.equal(cleEchecTunnel('error'), 'network.tunnel.error');
+  assert.equal(cleEchecTunnel('up'), null);
+  assert.equal(cleEchecTunnel('skipped'), null);
+}
+
 void (async () => {
   testKeysAndConfig();
   testParseFromQr();
@@ -165,5 +174,6 @@ void (async () => {
   await testEnsureOpensWhenUnreachable();
   await testEnsureMissingWithoutProfile();
   await testEnsureRefused();
+  testCleEchecTunnel();
   console.log('wireguard-profile.spec: OK');
 })();

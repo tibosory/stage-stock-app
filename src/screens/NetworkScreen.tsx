@@ -26,8 +26,6 @@ import {
   setHealthPathOverride,
   stripStageStockServerRootSuffix,
 } from '../lib/apiEndpointStorage';
-import * as Network from 'expo-network';
-import { discoverStageStockOnLan, privateSubnetPrefixForIpv4 } from '../lib/lanDiscovery';
 import {
   getBundledDefaultApiBase,
   getResolvedApiBase,
@@ -55,6 +53,7 @@ import { setServerPairingVerified } from '../lib/workspaceOnboardingStorage';
 import { useLanguage } from '../context/LanguageContext';
 import { toUserFriendlyNetworkMessage } from '../lib/userFriendlyNetworkError';
 import { getDataBackendMode, type DataBackendMode } from '../lib/backendMode';
+import { cleEchecTunnel, rechercherServeurWifiOuTunnel } from '../lib/tunnel4gRecherche';
 
 type Segment = 'config' | 'guide' | 'diagnostic';
 
@@ -185,26 +184,29 @@ export default function NetworkScreen() {
     }
   };
 
-  const onDiscoverLan = async () => {
+  const onDiscoverLan = async (): Promise<boolean> => {
     setDiscovering(true);
     try {
-      let preferredSubnetPrefixes: string[] = [];
-      try {
-        const ip = await Network.getIpAddressAsync();
-        if (ip && ip !== '0.0.0.0') {
-          const p = privateSubnetPrefixForIpv4(ip);
-          if (p) preferredSubnetPrefixes = [p];
-        }
-      } catch {
-        /* ignore */
+      const { wg, pingOk, hit } = await rechercherServeurWifiOuTunnel();
+      if (pingOk) {
+        await refreshMeta();
+        void refresh();
+        Alert.alert(t('network.connectionTitle'), t('network.serverDetectedConsumerBody'));
+        return true;
       }
-      const hit = await discoverStageStockOnLan({ preferredSubnetPrefixes });
       if (!hit) {
+        const consigne = cleEchecTunnel(wg);
         Alert.alert(
           t('network.noneDetectedTitle'),
-          t('network.noneDetectedBody')
+          consigne ? t(consigne) : t('network.noneDetectedBody'),
+          wg === 'missing'
+            ? [
+                { text: t('common.ok'), style: 'cancel' },
+                { text: t('network.scanQrForTunnel'), onPress: () => setPairingScanOpen(true) },
+              ]
+            : undefined
         );
-        return;
+        return false;
       }
       await setApiBaseOverride(hit.baseUrl);
       await refreshMeta();
@@ -221,6 +223,7 @@ export default function NetworkScreen() {
           t('network.serverDetectedBody', { baseUrl: hit.baseUrl, healthUrl: hit.healthUrl, note: hit.note })
         );
       }
+      return true;
     } finally {
       setDiscovering(false);
     }
@@ -229,7 +232,8 @@ export default function NetworkScreen() {
   const onQuickSetup = async () => {
     setQuickSetupBusy(true);
     try {
-      await onDiscoverLan();
+      const found = await onDiscoverLan();
+      if (!found) return;
       await refresh();
       await refreshMeta();
       const [ping, sync, apSync] = await Promise.all([

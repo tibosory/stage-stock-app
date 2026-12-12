@@ -719,6 +719,13 @@ const fr: Dict = {
   'network.smartDiagServerFail':
     'Serveur non joignable pour le moment. Vérifiez Wi‑Fi commun, pare-feu PC, et page /pair du serveur local.',
   'network.searchWifi': 'Chercher un serveur sur le Wi‑Fi',
+  'network.scanQrForTunnel': 'Scanner le QR de jumelage',
+  'network.tunnel.missing':
+    'Pas de tunnel 4G sur ce téléphone. Ne cherchez pas le Wi‑Fi. Scannez le QR Régie-Tech → Stock → Nouveau téléphone (l’écran doit afficher l’adresse du tunnel).',
+  'network.tunnel.refused':
+    'Android a refusé le VPN. Autorisez CATRACK quand il le demande, et coupez l’application WireGuard (une seule VPN à la fois).',
+  'network.tunnel.error':
+    'Le tunnel n’atteint pas le serveur. Sur la box : rediriger UDP 32181 vers l’IP LAN du serveur. Ne pas ouvrir 8080 ni 8091. Puis rescanner le QR.',
   'network.hideManual': 'Masquer la saisie manuelle',
   'network.showManual': 'Saisie manuelle de l’URL du serveur',
   'network.openPairPage': 'Ouvrir la page de jumelage (/pair.html)',
@@ -2964,6 +2971,13 @@ const en: Dict = {
   'network.smartDiagServerFail':
     'Server is unreachable right now. Check same Wi-Fi, PC firewall, and local server /pair page.',
   'network.searchWifi': 'Search server on Wi-Fi',
+  'network.scanQrForTunnel': 'Scan pairing QR',
+  'network.tunnel.missing':
+    'No 4G tunnel on this phone. Do not search Wi-Fi. Scan the QR from Régie-Tech → Stock → New phone (the screen must show the tunnel address).',
+  'network.tunnel.refused':
+    'Android refused the VPN. Allow CATRACK when asked, and turn off the WireGuard app (only one VPN at a time).',
+  'network.tunnel.error':
+    'The tunnel did not reach the server. On the internet box, forward UDP 32181 to the server LAN IP. Do not open 8080 or 8091. Then scan the QR again.',
   'network.hideManual': 'Hide manual input',
   'network.showManual': 'Manual server URL input',
   'network.openPairPage': 'Open pairing page (/pair.html)',

@@ -29,7 +29,7 @@ function resolveDeps(overrides?: Partial<EnsureWireGuardDeps>): EnsureWireGuardD
     ping: overrides?.ping ?? checkServerReachableQuick,
     native: overrides?.native !== undefined ? overrides.native : loadNative(),
     invalidateCache: overrides?.invalidateCache ?? invalidateQuickReachabilityCache,
-    waitMs: overrides?.waitMs ?? 800,
+    waitMs: overrides?.waitMs ?? 2500,
   };
 }
 

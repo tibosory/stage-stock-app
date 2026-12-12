@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert, ScrollView,
 } from 'react-native';
-import * as Network from 'expo-network';
 import { FullScreenSafeArea } from '../components/UI';
 import { SplashLoadingLogo } from '../components/SplashLoadingLogo';
 import { Colors, Shadow } from '../theme/colors';
@@ -22,8 +21,8 @@ import {
   setApiBaseOverride,
 } from '../lib/apiEndpointStorage';
 import { getResolvedApiBase, pingStageStockApi } from '../config/stageStockApi';
-import { discoverStageStockOnLan, privateSubnetPrefixForIpv4 } from '../lib/lanDiscovery';
 import { runConsumerAutoConnect } from '../lib/consumerAutoConnect';
+import { cleEchecTunnel, rechercherServeurWifiOuTunnel } from '../lib/tunnel4gRecherche';
 
 function roleLabelKey(role: AppUserRole): string {
   if (role === 'admin') return 'auth.role.label.admin';
@@ -152,19 +151,18 @@ export default function LoginScreen() {
   const onDiscoverServer = async () => {
     setServerBusy(true);
     try {
-      let preferredSubnetPrefixes: string[] = [];
-      try {
-        const ip = await Network.getIpAddressAsync();
-        if (ip && ip !== '0.0.0.0') {
-          const p = privateSubnetPrefixForIpv4(ip);
-          if (p) preferredSubnetPrefixes = [p];
-        }
-      } catch {
-        /* ignore */
+      const { wg, pingOk, hit } = await rechercherServeurWifiOuTunnel();
+      if (pingOk) {
+        await refreshServerMeta();
+        Alert.alert(t('network.connectionTitle'), t('login.server.detected'));
+        return;
       }
-      const hit = await discoverStageStockOnLan({ preferredSubnetPrefixes });
       if (!hit) {
-        Alert.alert(t('network.noneDetectedTitle'), t('network.noneDetectedBody'));
+        const consigne = cleEchecTunnel(wg);
+        Alert.alert(
+          t('network.noneDetectedTitle'),
+          consigne ? t(consigne) : t('network.noneDetectedBody')
+        );
         return;
       }
       await setApiBaseOverride(hit.baseUrl);
