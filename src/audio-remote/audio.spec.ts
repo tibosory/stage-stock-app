@@ -31,6 +31,7 @@ import {
 import { peutEnvoyerCommandes, viderFileSurPerteLiaison } from './lib/fileCommandes';
 import { creerDebounce } from './lib/debounce';
 import { estIpv4 } from './lib/ip';
+import { dispositionBus, dispositionMix } from './lib/dispositionMix';
 
 function adresses_spec_v110() {
   assert.equal(PORT_OSC_DM7, 49900);
@@ -144,6 +145,30 @@ function ip_ok() {
   console.log('  ✓ IPv4');
 }
 
+function disposition_ecran() {
+  const telPaysage = dispositionMix(780, 360);
+  assert.equal(telPaysage.paysage, true);
+  assert.equal(telPaysage.keysEnRangee, true);
+  assert.ok(telPaysage.stripW * telPaysage.tranches <= 780);
+  assert.ok(telPaysage.compact);
+
+  const tablette = dispositionMix(1180, 720);
+  assert.equal(tablette.paysage, true);
+  assert.ok(tablette.stripW > telPaysage.stripW);
+
+  const portrait = dispositionMix(390, 780);
+  assert.equal(portrait.paysage, false);
+  assert.ok(portrait.tranches <= 4);
+
+  const busPaysage = dispositionBus(700, 140, 48);
+  assert.equal(busPaysage.colonnes * busPaysage.lignes >= 48, true);
+  assert.ok(busPaysage.cote * busPaysage.lignes + 6 * (busPaysage.lignes - 1) <= 140 + 2);
+
+  const busPortrait = dispositionBus(360, 220, 48);
+  assert.ok(busPortrait.colonnes * busPortrait.lignes >= 48);
+  console.log('  ✓ disposition Mix / bus selon l’écran');
+}
+
 function lister(dir: string, acc: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -206,6 +231,7 @@ async function main() {
   peq_graphique();
   file_sans_replay();
   ip_ok();
+  disposition_ecran();
   isolation();
   await debounce_cancel();
 }

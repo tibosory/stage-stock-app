@@ -107,7 +107,7 @@ export function AudioFader({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 2 },
-  wrapV: { flex: 1, minHeight: 0, paddingHorizontal: 8 },
+  wrapV: { flex: 1, minHeight: 0, paddingHorizontal: 2, alignSelf: 'stretch' },
   wrapH: { alignSelf: 'stretch', flexGrow: 0 },
   label: { color: at.secondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
   value: { color: at.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },

@@ -77,7 +77,7 @@ export function decrireReseauNatif(): NatifReseau | null {
   }
 }
 
-export function poserOrientationMix(mode: 'landscape' | 'portrait'): void {
+export function poserOrientationMix(mode: 'landscape' | 'portrait' | 'sensor'): void {
   try {
     chargerModule()?.setOrientation?.(mode);
   } catch {

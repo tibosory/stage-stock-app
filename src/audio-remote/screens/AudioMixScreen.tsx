@@ -1,21 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
-import { TRANCHES_PAGE } from '../adapters/yamaha-dm7/adresses';
-import { haVersPercent, panVersPercent, percentVersHa, percentVersPan } from '../adapters/yamaha-dm7/fader';
 import { poserOrientationMix } from '../adapters/nativeUdp';
+import { haVersPercent, panVersPercent, percentVersHa, percentVersPan } from '../adapters/yamaha-dm7/fader';
 import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
+import { dispositionMix } from '../lib/dispositionMix';
 import { useAudio } from '../AudioContext';
 import { at } from '../theme';
 import type { AudioStackParamList, VoieLocale } from '../types';
 
 export default function AudioMixScreen() {
   const nav = useNavigation<StackNavigationProp<AudioStackParamList>>();
+  const { width, height } = useWindowDimensions();
+  const disp = useMemo(() => dispositionMix(width, height), [width, height]);
   const {
     session,
     osc,
@@ -32,16 +34,20 @@ export default function AudioMixScreen() {
   const perdu = osc.phase === 'perdu';
 
   useEffect(() => {
-    poserOrientationMix('landscape');
+    poserOrientationMix('sensor');
     return () => poserOrientationMix('portrait');
   }, []);
 
   const slice = useMemo(() => {
-    const start = page * TRANCHES_PAGE;
-    return voies.slice(start, start + TRANCHES_PAGE);
-  }, [page, voies]);
+    const start = page * disp.tranches;
+    return voies.slice(start, start + disp.tranches);
+  }, [disp.tranches, page, voies]);
 
-  const maxPage = Math.max(0, Math.ceil(voies.length / TRANCHES_PAGE) - 1);
+  const maxPage = Math.max(0, Math.ceil(voies.length / disp.tranches) - 1);
+
+  useEffect(() => {
+    if (page > maxPage) setPage(maxPage);
+  }, [maxPage, page]);
 
   if (session.mode === 'idle') {
     return (
@@ -57,59 +63,77 @@ export default function AudioMixScreen() {
 
   const selected = voies.find(v => v.n === voieSel) ?? slice[0] ?? null;
 
+  const inspector = selected ? (
+    <View style={[styles.inspector, disp.paysage ? { width: disp.inspectorW } : styles.inspectorBas]}>
+      <Text style={styles.inspTitle} numberOfLines={1}>
+        {selected.n} · {selected.nom}
+      </Text>
+      <AudioFader
+        label={A.haCourt}
+        value={haVersPercent(selected.ha)}
+        echelle="percent"
+        vertical={false}
+        disabled={perdu}
+        onChange={p => commanderHaVoie(selected.n, percentVersHa(p))}
+      />
+      <AudioFader
+        label={A.pan}
+        value={panVersPercent(selected.pan)}
+        echelle="percent"
+        vertical={false}
+        disabled={perdu}
+        onChange={p => commanderPanVoie(selected.n, percentVersPan(p))}
+      />
+      <ConsoleKey
+        label={A.eq}
+        compact={disp.compact}
+        onPress={() => {
+          setVoieSel(selected.n);
+          nav.navigate('AudioEq', { voie: selected.n });
+        }}
+      />
+    </View>
+  ) : null;
+
   return (
     <AudioSafe>
       <AudioHeader compact title={A.mix} subtitle={`${session.host} · ${page + 1}/${maxPage + 1}`} />
       <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
       <View style={styles.navRow}>
-        <ConsoleKey flex label={A.precedent} disabled={page <= 0} onPress={() => setPage(p => p - 1)} />
-        <ConsoleKey flex label={A.suivant} disabled={page >= maxPage} onPress={() => setPage(p => p + 1)} />
+        <ConsoleKey
+          flex
+          compact={disp.compact}
+          label={A.precedent}
+          disabled={page <= 0}
+          onPress={() => setPage(p => p - 1)}
+        />
+        <ConsoleKey
+          flex
+          compact={disp.compact}
+          label={A.suivant}
+          disabled={page >= maxPage}
+          onPress={() => setPage(p => p + 1)}
+        />
       </View>
-      <View style={styles.deck}>
-        <ScrollView horizontal style={styles.stripScroll} contentContainerStyle={styles.strips}>
+      <View style={[styles.deck, !disp.paysage && styles.deckPortrait]}>
+        <View style={styles.strips}>
           {slice.map(v => (
             <VoieStrip
               key={v.n}
               v={v}
+              width={disp.stripW}
               sel={voieSel === v.n}
               perdu={perdu}
+              compact={disp.compact}
+              keysEnRangee={disp.keysEnRangee}
               onSel={() => setVoieSel(v.n)}
               onFader={entier => commanderFaderVoie(v.n, entier)}
               onOn={() => commanderOnVoie(v.n, !v.on)}
               onCue={() => commanderCueVoie(v.n, !v.cue)}
             />
           ))}
-        </ScrollView>
-        {selected ? (
-          <View style={styles.inspector}>
-            <Text style={styles.inspTitle} numberOfLines={1}>
-              {selected.n} · {selected.nom}
-            </Text>
-            <AudioFader
-              label={A.haCourt}
-              value={haVersPercent(selected.ha)}
-              echelle="percent"
-              vertical={false}
-              disabled={perdu}
-              onChange={p => commanderHaVoie(selected.n, percentVersHa(p))}
-            />
-            <AudioFader
-              label={A.pan}
-              value={panVersPercent(selected.pan)}
-              echelle="percent"
-              vertical={false}
-              disabled={perdu}
-              onChange={p => commanderPanVoie(selected.n, percentVersPan(p))}
-            />
-            <ConsoleKey
-              label={A.eq}
-              onPress={() => {
-                setVoieSel(selected.n);
-                nav.navigate('AudioEq', { voie: selected.n });
-              }}
-            />
-          </View>
-        ) : null}
+        </View>
+        {inspector}
       </View>
       <AudioDock />
     </AudioSafe>
@@ -118,33 +142,75 @@ export default function AudioMixScreen() {
 
 function VoieStrip({
   v,
+  width,
   sel,
   perdu,
+  compact,
+  keysEnRangee,
   onSel,
   onFader,
   onOn,
   onCue,
 }: {
   v: VoieLocale;
+  width: number;
   sel: boolean;
   perdu: boolean;
+  compact: boolean;
+  keysEnRangee: boolean;
   onSel: () => void;
   onFader: (n: number) => void;
   onOn: () => void;
   onCue: () => void;
 }) {
+  const selBtn = (
+    <ConsoleKey
+      compact={compact}
+      flex={keysEnRangee}
+      label={A.sel}
+      lit={sel}
+      litColor={at.selLit}
+      onPress={onSel}
+    />
+  );
+  const cueBtn = (
+    <ConsoleKey
+      compact={compact}
+      flex={keysEnRangee}
+      label={A.cue}
+      lit={v.cue}
+      litColor={at.cueLit}
+      onPress={onCue}
+    />
+  );
+  const onBtn = (
+    <ConsoleKey
+      compact={compact}
+      label={v.on ? A.on : A.off}
+      lit={v.on}
+      litColor={at.onLit}
+      variant={v.on ? 'go' : 'stop'}
+      onPress={onOn}
+    />
+  );
   return (
-    <View style={[styles.strip, sel && styles.stripSel]}>
+    <View style={[styles.strip, { width }, sel && styles.stripSel]}>
       <View style={[styles.colorBar, { backgroundColor: sel ? at.selLit : at.faderFill }]} />
-      <ConsoleKey label={A.sel} lit={sel} litColor={at.selLit} onPress={onSel} />
-      <ConsoleKey label={A.cue} lit={v.cue} litColor={at.cueLit} onPress={onCue} />
-      <ConsoleKey
-        label={v.on ? A.on : A.off}
-        lit={v.on}
-        litColor={at.onLit}
-        variant={v.on ? 'go' : 'stop'}
-        onPress={onOn}
-      />
+      {keysEnRangee ? (
+        <>
+          <View style={styles.keyRow}>
+            <View style={styles.keyCell}>{selBtn}</View>
+            <View style={styles.keyCell}>{cueBtn}</View>
+          </View>
+          {onBtn}
+        </>
+      ) : (
+        <>
+          {selBtn}
+          {cueBtn}
+          {onBtn}
+        </>
+      )}
       <AudioFader label={A.fader} value={v.fader} disabled={perdu} onChange={onFader} />
       <Text style={styles.num}>{v.n}</Text>
       <Text style={styles.nom} numberOfLines={1}>
@@ -159,25 +225,45 @@ const styles = StyleSheet.create({
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
   navRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, marginBottom: 4 },
   deck: { flex: 1, minHeight: 0, flexDirection: 'row' },
-  stripScroll: { flex: 1, minHeight: 0 },
-  strips: { paddingHorizontal: 6, gap: 8, paddingBottom: 8, flexGrow: 1, alignItems: 'stretch' },
+  deckPortrait: { flexDirection: 'column' },
+  strips: {
+    flex: 1,
+    minHeight: 0,
+    minWidth: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-evenly',
+    alignItems: 'stretch',
+    paddingHorizontal: 6,
+    paddingBottom: 4,
+    gap: 6,
+  },
   strip: {
-    width: 72,
+    flexGrow: 0,
+    flexShrink: 0,
+    height: '100%',
     backgroundColor: at.strip,
     borderWidth: 1,
     borderColor: at.slot,
     borderRadius: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingVertical: 4,
     gap: 4,
-    alignItems: 'center',
+    alignItems: 'stretch',
+    overflow: 'hidden',
   },
   stripSel: { borderColor: at.selLit },
   colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
-  num: { color: at.text, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  nom: { color: at.secondary, fontSize: 10, fontWeight: '700', maxWidth: 64, textAlign: 'center' },
+  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch' },
+  keyCell: { flex: 1, minWidth: 0 },
+  num: {
+    color: at.text,
+    fontSize: 14,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+  },
+  nom: { color: at.secondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
   inspector: {
-    width: 168,
     flexShrink: 0,
     borderLeftWidth: 1,
     borderLeftColor: at.slot,
@@ -185,6 +271,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 10,
     backgroundColor: at.strip,
+  },
+  inspectorBas: {
+    width: '100%',
+    borderLeftWidth: 0,
+    borderTopWidth: 1,
+    borderTopColor: at.slot,
+    maxHeight: 168,
   },
   inspTitle: { color: at.text, fontWeight: '800', fontSize: 13 },
 });
