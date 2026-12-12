@@ -34,6 +34,7 @@ import {
   clearRegieDeletionsAfterPush,
   type RegieSnapshotSlice,
 } from './regieInventorySync';
+import { describeInsertMismatch } from './sqliteInsertShape';
 import {
   uploadPendingConsommablePhotos,
   downloadMissingConsommablePhotos,
@@ -200,6 +201,22 @@ function sqlVal(v: unknown): string | number | null {
 const SQLITE_BIND_CHUNK_BUDGET = 880;
 
 type SqliteDb = Awaited<ReturnType<typeof getDB>>;
+
+async function runSnapshotInsert(
+  database: SqliteDb,
+  sql: string,
+  params: (string | number | null)[],
+): Promise<void> {
+  const mismatch = describeInsertMismatch(sql);
+  if (mismatch) throw new Error(mismatch);
+  try {
+    await database.runAsync(sql, params);
+  } catch (e) {
+    const table = sql.match(/INTO\s+(\w+)/i)?.[1] ?? 'sqlite';
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(`Sync « ${table} » : ${msg}`);
+  }
+}
 
 function materielSnapshotParams(m: Record<string, unknown>): (string | number | null)[] {
   return [
@@ -572,11 +589,11 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
   );
   if (apSpectacles.length) {
     await database.runAsync('DELETE FROM ap_capi_spectacle_refs');
-    const perApSpec = 13;
+    const perApSpec = 15;
     const apSpecChunk = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / perApSpec));
     for (let i = 0; i < apSpectacles.length; i += apSpecChunk) {
       const chunk = apSpectacles.slice(i, i + apSpecChunk);
-      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
       const nowIso = new Date().toISOString();
       const flat = chunk.flatMap(s => [
         String(s.id),
@@ -590,11 +607,14 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
         s.date_debut != null ? String(s.date_debut) : null,
         s.date_fin != null ? String(s.date_fin) : null,
         String(s.capi_ref),
+        s.etat_des_lieux_actif != null ? num01(s.etat_des_lieux_actif) : 0,
+        s.espaces_occupes_json != null ? String(s.espaces_occupes_json) : null,
         s.created_at != null ? String(s.created_at) : nowIso,
         s.updated_at != null ? String(s.updated_at) : nowIso,
       ]);
-      await database.runAsync(
-        `INSERT OR REPLACE INTO ap_capi_spectacle_refs (id, titre, compagnie, categorie_code, categorie_libelle, salle_id, salle_nom, capi_lieu_ref_id, date_debut, date_fin, capi_ref, created_at, updated_at) VALUES ${tuples}`,
+      await runSnapshotInsert(
+        database,
+        `INSERT OR REPLACE INTO ap_capi_spectacle_refs (id, titre, compagnie, categorie_code, categorie_libelle, salle_id, salle_nom, capi_lieu_ref_id, date_debut, date_fin, capi_ref, etat_des_lieux_actif, espaces_occupes_json, created_at, updated_at) VALUES ${tuples}`,
         flat
       );
     }
@@ -605,11 +625,11 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
   );
   if (apContacts.length) {
     await database.runAsync('DELETE FROM ap_capi_contact_refs');
-    const perApContact = 10;
+    const perApContact = 12;
     const apContactChunk = Math.max(1, Math.floor(SQLITE_BIND_CHUNK_BUDGET / perApContact));
     for (let i = 0; i < apContacts.length; i += apContactChunk) {
       const chunk = apContacts.slice(i, i + apContactChunk);
-      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      const tuples = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
       const nowIso = new Date().toISOString();
       const flat = chunk.flatMap(c => [
         String(c.id),
@@ -620,11 +640,14 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
         c.telephone != null ? String(c.telephone) : null,
         c.email != null ? String(c.email) : null,
         String(c.capi_ref),
+        c.statut != null ? String(c.statut) : null,
+        c.a_photo != null ? num01(c.a_photo) : 0,
         c.created_at != null ? String(c.created_at) : nowIso,
         c.updated_at != null ? String(c.updated_at) : nowIso,
       ]);
-      await database.runAsync(
-        `INSERT OR REPLACE INTO ap_capi_contact_refs (id, kind, nom, role, organisation, telephone, email, capi_ref, created_at, updated_at) VALUES ${tuples}`,
+      await runSnapshotInsert(
+        database,
+        `INSERT OR REPLACE INTO ap_capi_contact_refs (id, kind, nom, role, organisation, telephone, email, capi_ref, statut, a_photo, created_at, updated_at) VALUES ${tuples}`,
         flat
       );
     }
@@ -786,13 +809,23 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
   }
 
   if (apLieux.length || apSpectacles.length || apContacts.length || apEspaces.length || apPlanning.length || apDocs.length || apDossiers.length) {
-    const { materializeCapiAccueilProCatalog } = await import('./capiAccueilProMaterialize');
-    await materializeCapiAccueilProCatalog();
+    try {
+      const { materializeCapiAccueilProCatalog } = await import('./capiAccueilProMaterialize');
+      await materializeCapiAccueilProCatalog();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new Error(`Matérialisation Accueil Pro : ${msg}`);
+    }
   }
 
   if (lieuxRows.length || apLieux.length || tourLieux.length) {
-    const { materializeCapiLieuxIntoInventoryCatalog } = await import('./capiLieuxCatalog');
-    await materializeCapiLieuxIntoInventoryCatalog(database);
+    try {
+      const { materializeCapiLieuxIntoInventoryCatalog } = await import('./capiLieuxCatalog');
+      await materializeCapiLieuxIntoInventoryCatalog(database);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new Error(`Matérialisation lieux CAPI : ${msg}`);
+    }
   }
 
   if (Array.isArray(snap.capi_retro_notifications)) {
@@ -800,10 +833,15 @@ export async function applyInventorySnapshotRows(database: SqliteDb, snap: Parti
       (n): n is Record<string, unknown> =>
         Boolean(n?.id && n?.spectacle_id && n?.action_libelle && n?.niveau),
     );
-    const { replaceCapiRetroNotifications } = await import('../db/capiRetroNotificationDb');
-    await replaceCapiRetroNotifications(capiRetroRows);
-    const { rescheduleCapiRetroReminders } = await import('./capiRetroNotifications');
-    void rescheduleCapiRetroReminders();
+    try {
+      const { replaceCapiRetroNotifications } = await import('../db/capiRetroNotificationDb');
+      await replaceCapiRetroNotifications(capiRetroRows);
+      const { rescheduleCapiRetroReminders } = await import('./capiRetroNotifications');
+      void rescheduleCapiRetroReminders();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new Error(`Notifications rétro CAPI : ${msg}`);
+    }
   }
 
   const unsyncedMateriels = await loadUnsyncedLocalIds(database, 'materiels');

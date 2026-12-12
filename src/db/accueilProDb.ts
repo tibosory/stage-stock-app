@@ -759,8 +759,8 @@ export async function applyAccueilProSnapshot(
       const r = row as Record<string, unknown>;
       await db.runAsync(
         `INSERT INTO ap_venues (id,name,address,cp,city,phone,email,erp_type,erp_category,capacity,
-          fire_notes,safety_rules,plan_local_uri,plan_filename,plan_storage_path,created_at,updated_at,synced)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+          fire_notes,safety_rules,plan_local_uri,plan_filename,plan_storage_path,capi_lieu_ref_id,created_at,updated_at,synced)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
         [
           String(r.id),
           String(r.name ?? ''),
@@ -777,6 +777,7 @@ export async function applyAccueilProSnapshot(
           (r.plan_local_uri as string) ?? null,
           (r.plan_filename as string) ?? null,
           (r.plan_storage_path as string) ?? null,
+          (r.capi_lieu_ref_id as string) ?? null,
           (r.created_at as string) ?? now,
           (r.updated_at as string) ?? now,
         ]
@@ -812,8 +813,8 @@ export async function applyAccueilProSnapshot(
     for (const row of p.spaces ?? []) {
       const r = row as Record<string, unknown>;
       await db.runAsync(
-        `INSERT INTO ap_spaces (id,venue_id,name,type,capacity,description,control_points_json,updated_at,synced)
-         VALUES (?,?,?,?,?,?,?,?,1)`,
+        `INSERT INTO ap_spaces (id,venue_id,name,type,capacity,description,control_points_json,capi_espace_ref_id,updated_at,synced)
+         VALUES (?,?,?,?,?,?,?,?,?,1)`,
         [
           String(r.id),
           String(r.venue_id ?? ''),
@@ -824,6 +825,7 @@ export async function applyAccueilProSnapshot(
           typeof r.control_points_json === 'string'
             ? r.control_points_json
             : JSON.stringify(r.control_points ?? []),
+          (r.capi_espace_ref_id as string) ?? null,
           (r.updated_at as string) ?? now,
         ]
       );
@@ -833,8 +835,8 @@ export async function applyAccueilProSnapshot(
       const r = row as Record<string, unknown>;
       await db.runAsync(
         `INSERT INTO ap_team_members (
-          id,venue_id,name,first_name,last_name,address,role,mission,phone,email,kind,organization_id,role_permanent,notes,photo_uri,photo_storage_path,updated_at,synced)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+          id,venue_id,name,first_name,last_name,address,role,mission,phone,email,kind,organization_id,role_permanent,notes,photo_uri,photo_storage_path,capi_contact_ref_id,capi_contact_kind,updated_at,synced)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
         [
           String(r.id),
           String(r.venue_id ?? ''),
@@ -852,6 +854,8 @@ export async function applyAccueilProSnapshot(
           (r.notes as string) ?? null,
           (r.photo_uri as string) ?? null,
           (r.photo_storage_path as string) ?? null,
+          (r.capi_contact_ref_id as string) ?? null,
+          (r.capi_contact_kind as string) ?? null,
           (r.updated_at as string) ?? now,
         ]
       );
@@ -869,8 +873,8 @@ export async function applyAccueilProSnapshot(
       await db.runAsync(
         `INSERT INTO ap_events (
           id,venue_id,organization_id,name,type,organisateur,date_debut,date_fin,heure_debut,heure_fin,
-          participants,description,status,spaces_mode,selected_space_ids_json,space_id,created_at,updated_at,synced)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
+          participants,description,status,spaces_mode,selected_space_ids_json,space_id,capi_spectacle_ref_id,capi_lieu_ref_id,created_at,updated_at,synced)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`,
         [
           String(r.id),
           r.venue_id != null ? String(r.venue_id) : null,
@@ -888,6 +892,8 @@ export async function applyAccueilProSnapshot(
           String(r.spaces_mode ?? 'all'),
           sel,
           r.space_id != null ? String(r.space_id) : null,
+          r.capi_spectacle_ref_id != null ? String(r.capi_spectacle_ref_id) : null,
+          r.capi_lieu_ref_id != null ? String(r.capi_lieu_ref_id) : null,
           (r.created_at as string) ?? now,
           (r.updated_at as string) ?? now,
         ]
@@ -897,8 +903,8 @@ export async function applyAccueilProSnapshot(
     for (const row of p.organization_contacts ?? []) {
       const r = row as Record<string, unknown>;
       await db.runAsync(
-        `INSERT INTO ap_organization_contacts (id,organization_id,name,role,phone,email,is_primary,updated_at,synced)
-         VALUES (?,?,?,?,?,?,?,?,1)`,
+        `INSERT INTO ap_organization_contacts (id,organization_id,name,role,phone,email,is_primary,capi_contact_ref_id,capi_contact_kind,updated_at,synced)
+         VALUES (?,?,?,?,?,?,?,?,?,?,1)`,
         [
           String(r.id),
           String(r.organization_id ?? ''),
@@ -907,6 +913,8 @@ export async function applyAccueilProSnapshot(
           (r.phone as string) ?? null,
           (r.email as string) ?? null,
           int01(r.is_primary as boolean | number),
+          (r.capi_contact_ref_id as string) ?? null,
+          (r.capi_contact_kind as string) ?? null,
           (r.updated_at as string) ?? now,
         ]
       );
