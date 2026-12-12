@@ -45,6 +45,7 @@ function mapContactRow(r: Record<string, unknown>): ApCapiContactRef {
     organisation: r.organisation != null ? String(r.organisation) : null,
     telephone: r.telephone != null ? String(r.telephone) : null,
     email: r.email != null ? String(r.email) : null,
+    statut: r.statut != null ? String(r.statut) : null,
     capiRef: String(r.capi_ref),
   };
 }

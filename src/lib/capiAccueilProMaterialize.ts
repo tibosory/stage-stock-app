@@ -177,7 +177,7 @@ export async function materializeCapiAccueilProCatalog(): Promise<{
       last_name: lastName || null,
       address: null,
       role: ref.role ?? null,
-      role_permanent: false,
+      role_permanent: (ref.statut ?? '').toUpperCase() === 'PERMANENT',
       mission: ref.organisation ?? null,
       phone: ref.telephone ?? null,
       email: ref.email ?? null,

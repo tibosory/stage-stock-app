@@ -156,8 +156,8 @@ export default function AccueilProEventPersonnelScreen() {
       onBack={() => navigation.goBack()}
       headerIcon={<Text style={{ fontSize: 22 }}>👥</Text>}
       headerTitle={t('accueilpro.eventTeam.title')}
-      headerRightLabel={t('accueilpro.contacts.title')}
-      onHeaderRight={() => navigation.navigate('AccueilProContacts')}
+      headerRightLabel={t('accueilpro.nav.directory')}
+      onHeaderRight={() => navigation.navigate('AccueilProPersonnel')}
       loading={loading}
       scroll={false}
     >
@@ -189,7 +189,7 @@ export default function AccueilProEventPersonnelScreen() {
                 style={{ marginTop: Spacing.sm }}
               />
               <TouchableOpacity
-                onPress={() => navigation.navigate('AccueilProContacts')}
+                onPress={() => navigation.navigate('AccueilProPersonnel')}
                 style={{ marginTop: Spacing.sm }}
               >
                 <Text style={apStyles.sectionLink}>{t('accueilpro.eventTeam.openDirectory')}</Text>

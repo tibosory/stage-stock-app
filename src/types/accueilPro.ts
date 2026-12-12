@@ -394,6 +394,8 @@ export interface ApCapiContactRef {
   organisation?: string | null;
   telephone?: string | null;
   email?: string | null;
+  /** PERMANENT, INTERMITTENT, COMPAGNIE, … — fiche Personnel Régie-Tech. */
+  statut?: string | null;
   capiRef: string;
 }
 
