@@ -66,16 +66,18 @@ class CattrackWireguardModule : Module() {
       val parsed = Config.parse(BufferedReader(StringReader(configText)))
       val b = backend()
       if (b.getState(tunnel) == Tunnel.State.UP && lastConfig.get() == configText) {
-        return@AsyncFunction
+        return@AsyncFunction null
       }
       b.setState(tunnel, Tunnel.State.UP, parsed)
       lastConfig.set(configText)
+      null
     }
 
     AsyncFunction("down") {
-      val b = backend ?: return@AsyncFunction
+      val b = backend ?: return@AsyncFunction null
       b.setState(tunnel, Tunnel.State.DOWN, null)
       lastConfig.set(null)
+      null
     }
 
     Function("isUp") {
