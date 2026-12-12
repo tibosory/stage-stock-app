@@ -62,6 +62,8 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
       setPairingInProgress(true);
       Vibration.vibrate(80);
       try {
+        // La caméra plein écran empêche souvent la boîte de dialogue VPN Android.
+        await new Promise(r => setTimeout(r, 500));
         const outcome = await completePairingFromScan(result.data, language);
         if (outcome.kind === 'success') {
           await refresh();
@@ -99,6 +101,14 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
               <Text style={styles.link}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
+        ) : busy ? (
+          <View style={[styles.center, { paddingTop: insets.top }]}>
+            <ActivityIndicator color={Colors.green} size="large" />
+            <Text style={[styles.hint, { marginTop: 20 }]}>{t('network.tunnel.waitingVpn')}</Text>
+            <TouchableOpacity onPress={handleClose} style={{ marginTop: 16 }}>
+              <Text style={[styles.link, { color: Colors.textMuted }]}>{t('common.cancel')}</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <>
             <CameraView
@@ -118,12 +128,11 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
               <View style={styles.frame} />
               <Text style={styles.scanHint}>{t('onboarding.scanPairingHint')}</Text>
             </View>
-            {(busy || error) && (
+            {error ? (
               <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-                {busy ? <ActivityIndicator color={Colors.white} /> : null}
-                {error ? <Text style={styles.error}>{error}</Text> : null}
+                <Text style={styles.error}>{error}</Text>
               </View>
-            )}
+            ) : null}
           </>
         )}
       </View>

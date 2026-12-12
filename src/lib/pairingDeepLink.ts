@@ -6,6 +6,7 @@ export {
   isLoopbackHost,
   getPairingHostIssue,
   pairingScanHadApiKey,
+  pairingScanHadWireguard,
 } from './pairingDeepLinkParse';
 export type { PairingParsed } from './pairingDeepLinkParse';
 

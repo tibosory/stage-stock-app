@@ -12,12 +12,14 @@ import {
   tryApplyPairingFromScan,
   getPairingHostIssue,
   pairingScanHadApiKey,
+  pairingScanHadWireguard,
 } from './pairingDeepLink';
 import { setServerPairingVerified } from './workspaceOnboardingStorage';
 import { toUserFriendlyNetworkMessage } from './userFriendlyNetworkError';
 import { hasLocalSyncApiKey } from './serverAuthHeaders';
 import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
-import type { AppLanguage } from '../i18n/strings';
+import { cleEchecTunnel } from './tunnel4gConsigne';
+import { tForLanguage, type AppLanguage } from '../i18n/strings';
 
 export type PairingScanResult =
   | { kind: 'not_pairing' }
@@ -98,7 +100,20 @@ export async function completePairingFromScan(
 
   // Toujours monter le tunnel au jumelage : sinon, en Wi‑Fi, Android n’affiche
   // jamais la demande VPN et la 4G n’a ensuite aucun handshake.
-  await ensureWireGuardIfNeeded();
+  const wg = await ensureWireGuardIfNeeded();
+  if (wg === 'missing' || wg === 'refused') {
+    const key = cleEchecTunnel(wg) ?? 'network.tunnel.missing';
+    const sansTunnel = wg === 'missing' && !pairingScanHadWireguard(raw);
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: sansTunnel
+        ? language === 'en'
+          ? 'This QR has no 4G tunnel. On the PC open Régie-Tech → Stock → New phone (the screen must show the tunnel address), then scan that QR.'
+          : 'Ce QR n’a pas de tunnel 4G. Sur le PC : Régie-Tech → Stock → Nouveau téléphone (l’écran doit afficher l’adresse du tunnel), puis scannez ce QR.'
+        : tForLanguage(language, key),
+    };
+  }
   const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };
   let ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
   if (!ping.ok) {
@@ -116,10 +131,13 @@ export async function completePairingFromScan(
     }
   }
   if (!ping.ok) {
+    const tunnelMsg = cleEchecTunnel(wg);
     return {
       kind: 'error',
       title: language === 'en' ? 'Server not reachable' : 'Serveur injoignable',
-      message: unreachableMessage(language, ping.testedBase, 'timeout'),
+      message: tunnelMsg
+        ? tForLanguage(language, tunnelMsg)
+        : unreachableMessage(language, ping.testedBase, 'timeout'),
     };
   }
 

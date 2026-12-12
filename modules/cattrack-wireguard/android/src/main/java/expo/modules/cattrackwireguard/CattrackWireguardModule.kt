@@ -2,6 +2,7 @@ package expo.modules.cattrackwireguard
 
 import android.app.Activity
 import android.content.Context
+import android.net.VpnService
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
@@ -10,6 +11,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.BufferedReader
 import java.io.StringReader
 import java.util.concurrent.atomic.AtomicReference
@@ -48,18 +50,20 @@ class CattrackWireguardModule : Module() {
     AsyncFunction("prepare") Coroutine { ->
       val activity = appContext.currentActivity
         ?: throw IllegalStateException("Ouvrez CATRACK au premier plan pour autoriser le tunnel.")
-      val intent = GoBackend.VpnService.prepare(activity)
+      val intent = VpnService.prepare(activity)
       if (intent == null) {
         return@Coroutine "ready"
       }
-      val ok = suspendCancellableCoroutine { cont: CancellableContinuation<Boolean> ->
-        prepareCont?.cancel()
-        prepareCont = cont
-        activity.runOnUiThread {
-          activity.startActivityForResult(intent, VPN_PREPARE_REQ)
+      val ok = withTimeoutOrNull(90_000L) {
+        suspendCancellableCoroutine { cont: CancellableContinuation<Boolean> ->
+          prepareCont?.cancel()
+          prepareCont = cont
+          activity.runOnUiThread {
+            activity.startActivityForResult(intent, VPN_PREPARE_REQ)
+          }
         }
       }
-      if (ok) "ready" else "refused"
+      if (ok == true) "ready" else "refused"
     }
 
     AsyncFunction("up") { configText: String ->
@@ -86,10 +90,11 @@ class CattrackWireguardModule : Module() {
     }
 
     OnActivityResult { _: Activity, payload ->
-      if (payload.requestCode != VPN_PREPARE_REQ) return@OnActivityResult
-      val cont = prepareCont
+      val cont = prepareCont ?: return@OnActivityResult
+      // Expo peut remapper le requestCode : on reprend le premier résultat
+      // tant qu’une demande VPN est en cours.
       prepareCont = null
-      if (cont?.isActive == true) {
+      if (cont.isActive) {
         cont.resume(payload.resultCode == Activity.RESULT_OK)
       }
     }

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, Pressable, Alert, TextInput,
-  ScrollView, Vibration,
+  ScrollView, Vibration, ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
@@ -501,6 +501,11 @@ export default function ScannerScreen() {
       return;
     }
 
+    const looksLikePairing =
+      /\/pair(\?|$)/i.test(result.data) || /^stagestock:\/\/pair/i.test(result.data);
+    if (looksLikePairing) {
+      await new Promise(r => setTimeout(r, 500));
+    }
     const pairing = await completePairingFromScan(result.data, language);
     if (pairing.kind !== 'not_pairing') {
       await refreshConnection();
@@ -1024,6 +1029,7 @@ export default function ScannerScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('scanner.cameraHint')}
         >
+          {!scanned ? (
           <CameraView
             style={StyleSheet.absoluteFillObject}
             facing="back"
@@ -1032,6 +1038,11 @@ export default function ScannerScreen() {
             }}
             onBarcodeScanned={onBarcodeDetected}
           />
+          ) : (
+            <View style={[StyleSheet.absoluteFillObject, { alignItems: 'center', justifyContent: 'center' }]}>
+              <ActivityIndicator color="#fff" size="large" />
+            </View>
+          )}
 
           {/* Viseur */}
           <View style={s.scanOverlay} pointerEvents="none">

@@ -726,6 +726,8 @@ const fr: Dict = {
     'Android a refusé le VPN. Autorisez CATRACK quand il le demande, et coupez l’application WireGuard (une seule VPN à la fois).',
   'network.tunnel.error':
     'Le tunnel n’atteint pas le serveur. Sur la box : rediriger UDP 32181 vers l’IP LAN du serveur. Ne pas ouvrir 8080 ni 8091. Puis rescanner le QR.',
+  'network.tunnel.waitingVpn':
+    'Autorisez le VPN CATRACK si Android le demande. Coupez l’application WireGuard (une seule VPN à la fois).',
   'network.hideManual': 'Masquer la saisie manuelle',
   'network.showManual': 'Saisie manuelle de l’URL du serveur',
   'network.openPairPage': 'Ouvrir la page de jumelage (/pair.html)',
@@ -2978,6 +2980,8 @@ const en: Dict = {
     'Android refused the VPN. Allow CATRACK when asked, and turn off the WireGuard app (only one VPN at a time).',
   'network.tunnel.error':
     'The tunnel did not reach the server. On the internet box, forward UDP 32181 to the server LAN IP. Do not open 8080 or 8091. Then scan the QR again.',
+  'network.tunnel.waitingVpn':
+    'Allow the CATRACK VPN if Android asks. Turn off the WireGuard app (only one VPN at a time).',
   'network.hideManual': 'Hide manual input',
   'network.showManual': 'Manual server URL input',
   'network.openPairPage': 'Open pairing page (/pair.html)',

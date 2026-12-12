@@ -13,6 +13,7 @@ import {
 import {
   parseHttpPairingTarget,
   parsePairingDeepLink,
+  pairingScanHadWireguard,
 } from '../lib/pairingDeepLinkParse';
 import { cleEchecTunnel } from '../lib/tunnel4gConsigne';
 
@@ -69,6 +70,8 @@ function testPairingParsersKeepWg() {
   assert.deepEqual(http!.wireguard, PROFILE);
   const sans = parseHttpPairingTarget('http://192.168.1.125:8091/pair?key=abc');
   assert.equal(sans!.wireguard, null);
+  assert.equal(pairingScanHadWireguard(`http://192.168.1.125:8091/pair?key=abc&${qs}`), true);
+  assert.equal(pairingScanHadWireguard('http://192.168.1.125:8091/pair?key=abc'), false);
 }
 
 async function testEnsureOpensWhenTunnelDown() {
