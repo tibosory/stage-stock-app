@@ -23,7 +23,19 @@ function Sync-SourceMirror {
     if (-not (Test-Path $Dest)) {
         New-Item -ItemType Directory -Path $Dest -Force | Out-Null
     }
-    $exclude = @('node_modules', 'android', '.expo', '.git', 'build-output')
+    # Exclure seulement la racine (pas modules/*/android : remotes, tunnel WireGuard).
+    $exclude = @(
+        (Join-Path $Source 'node_modules'),
+        (Join-Path $Source 'android'),
+        (Join-Path $Source '.expo'),
+        (Join-Path $Source '.git'),
+        (Join-Path $Source 'build-output'),
+        (Join-Path $Dest 'node_modules'),
+        (Join-Path $Dest 'android'),
+        (Join-Path $Dest '.expo'),
+        (Join-Path $Dest '.git'),
+        (Join-Path $Dest 'build-output')
+    )
     $args = @($Source, $Dest, '/MIR')
     foreach ($x in $exclude) { $args += '/XD'; $args += $x }
     $args += @('/NFL', '/NDL', '/NJH', '/NJS', '/nc', '/ns', '/np')
