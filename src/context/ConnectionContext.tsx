@@ -33,6 +33,7 @@ import { isPairingInProgress } from '../lib/pairingSessionGuard';
 import { hasLocalSyncApiKey } from '../lib/serverAuthHeaders';
 
 import { runSilentServerDiagnostics } from '../lib/silentHealthCheck';
+import { statusAtRefreshStart } from '../lib/connectionRefreshStatus';
 
 import { runForegroundInventorySync } from '../lib/foregroundInventorySync';
 
@@ -103,7 +104,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
 
     lastRefreshAt.current = now;
 
-    setStatus('checking');
+    setStatus(s => statusAtRefreshStart(s));
 
     const backendMode = await getDataBackendMode();
     if (backendMode === 'supabase') {

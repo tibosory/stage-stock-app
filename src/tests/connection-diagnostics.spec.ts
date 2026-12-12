@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { runConnectionDiagnostics, type ConnectionDiagnosticsDeps } from '../lib/connectionDiagnosticsCore';
+import { statusAtRefreshStart } from '../lib/connectionRefreshStatus';
 
 function mockDeps(overrides: Partial<ConnectionDiagnosticsDeps>): ConnectionDiagnosticsDeps {
   return {
@@ -50,7 +51,15 @@ async function testSyncPending() {
   assert.equal(pending?.detail, '2 mat., 1 cons.');
 }
 
+function testRefreshDoesNotFlashChecking() {
+  assert.equal(statusAtRefreshStart('ok'), 'ok');
+  assert.equal(statusAtRefreshStart('offline'), 'offline');
+  assert.equal(statusAtRefreshStart('needs_pairing'), 'needs_pairing');
+  assert.equal(statusAtRefreshStart('checking'), 'checking');
+}
+
 void (async () => {
+  testRefreshDoesNotFlashChecking();
   await testOfflineDevice();
   await testNoUrlWarns();
   await testServerOk();

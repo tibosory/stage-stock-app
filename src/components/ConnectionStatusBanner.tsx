@@ -71,6 +71,11 @@ export function ConnectionStatusBanner() {
 
 const styles = StyleSheet.create({
   wrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 50,
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,

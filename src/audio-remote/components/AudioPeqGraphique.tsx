@@ -47,7 +47,9 @@ export function AudioPeqGraphique({
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    setSize({ w: Math.max(1, width), h: Math.max(1, height) });
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    setSize(s => (s.w === w && s.h === h ? s : { w, h }));
   };
 
   const { viewRef, pan, onLayout: onPadLayout } = usePadXy(disabled, (xPct, yPct) => {
