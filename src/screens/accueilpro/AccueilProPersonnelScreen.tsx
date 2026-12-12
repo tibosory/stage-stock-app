@@ -23,9 +23,9 @@ export default function AccueilProPersonnelScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { t } = useLanguage();
-  const kindParam = (route.params?.kind as ApPersonnelKind | 'association' | undefined) ?? 'lieu';
-  const filterKind: ApPersonnelKind =
-    kindParam === 'association' ? 'organisation' : (kindParam as ApPersonnelKind);
+  const kindParam = route.params?.kind as ApPersonnelKind | 'association' | undefined;
+  const filterKind: ApPersonnelKind | undefined =
+    kindParam === 'association' ? 'organisation' : kindParam;
   const venueId = route.params?.venueId as string | undefined;
   const organizationId = route.params?.organizationId as string | undefined;
   const [rows, setRows] = useState<ApPersonnel[]>([]);
@@ -52,7 +52,9 @@ export default function AccueilProPersonnelScreen() {
   };
 
   const title =
-    filterKind === 'lieu' ? t('accueilpro.personnel.venueTitle') : t('accueilpro.personnel.orgTitle');
+    filterKind === 'lieu' ? t('accueilpro.personnel.venueTitle')
+    : filterKind === 'organisation' ? t('accueilpro.personnel.orgTitle')
+    : t('accueilpro.nav.team');
   const fieldLabels = useMemo(() => contactFieldLabelsFromT(t), [t]);
 
   return (

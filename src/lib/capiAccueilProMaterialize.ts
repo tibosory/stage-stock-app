@@ -2,6 +2,7 @@
  * Matérialise les catalogues CAPI synchronisés en données Accueil Pro exploitables
  * (événements, espaces, planning journalier, équipe).
  */
+import type { ApCapiSpectacleRef, ApVenue } from '../types/accueilPro';
 import {
   generateApId,
   getApEventByCapiSpectacleRef,
@@ -13,16 +14,24 @@ import {
   saveApEventPersonnel,
   saveApPersonnel,
   saveSpace,
+  saveVenue,
 } from '../db/accueilProDb';
 import { getDB } from '../db/database';
 import {
   getApCapiDossierRefBySpectacleRefId,
   listApCapiContactRefs,
   listApCapiEspaceRefs,
+  listApCapiLieuRefs,
   listApCapiPlanningRefs,
   listApCapiSpectacleRefs,
 } from '../db/capiAccueilProRefDb';
 import { ensureApVenueFromCapiLieuRef, splitCapiContactName } from './capiAccueilProHelpers';
+import {
+  capiLieuRefIdCandidates,
+  personnelKindFromCapiContact,
+  shouldMaterializeSpectacleRef,
+  spectacleDateKey,
+} from './capiAccueilProMaterialize.utils';
 
 export async function materializeCapiAccueilProCatalog(): Promise<{
   venuesLinked: number;
@@ -38,6 +47,11 @@ export async function materializeCapiAccueilProCatalog(): Promise<{
   let planningItems = 0;
   let teamMembers = 0;
   let directoryContacts = 0;
+
+  for (const lieu of await listApCapiLieuRefs()) {
+    const venue = await ensureApVenueFromCapiLieuRef(lieu.id);
+    if (venue) venuesLinked += 1;
+  }
 
   const espaces = await listApCapiEspaceRefs();
   for (const ref of espaces) {
@@ -72,22 +86,23 @@ export async function materializeCapiAccueilProCatalog(): Promise<{
 
   const spectacles = await listApCapiSpectacleRefs();
   for (const ref of spectacles) {
+    if (!shouldMaterializeSpectacleRef(ref)) continue;
     let event = await getApEventByCapiSpectacleRef(ref.id);
     if (!event) {
-      const venue = ref.capiLieuRefId ? await ensureApVenueFromCapiLieuRef(ref.capiLieuRefId) : null;
-      if (!venue) continue;
+      const venue = await resolveVenueForSpectacle(ref);
       const id = generateApId();
+      const dateDebut = spectacleDateKey(ref);
       await saveApEvent({
         id,
         name: ref.titre,
         type: ref.categorieLibelle || ref.categorieCode || null,
         organisateur: ref.compagnie || null,
-        date_debut: ref.dateDebut.slice(0, 10),
-        date_fin: ref.dateFin?.slice(0, 10) || null,
+        date_debut: dateDebut,
+        date_fin: ref.dateFin?.slice(0, 10) || dateDebut,
         status: 'confirmé',
-        venue_id: venue.id,
+        venue_id: venue?.id ?? null,
         capi_spectacle_ref_id: ref.id,
-        capi_lieu_ref_id: ref.capiLieuRefId || null,
+        capi_lieu_ref_id: venue?.capi_lieu_ref_id || ref.capiLieuRefId || null,
         spaces_mode: 'all',
         selected_space_ids: [],
         readiness_manual: {},
@@ -145,37 +160,63 @@ export async function materializeCapiAccueilProCatalog(): Promise<{
   }
 
   /** Annuaire CAPI → fiches équipe Accueil Pro (sélectionnables dans l’onglet Équipe). */
-  const venues = await listApVenues();
-  const defaultVenueId = venues[0]?.id ?? null;
-  if (defaultVenueId) {
-    const contacts = await listApCapiContactRefs();
-    for (const ref of contacts) {
-      const stableId = `capi-tm:${ref.id}`;
-      const existing = await getApPersonnel(stableId);
-      const { firstName, lastName } = splitCapiContactName(ref.nom);
-      const venueId = existing?.venue_id || defaultVenueId;
-      await saveApPersonnel({
-        id: stableId,
-        kind: 'externe',
-        venue_id: venueId,
-        organization_id: null,
-        name: ref.nom.trim(),
-        first_name: firstName || null,
-        last_name: lastName || null,
-        address: null,
-        role: ref.role ?? null,
-        role_permanent: false,
-        mission: ref.organisation ?? null,
-        phone: ref.telephone ?? null,
-        email: ref.email ?? null,
-        notes: null,
-        photo_uri: existing?.photo_uri ?? null,
-        capi_contact_ref_id: ref.id,
-        capi_contact_kind: ref.kind,
-      });
-      directoryContacts += 1;
-    }
+  const defaultVenue = await ensureDirectoryVenue();
+  const contacts = await listApCapiContactRefs();
+  for (const ref of contacts) {
+    const stableId = `capi-tm:${ref.id}`;
+    const existing = await getApPersonnel(stableId);
+    const { firstName, lastName } = splitCapiContactName(ref.nom);
+    const venueId = existing?.venue_id || defaultVenue.id;
+    await saveApPersonnel({
+      id: stableId,
+        kind: personnelKindFromCapiContact(ref.kind),
+      venue_id: venueId,
+      organization_id: null,
+      name: ref.nom.trim(),
+      first_name: firstName || null,
+      last_name: lastName || null,
+      address: null,
+      role: ref.role ?? null,
+      role_permanent: false,
+      mission: ref.organisation ?? null,
+      phone: ref.telephone ?? null,
+      email: ref.email ?? null,
+      notes: null,
+      photo_uri: existing?.photo_uri ?? null,
+      capi_contact_ref_id: ref.id,
+      capi_contact_kind: ref.kind,
+    });
+    directoryContacts += 1;
   }
 
   return { venuesLinked, spacesCreated, eventsCreated, planningItems, teamMembers, directoryContacts };
+}
+
+async function resolveVenueForSpectacle(ref: ApCapiSpectacleRef): Promise<ApVenue | null> {
+  for (const lieuId of capiLieuRefIdCandidates(ref)) {
+    const venue = await ensureApVenueFromCapiLieuRef(lieuId);
+    if (venue) return venue;
+  }
+  const nom = ref.salleNom?.trim();
+  if (!nom) return null;
+  const existing = (await listApVenues()).find((v) => v.name === nom);
+  if (existing) return existing;
+  const venue: ApVenue = {
+    id: generateApId(),
+    name: nom,
+    capi_lieu_ref_id: ref.capiLieuRefId || null,
+  };
+  await saveVenue(venue);
+  return venue;
+}
+
+async function ensureDirectoryVenue(): Promise<ApVenue> {
+  const venues = await listApVenues();
+  if (venues[0]) return venues[0];
+  const venue: ApVenue = {
+    id: generateApId(),
+    name: 'Établissement',
+  };
+  await saveVenue(venue);
+  return venue;
 }

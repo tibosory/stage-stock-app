@@ -24,7 +24,7 @@ function mapSpectacleRow(r: Record<string, unknown>): ApCapiSpectacleRef {
   return {
     id: String(r.id),
     titre: String(r.titre),
-    compagnie: String(r.companie ?? ''),
+    compagnie: String(r.compagnie ?? r.companie ?? ''),
     categorieCode: String(r.categorie_code ?? ''),
     categorieLibelle: String(r.categorie_libelle ?? ''),
     salleId: String(r.salle_id ?? ''),
