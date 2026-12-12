@@ -15,7 +15,7 @@ const CAPACITES_STUB: readonly CapaciteConsole[] = [
 
 const adapter = {
   id: 'stub-eos-maquette',
-  marque: 'ETC Eos (maquette)',
+  marque: 'ETC Eos (sans liaison)',
   capacites: () => CAPACITES_STUB,
   aCapacite: (c: CapaciteConsole) => CAPACITES_STUB.includes(c),
 };
@@ -148,8 +148,8 @@ const MEMOIRES: MemoireRemote[] = [];
 export function catalogueMaquette(): CatalogueMaquette {
   return {
     adapter,
-    nomConsole: 'Maquette — aucune console',
-    modele: 'Interface seulement',
+    nomConsole: 'Sans liaison — aucune console',
+    modele: 'Parcours des écrans seulement',
     version: null,
     projecteurs: PROJECTEURS.map(p => ({ ...p })),
     groupes: GROUPES.map(g => ({ ...g, canaux: [...g.canaux] })),

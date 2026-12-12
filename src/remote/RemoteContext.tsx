@@ -232,7 +232,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       mode: 'maquette',
       host,
       port: 3037,
-      label: label?.trim() || `Maquette ${host}`,
+      label: label?.trim() || host,
       openedAt: Date.now(),
     });
   }, [annulerDebounces]);

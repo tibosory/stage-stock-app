@@ -5,7 +5,9 @@ export const R = {
   sousTitre: 'Télécommande lumière',
   facultatif: 'Module facultatif',
   maquetteBandeau:
-    'Maquette d’interface. Aucune commande n’est envoyée à une console. Le connecteur ETC n’est pas branché.',
+    'Aucune liaison console. Vous parcourez les écrans : aucune commande n’est envoyée.',
+  connexionDeuxChemins:
+    'Connecter envoie les commandes à la console lumière. « Ouvrir sans console » sert seulement à parcourir les écrans, sans rien envoyer.',
   fermer: 'Fermer Remote',
   accueil: 'Retour à l’accueil',
 
@@ -23,7 +25,7 @@ export const R = {
   aucuneRecherche: 'Aucune recherche en cours',
   saisirIp: 'Saisir l’adresse IPv4 de la console',
   ipInvalide: 'Adresse IPv4 incorrecte.',
-  ouvrirMaquette: 'Ouvrir la maquette',
+  ouvrirMaquette: 'Ouvrir sans console',
   mémoriser: 'Mémoriser cette adresse',
   memorisees: 'Adresses mémorisées',
   aucuneMemoire: 'Aucune adresse mémorisée pour le moment.',
@@ -71,7 +73,7 @@ export const R = {
 
   oscAbsente: 'Pas de liaison OSC',
   commandesInactives: 'Commandes inactives',
-  maquetteActive: 'Maquette — aucune liaison',
+  maquetteActive: 'Sans liaison — commandes inactives',
   pasAuthentifie: 'Pas d’authentification OSC tierce (normal chez ETC)',
   userOsc: 'Utilisateur OSC',
   oscPingOk: 'OSC vivant (ping)',
@@ -133,11 +135,11 @@ export const R = {
   extinction: 'Extinction de la sélection',
   extinctionHint:
     'Ce n’est pas un arrêt d’urgence et cela ne remplace pas les dispositifs de la console.',
-  extinctionMaquette: 'Maquette : aucune extinction réelle. Sur console, cela ferait un Out de la sélection.',
+  extinctionMaquette: 'Sans liaison : aucune extinction réelle. Sur console, cela ferait un Out de la sélection.',
   previewLocal: 'Aperçu local — non envoyé',
   paramAbsent: 'Ce projecteur n’a pas ce paramètre.',
 
-  groupeVide: 'Aucun groupe renvoyé par la console (ou maquette sans groupes).',
+  groupeVide: 'Aucun groupe renvoyé par la console (ou pas de liaison).',
   canaux: 'Circuits',
   regler: 'Régler',
 

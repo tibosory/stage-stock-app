@@ -58,6 +58,7 @@ export default function AudioConnexionScreen() {
       <AudioHeader title={A.sousTitre} subtitle={A.facultatif} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
+        <Text style={styles.hint}>{A.connexionDeuxChemins}</Text>
         {snap.vpn ? <Text style={styles.warn}>{A.vpnAlerte}</Text> : null}
         <Text style={styles.hint}>{A.wifiSansInternet}</Text>
         <Text style={styles.hint}>{A.vlanHint}</Text>

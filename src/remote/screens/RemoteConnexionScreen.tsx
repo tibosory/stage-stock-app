@@ -13,7 +13,7 @@ import { estIpv4 } from '../ip';
 import { useRemote } from '../RemoteContext';
 import { R } from '../copy';
 import { rt } from '../theme';
-import { BandeauMaquette, Bouton, RemoteHeader, RemoteSafe, Voyant } from '../components/RemoteChrome';
+import { BandeauSession, Bouton, RemoteHeader, RemoteSafe, Voyant } from '../components/RemoteChrome';
 import type { RemoteStackParamList } from '../types';
 
 export default function RemoteConnexionScreen() {
@@ -73,7 +73,12 @@ export default function RemoteConnexionScreen() {
     <RemoteSafe>
       <RemoteHeader title={R.sousTitre} subtitle={R.facultatif} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <BandeauMaquette />
+        <BandeauSession
+          mode={session.mode}
+          perdu={osc.phase === 'perdu'}
+          messagePerdu={osc.erreur}
+        />
+        <Text style={styles.hint}>{R.connexionDeuxChemins}</Text>
         {snap.vpn ? <Text style={styles.warn}>{R.vpnAlerte}</Text> : null}
         <Text style={styles.hint}>{R.wifiSansInternet}</Text>
         <Text style={styles.hint}>{R.dualExperimental}</Text>

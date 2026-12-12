@@ -13,7 +13,9 @@ export const A = {
   fermer: 'Fermer Audio Remote',
 
   maquetteBandeau:
-    'Maquette d’interface. Aucune commande n’est envoyée à une console. Le connecteur Yamaha n’est pas branché.',
+    'Aucune liaison console. Vous parcourez les écrans : aucune commande n’est envoyée.',
+  connexionDeuxChemins:
+    'Connecter envoie les commandes à la table. « Ouvrir sans console » sert seulement à parcourir les écrans, sans rien envoyer.',
   bandeauDm7:
     'Commandes OSC Yamaha DM7 documentées (set, UDP 49900). Pas de VU-mètre. Pas de lecture d’état confirmée dans la spec. Non validé sur une DM7 réelle.',
   nonValideDm7: 'Non validé sur une Yamaha DM7 réelle.',
@@ -33,7 +35,7 @@ export const A = {
   connecterOsc: 'Connecter (OSC UDP)',
   connexionEnCours: 'Ouverture UDP…',
   annulerConnexion: 'Annuler',
-  ouvrirMaquette: 'Ouvrir la maquette',
+  ouvrirMaquette: 'Ouvrir sans console',
   mémoriser: 'Mémoriser cette adresse',
   nativeAbsente:
     'Le connecteur UDP n’est pas dans cette compilation. Rebuild de l’APK CatTrack requis (pas Expo Go).',
@@ -54,7 +56,7 @@ export const A = {
   etatLiaison: 'Liaison OSC',
   udpOuvert: 'UDP ouvert — pas de retour console',
   udpPret: 'UDP ouvert — paquet reçu',
-  maquetteActive: 'Maquette — aucune liaison',
+  maquetteActive: 'Sans liaison — commandes inactives',
   commandesOsc: 'Commandes OSC — non validé DM7',
   commandesInactives: 'Commandes inactives',
   pasDeSsid: 'Nom du réseau indisponible',
