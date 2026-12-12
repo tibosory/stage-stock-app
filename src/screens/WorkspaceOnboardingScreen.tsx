@@ -315,44 +315,56 @@ export default function WorkspaceOnboardingScreen() {
             <Text style={styles.title}>{t('onboarding.serverTitle')}</Text>
             <Text style={styles.lead}>{t('onboarding.serverLeadSimple')}</Text>
 
+            <Card style={styles.recipeCard}>
+              <Text style={styles.recipeTitle}>{t('onboarding.serverAlreadyTitle')}</Text>
+              <Text style={styles.recipeStep}>{t('onboarding.serverAlreadyBody')}</Text>
+              {serverVerified ? (
+                <View style={styles.verifiedRow}>
+                  <Text style={styles.verifiedText}>{t('onboarding.pairingSuccess')}</Text>
+                  {!!resolved && (
+                    <Text style={[styles.muted, { marginTop: 6 }]}>{resolved}</Text>
+                  )}
+                </View>
+              ) : (
+                <>
+                  <Text style={styles.mutedBottom}>{t('onboarding.scanPairingHint')}</Text>
+                  <TouchableOpacity
+                    style={styles.scanPairBtn}
+                    onPress={() => setPairingScanOpen(true)}
+                    accessibilityLabel={t('onboarding.scanPairingQr')}
+                  >
+                    <Text style={styles.scanPairBtnText}>{t('onboarding.scanPairingQr')}</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </Card>
+
             {Platform.OS === 'android' && (
               <View style={styles.installerBlock}>
-                <Text style={styles.recipeTitle}>{t('onboarding.downloadAndroid')}</Text>
+                <Text style={styles.subCardTitle}>{t('onboarding.downloadAndroid')}</Text>
                 <Text style={styles.mutedBottom}>{t('onboarding.androidShareHint')}</Text>
                 <WindowsInstallerCard />
+                <Card style={styles.recipeCard}>
+                  <Text style={styles.recipeTitle}>{t('onboarding.pcStepsTitle')}</Text>
+                  <Text style={styles.stepText}>{t('onboarding.pcInstallBody')}</Text>
+                </Card>
               </View>
             )}
 
             {Platform.OS !== 'android' && (
-              <Card style={styles.recipeCard}>
-                <Text style={styles.recipeTitle}>{t('onboarding.downloadOther')}</Text>
-                <Text style={styles.recipeStep}>{t('onboarding.downloadOtherIntro')}</Text>
-                <TouchableOpacity style={styles.outlineBtn} onPress={() => void openInstallerInBrowser()}>
-                  <Text style={styles.outlineBtnText}>{t('onboarding.openInstallerLink')}</Text>
-                </TouchableOpacity>
-              </Card>
-            )}
-
-            <Card style={styles.recipeCard}>
-              <Text style={styles.recipeTitle}>{t('onboarding.pcStepsTitle')}</Text>
-              <Text style={styles.stepText}>{t('onboarding.pcInstallBody')}</Text>
-            </Card>
-
-            {serverVerified ? (
-              <View style={styles.verifiedRow}>
-                <Text style={styles.verifiedText}>{t('onboarding.pairingSuccess')}</Text>
-                {!!resolved && (
-                  <Text style={[styles.muted, { marginTop: 6 }]}>{resolved}</Text>
-                )}
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={styles.scanPairBtn}
-                onPress={() => setPairingScanOpen(true)}
-                accessibilityLabel={t('onboarding.scanPairingQr')}
-              >
-                <Text style={styles.scanPairBtnText}>{t('onboarding.scanPairingQr')}</Text>
-              </TouchableOpacity>
+              <>
+                <Card style={styles.recipeCard}>
+                  <Text style={styles.recipeTitle}>{t('onboarding.downloadOther')}</Text>
+                  <Text style={styles.recipeStep}>{t('onboarding.downloadOtherIntro')}</Text>
+                  <TouchableOpacity style={styles.outlineBtn} onPress={() => void openInstallerInBrowser()}>
+                    <Text style={styles.outlineBtnText}>{t('onboarding.openInstallerLink')}</Text>
+                  </TouchableOpacity>
+                </Card>
+                <Card style={styles.recipeCard}>
+                  <Text style={styles.recipeTitle}>{t('onboarding.pcStepsTitle')}</Text>
+                  <Text style={styles.stepText}>{t('onboarding.pcInstallBody')}</Text>
+                </Card>
+              </>
             )}
 
             <PairingQrScannerModal
@@ -552,7 +564,7 @@ const styles = StyleSheet.create({
   },
   verifiedText: { color: Colors.green, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   scanPairBtn: {
-    marginTop: 20,
+    marginTop: 8,
     backgroundColor: Colors.green,
     borderRadius: 16,
     paddingVertical: 18,

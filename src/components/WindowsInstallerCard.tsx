@@ -195,11 +195,13 @@ export function WindowsInstallerCard() {
 
   return (
     <Card style={styles.card}>
-      <Text style={styles.title}>{tr('Serveur sur votre PC (Windows)', 'Server on your PC (Windows)')}</Text>
+      <Text style={styles.title}>
+        {tr('Installateur Windows — salle sans Régie-Tech', 'Windows installer — venue without Régie-Tech')}
+      </Text>
       <Text style={styles.hint}>
         {tr(
-          "Methode simple : appuyez ci-dessous. Le fichier se prepare puis le menu Partager s'ouvre. Choisissez comment l'envoyer vers le PC (Bluetooth, Drive, e-mail, cle USB...). Sur le PC, double-cliquez l'installateur EXE puis ouvrez StageStock et scannez le QR affiche.",
-          'Simple method: tap below. The file is prepared, then the Share menu opens. Choose how to send it to your PC (Bluetooth, Drive, e-mail, USB key...). On the PC, double-click the installer EXE, open StageStock, and scan the displayed QR code.'
+          'Ce bouton n’installe rien sur le téléphone. Il prépare un programme Windows (.exe) à envoyer vers un PC, uniquement si la salle n’a pas encore Régie-Tech. Si Régie-Tech tourne déjà : ignorez ce bouton et scannez le QR d’appairage.',
+          'This button does not install anything on the phone. It prepares a Windows program (.exe) to send to a PC, only if the venue does not already have Régie-Tech. If Régie-Tech is already running: skip this button and scan the pairing QR.'
         )}
       </Text>
       {info ? (
@@ -218,7 +220,9 @@ export function WindowsInstallerCard() {
         {busy ? (
           <ActivityIndicator color={Colors.white} />
         ) : (
-          <Text style={styles.btnText}>{tr('Installer le serveur sur PC', 'Install server on PC')}</Text>
+          <Text style={styles.btnText}>
+            {tr('Envoyer l’installateur vers un PC', 'Send the installer to a PC')}
+          </Text>
         )}
       </TouchableOpacity>
       <TouchableOpacity

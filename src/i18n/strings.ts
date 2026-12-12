@@ -966,12 +966,15 @@ const fr: Dict = {
   'onboarding.placeNamePlaceholder': 'Ex. Théâtre municipal, Salle des fêtes…',
   'onboarding.placeAddressLabel': 'Adresse (plusieurs lignes possibles)',
   'onboarding.placeAddressPlaceholder': 'Rue, code postal, ville…',
-  'onboarding.serverTitle': 'Connexion au serveur (PC)',
-  'onboarding.downloadAndroid': 'Étape 1 — Télécharger le serveur (Android)',
-  'onboarding.downloadOther': 'Étape 1 — Télécharger le serveur (autre appareil)',
+  'onboarding.serverTitle': 'Relier le téléphone au serveur',
+  'onboarding.serverAlreadyTitle': 'Vous avez déjà Régie-Tech ?',
+  'onboarding.serverAlreadyBody':
+    'Ne téléchargez rien. Sur l’ordinateur de la salle, ouvrez Régie-Tech → Stock → Intégration CatTrack, puis scannez le QR d’appairage ci-dessous (même Wi-Fi).',
+  'onboarding.downloadAndroid': 'Pas encore de serveur ? Envoyer un installateur Windows',
+  'onboarding.downloadOther': 'Pas encore de serveur ? Télécharger l’installateur Windows',
   'onboarding.openInstallerLink': 'Ouvrir le lien de téléchargement Windows',
-  'onboarding.pcStepsTitle': 'Étape 2 — Installer sur le PC',
-  'onboarding.pairingTitle': 'Étape 3 — Relier le téléphone au PC',
+  'onboarding.pcStepsTitle': 'Ensuite, sur le PC',
+  'onboarding.pairingTitle': 'Scanner le QR d’appairage',
   'onboarding.apiAccessTitle': 'Vérifier l’adresse du serveur',
   'onboarding.apiBaseLabel': 'Adresse du serveur (http://IP:port)',
   'onboarding.apiBasePlaceholder':
@@ -1006,19 +1009,19 @@ const fr: Dict = {
   'onboarding.placeLead':
     'Indiquez le nom et l’adresse de votre salle ou structure. Ces informations apparaîtront sur les documents imprimés. Le logo se règle plus tard dans l’onglet Utilisateur.',
   'onboarding.serverLead':
-    'CATRACK Pro stocke vos données sur le téléphone, mais les synchronise avec un serveur installé sur un PC de votre organisation. Suivez les trois étapes ci-dessous, puis appuyez sur « Vérifier la connexion ».',
+    'Le téléphone garde le stock même sans réseau. Pour le partager avec la salle, il faut un serveur : soit Régie-Tech déjà en place, soit un petit programme sur un PC Windows.',
   'onboarding.serverLeadSimple':
-    'Téléchargez l’installateur serveur, installez-le sur le PC, laissez « StageStock Local » ouvert, puis scannez le QR d’appairage affiché sur le PC. C’est tout.',
+    'Si Régie-Tech tourne déjà sur un ordinateur de la salle : scannez seulement le QR d’appairage. Le bouton d’installateur sert uniquement quand il n’y a encore aucun serveur.',
   'onboarding.pcInstallBody':
-    'Double-cliquez l’installateur sur Windows, suivez l’assistant, puis lancez « StageStock Local » depuis le bureau. La page de jumelage (/pair) s’ouvre automatiquement avec un QR code.',
+    'Sur le PC : double-cliquez l’installateur, suivez l’assistant, puis lancez « StageStock Local » au bureau. Un QR d’appairage s’affiche. Ce n’est pas Régie-Tech : c’est un serveur CATRACK tout seul, pour une salle qui n’a pas encore Régie-Tech.',
   'onboarding.scanPairingQr': 'Scanner le QR d’appairage',
   'onboarding.scanPairingHint':
-    'Visez le QR affiché sur le PC (page /pair). Téléphone et PC sur le même Wi‑Fi.',
+    'Visez le QR affiché dans Régie-Tech (Stock → Intégration CatTrack) ou, s’il n’y a pas Régie-Tech, le QR de « StageStock Local » sur le PC. Téléphone et ordinateur sur le même Wi‑Fi.',
   'onboarding.scanPairingWrongQr':
-    'Ce QR n’est pas celui de la page d’appairage du PC. Ouvrez « StageStock Local » sur le PC et visez le QR de la page /pair.',
-  'onboarding.pairingSuccess': 'Téléphone connecté au serveur PC',
+    'Ce QR n’est pas celui d’appairage. Dans Régie-Tech : Stock → Intégration CatTrack. Sans Régie-Tech : ouvrez « StageStock Local » sur le PC et visez le QR de la page /pair.',
+  'onboarding.pairingSuccess': 'Téléphone connecté au serveur',
   'onboarding.androidShareHint':
-    'Le fichier d’installation est enregistré sur le téléphone. Transférez-le vers le PC (Bluetooth, câble USB, e-mail), puis double-cliquez dessus sur Windows.',
+    'Uniquement si aucun serveur n’existe encore. Le fichier .exe est enregistré sur le téléphone : envoyez-le vers un PC Windows (Bluetooth, câble USB, e-mail), puis double-cliquez-le.',
   'onboarding.downloadOtherIntro':
     'Depuis un iPhone, iPad ou un ordinateur, ouvrez le lien ci-dessous pour télécharger l’installateur Windows (.exe), puis exécutez-le sur le PC qui servira de serveur.',
   'onboarding.pcStep1':
@@ -3132,12 +3135,15 @@ const en: Dict = {
   'onboarding.placeNamePlaceholder': 'e.g. Municipal theatre, Community hall…',
   'onboarding.placeAddressLabel': 'Address (multiple lines allowed)',
   'onboarding.placeAddressPlaceholder': 'Street, postal code, city…',
-  'onboarding.serverTitle': 'Server connection (PC)',
-  'onboarding.downloadAndroid': 'Step 1 — Download the server (Android)',
-  'onboarding.downloadOther': 'Step 1 — Download the server (other device)',
+  'onboarding.serverTitle': 'Link the phone to the server',
+  'onboarding.serverAlreadyTitle': 'Already using Régie-Tech?',
+  'onboarding.serverAlreadyBody':
+    'Do not download anything. On the venue computer, open Régie-Tech → Stock → CatTrack integration, then scan the pairing QR below (same Wi-Fi).',
+  'onboarding.downloadAndroid': 'No server yet? Send a Windows installer',
+  'onboarding.downloadOther': 'No server yet? Download the Windows installer',
   'onboarding.openInstallerLink': 'Open Windows download link',
-  'onboarding.pcStepsTitle': 'Step 2 — Install on the PC',
-  'onboarding.pairingTitle': 'Step 3 — Link the phone to the PC',
+  'onboarding.pcStepsTitle': 'Then, on the PC',
+  'onboarding.pairingTitle': 'Scan the pairing QR',
   'onboarding.apiAccessTitle': 'Verify the server address',
   'onboarding.apiBaseLabel': 'Server address (http://IP:port)',
   'onboarding.apiBasePlaceholder': 'Leave empty if QR pairing already filled the address',
@@ -3171,19 +3177,19 @@ const en: Dict = {
   'onboarding.placeLead':
     'Enter your venue or organisation name and address. These appear on printed documents. Set the logo later in the User tab.',
   'onboarding.serverLead':
-    'CATRACK Pro stores data on the phone but syncs with a server installed on a PC in your organisation. Follow the three steps below, then tap Verify connection.',
+    'The phone keeps inventory even without a network. To share it with the venue, you need a server: either Régie-Tech already running, or a small Windows program on a PC.',
   'onboarding.serverLeadSimple':
-    'Download the server installer, install it on the PC, keep “StageStock Local” open, then scan the pairing QR shown on the PC. That’s it.',
+    'If Régie-Tech is already running on a venue computer: only scan the pairing QR. The installer button is only for venues that have no server yet.',
   'onboarding.pcInstallBody':
-    'Double-click the installer on Windows, follow the wizard, then launch “StageStock Local” from the desktop. The pairing page (/pair) opens automatically with a QR code.',
+    'On the PC: double-click the installer, follow the wizard, then launch “StageStock Local” from the desktop. A pairing QR appears. This is not Régie-Tech: it is a standalone CATRACK server for a venue that does not have Régie-Tech yet.',
   'onboarding.scanPairingQr': 'Scan pairing QR code',
   'onboarding.scanPairingHint':
-    'Point at the QR on the PC (/pair page). Phone and PC must be on the same Wi‑Fi.',
+    'Point at the QR in Régie-Tech (Stock → CatTrack integration) or, if there is no Régie-Tech, the “StageStock Local” QR on the PC. Phone and computer on the same Wi‑Fi.',
   'onboarding.scanPairingWrongQr':
-    'This is not the PC pairing QR. Open “StageStock Local” on the PC and scan the /pair page QR code.',
-  'onboarding.pairingSuccess': 'Phone connected to the PC server',
+    'This is not a pairing QR. In Régie-Tech: Stock → CatTrack integration. Without Régie-Tech: open “StageStock Local” on the PC and scan the /pair page QR.',
+  'onboarding.pairingSuccess': 'Phone connected to the server',
   'onboarding.androidShareHint':
-    'The installer is saved on the phone. Transfer it to the PC (Bluetooth, USB cable, e-mail), then double-click it on Windows.',
+    'Only if no server exists yet. The .exe is saved on the phone: send it to a Windows PC (Bluetooth, USB cable, e-mail), then double-click it.',
   'onboarding.downloadOtherIntro':
     'From an iPhone, iPad or computer, open the link below to download the Windows installer (.exe), then run it on the PC that will act as the server.',
   'onboarding.pcStep1': 'Download the Windows server installer (.exe) using the button above.',
