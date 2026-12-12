@@ -9,7 +9,7 @@ export function sortDayPlanItems(items: ApDayPlanItem[]): ApDayPlanItem[] {
   });
 }
 
-export function formatDayPlanTimeRange(item: ApDayPlanItem): string {
+export function formatDayPlanTimeRange(item: Pick<ApDayPlanItem, 'time_start' | 'time_end'>): string {
   if (item.time_start && item.time_end) return `${item.time_start} – ${item.time_end}`;
   if (item.time_start) return item.time_start;
   if (item.time_end) return `→ ${item.time_end}`;

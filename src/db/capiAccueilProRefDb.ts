@@ -228,6 +228,14 @@ export async function getApCapiSpectacleRefById(id: string): Promise<ApCapiSpect
   return row ? mapSpectacleRow(row) : null;
 }
 
+export async function listApCapiDossierRefs(): Promise<ApCapiDossierRef[]> {
+  const db = await getDB();
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    'SELECT * FROM ap_capi_dossier_refs ORDER BY updated_at DESC',
+  );
+  return rows.map(mapDossierRow);
+}
+
 export async function getApCapiDossierRefBySpectacleRefId(
   capiSpectacleRefId: string,
 ): Promise<ApCapiDossierRef | null> {

@@ -1,10 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { AccueilProEventBubble } from '../../components/accueilpro/AccueilProEventBubble';
 import {
   AccueilProEmpty,
-  AccueilProDeleteIconButton,
   AccueilProLinkButton,
   AccueilProPrimaryButton,
   AccueilProScreenLayout,
@@ -12,53 +10,31 @@ import {
   AccueilProColors,
 } from '../../components/accueilpro/AccueilProUI';
 import { useLanguage } from '../../context/LanguageContext';
-import {
-  deleteApDayPlanItem,
-  getApDayNote,
-  listApDayPlanItems,
-  listApEvents,
-  listApVenues,
-  listSpaces,
-  saveApDayNote,
-  seedApDayPlanFromEvents,
-} from '../../db/accueilProDb';
-import { formatDayPlanTimeRange, sortDayPlanItems } from '../../lib/accueilProDayPlanHelpers';
-import { accueilProEventColor } from '../../lib/accueilProEventColors';
+import { useAppAuth } from '../../context/AuthContext';
+import { getApDayNote, saveApDayNote } from '../../db/accueilProDb';
+import { formatDayPlanTimeRange } from '../../lib/accueilProDayPlanHelpers';
+import { loadMonPlanningForDate, type MonPlanningDay } from '../../lib/accueilProMonPlanning';
 import { shiftIsoDate } from '../../lib/accueilProFeuilleHelpers';
-import type { ApDayPlanItem, ApEvent } from '../../types/accueilPro';
+import { identityFullName } from '../../lib/accueilProMonPlanning.utils';
 import { todayIsoDate } from './accueilProScreenCommon';
 
 export default function AccueilProDayPlanScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { t } = useLanguage();
+  const { user } = useAppAuth();
   const initialDate = (route.params?.date as string | undefined) ?? todayIsoDate();
   const [date, setDate] = useState(initialDate);
-  const [items, setItems] = useState<ApDayPlanItem[]>([]);
-  const [events, setEvents] = useState<Record<string, ApEvent>>({});
-  const [spaceNames, setSpaceNames] = useState<Record<string, string>>({});
-  const [venueNames, setVenueNames] = useState<Record<string, string>>({});
+  const [day, setDay] = useState<MonPlanningDay | null>(null);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingNote, setSavingNote] = useState(false);
 
   const load = useCallback(async () => {
-    const [rows, dayNote, allEvents, venues] = await Promise.all([
-      listApDayPlanItems(date),
-      getApDayNote(date),
-      listApEvents(),
-      listApVenues(),
-    ]);
-    const eventMap = Object.fromEntries(allEvents.map(e => [e.id, e]));
-    const vMap = Object.fromEntries(venues.map(v => [v.id, v.name]));
-    const spaces = await Promise.all(venues.map(v => listSpaces(v.id)));
-    const sMap = Object.fromEntries(spaces.flat().map(s => [s.id, s.name]));
-    setItems(sortDayPlanItems(rows));
-    setEvents(eventMap);
-    setSpaceNames(sMap);
-    setVenueNames(vMap);
+    const [mine, dayNote] = await Promise.all([loadMonPlanningForDate(date, user), getApDayNote(date)]);
+    setDay(mine);
     setNote(dayNote?.note ?? '');
-  }, [date]);
+  }, [date, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,27 +56,6 @@ export default function AccueilProDayPlanScreen() {
     }
   }, [date]);
 
-  const onSeed = async () => {
-    const n = await seedApDayPlanFromEvents(date);
-    if (n === 0) {
-      Alert.alert(t('accueilpro.dayPlan.seedTitle'), t('accueilpro.dayPlan.seedNothing'));
-      return;
-    }
-    Alert.alert(t('accueilpro.dayPlan.seedTitle'), t('accueilpro.dayPlan.seedOk', { count: String(n) }));
-    await load();
-  };
-
-  const onDelete = (item: ApDayPlanItem) => {
-    Alert.alert(t('accueilpro.deleteConfirmTitle'), t('accueilpro.dayPlan.deleteBody'), [
-      { text: t('accueilpro.cancel'), style: 'cancel' },
-      {
-        text: t('accueilpro.delete'),
-        style: 'destructive',
-        onPress: () => void deleteApDayPlanItem(item.id).then(load),
-      },
-    ]);
-  };
-
   const onSaveNote = async () => {
     setSavingNote(true);
     try {
@@ -110,23 +65,34 @@ export default function AccueilProDayPlanScreen() {
     }
   };
 
-  const whereLabel = (item: ApDayPlanItem) => {
-    if (item.space_id && spaceNames[item.space_id]) return spaceNames[item.space_id];
-    if (item.venue_id && venueNames[item.venue_id]) return venueNames[item.venue_id];
-    const ev = item.event_id ? events[item.event_id] : undefined;
-    if (ev?.venue_id && venueNames[ev.venue_id]) return venueNames[ev.venue_id];
-    return '—';
+  const openProfile = () => {
+    type Nav = { getParent?: () => Nav | undefined; navigate: (n: string) => void };
+    let nav: Nav = navigation;
+    for (let i = 0; i < 8; i++) {
+      const p = nav.getParent?.();
+      if (!p) break;
+      nav = p;
+    }
+    nav.navigate('ProfileEditor');
   };
+
+  const matchedName = day?.match?.person.nom || identityFullName(day?.identity ?? { prenom: '', nom: '', email: '', displayName: '' });
+  const emptyMessage =
+    day?.reason === 'no-identity'
+      ? t('accueilpro.myPlanning.needIdentity')
+      : day?.reason === 'no-match'
+        ? t('accueilpro.myPlanning.noMatch', { name: matchedName || day.identity.email || '—' })
+        : t('accueilpro.myPlanning.emptyDay');
 
   return (
     <AccueilProScreenLayout
       backLabel={t('accueilpro.back')}
       onBack={() => navigation.goBack()}
       headerIcon={<Text style={{ fontSize: 22 }}>🗓</Text>}
-      headerTitle={t('accueilpro.dayPlan.title')}
-      headerSubtitle={t('accueilpro.dayPlan.subtitle')}
-      headerRightLabel={`+ ${t('accueilpro.add')}`}
-      onHeaderRight={() => navigation.navigate('AccueilProDayPlanEdit', { date })}
+      headerTitle={t('accueilpro.nav.myPlanning')}
+      headerSubtitle={
+        day?.match ? t('accueilpro.myPlanning.subtitleFor', { name: day.match.person.nom }) : t('accueilpro.myPlanning.subtitle')
+      }
       loading={loading}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
@@ -158,77 +124,45 @@ export default function AccueilProDayPlanScreen() {
         <Text style={{ color: '#fff', fontSize: 20, fontWeight: '700', textTransform: 'capitalize', marginTop: 4 }}>
           {dateLabel}
         </Text>
-        <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 8 }}>{t('accueilpro.dayPlan.modelHint')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 8 }}>
+          {day?.match
+            ? t('accueilpro.myPlanning.bannerMatch', { name: day.match.person.nom })
+            : t('accueilpro.myPlanning.bannerHint')}
+        </Text>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <AccueilProLinkButton
-          label={t('accueilpro.dayPlan.seedFromEvents')}
-          onPress={() => void onSeed()}
-        />
-        <AccueilProLinkButton
-          label={t('accueilpro.feuille.title')}
-          onPress={() => navigation.navigate('AccueilProFeuilleRoute')}
-        />
+        <AccueilProLinkButton label={t('accueilpro.nav.planning')} onPress={() => navigation.navigate('AccueilProPlanning')} />
+        {day?.reason !== 'ok' ?
+          <AccueilProLinkButton label={t('accueilpro.myPlanning.openProfile')} onPress={openProfile} />
+        : null}
       </View>
 
-      {items.length === 0 ?
-        <AccueilProEmpty emoji="🗓" message={t('accueilpro.dayPlan.empty')} />
-      : <AccueilProSectionCard title={t('accueilpro.dayPlan.schedule')}>
-          {items.map(item => {
-            const linkedEvent = item.event_id ? events[item.event_id] : undefined;
-            const eventAccent = item.event_id ? accueilProEventColor(item.event_id).bg : undefined;
-            return (
+      {!day?.slots.length ?
+        <AccueilProEmpty emoji="🗓" message={emptyMessage} />
+      : <AccueilProSectionCard title={t('accueilpro.myPlanning.schedule')}>
+          {day.slots.map((slot, index) => (
             <View
-              key={item.id}
+              key={`${slot.spectacleRefId}-${slot.dateKey}-${slot.debut}-${index}`}
               style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
                 paddingVertical: 12,
-                paddingLeft: eventAccent ? 10 : 0,
-                borderBottomWidth: 1,
+                borderBottomWidth: index === day.slots.length - 1 ? 0 : 1,
                 borderBottomColor: AccueilProColors.borderSubtle,
-                borderLeftWidth: eventAccent ? 4 : 0,
-                borderLeftColor: eventAccent,
               }}
             >
-              <TouchableOpacity
-                style={{ flex: 1, paddingRight: 4 }}
-                onPress={() => navigation.navigate('AccueilProDayPlanEdit', { id: item.id, date: item.plan_date })}
-              >
               <Text style={{ fontWeight: '800', color: AccueilProColors.gold, fontSize: 16, marginBottom: 6 }}>
-                {formatDayPlanTimeRange(item)}
+                {formatDayPlanTimeRange({ time_start: slot.debut, time_end: slot.fin })}
               </Text>
-              <Text style={{ fontSize: 12, color: AccueilProColors.textMuted, marginBottom: 2 }}>
-                {t('accueilpro.dayPlan.colWhat')}
+              <Text style={{ fontWeight: '700', fontSize: 15, marginBottom: 4 }}>{slot.titre}</Text>
+              {slot.poste ?
+                <Text style={{ fontSize: 13, color: AccueilProColors.textSecondary, marginBottom: 4 }}>{slot.poste}</Text>
+              : null}
+              <Text style={{ fontSize: 13 }}>
+                {slot.spectacleTitre}
+                {slot.salleNom ? ` · ${slot.salleNom}` : ''}
               </Text>
-              <Text style={{ fontWeight: '700', fontSize: 15, marginBottom: 6 }}>{item.title}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                <View style={{ minWidth: '45%' }}>
-                  <Text style={{ fontSize: 11, color: AccueilProColors.textMuted }}>{t('accueilpro.dayPlan.colWho')}</Text>
-                  <Text style={{ fontSize: 13 }}>{item.assignee_name?.trim() || '—'}</Text>
-                </View>
-                <View style={{ minWidth: '45%' }}>
-                  <Text style={{ fontSize: 11, color: AccueilProColors.textMuted }}>{t('accueilpro.dayPlan.colWhere')}</Text>
-                  <Text style={{ fontSize: 13 }}>{whereLabel(item)}</Text>
-                </View>
-              </View>
-              {linkedEvent ?
-                <View style={{ marginTop: 8 }}>
-                  <AccueilProEventBubble eventId={linkedEvent.id} label={linkedEvent.name} />
-                </View>
-              : null}
-              {item.notes?.trim() ?
-                <Text style={{ fontSize: 12, color: AccueilProColors.textSecondary, marginTop: 4 }}>{item.notes}</Text>
-              : null}
-              </TouchableOpacity>
-              <AccueilProDeleteIconButton
-                accessibilityLabel={t('accueilpro.dayPlan.deleteSlot')}
-                onPress={() => onDelete(item)}
-              />
             </View>
-            );
-          })}
+          ))}
         </AccueilProSectionCard>}
 
       <AccueilProSectionCard title={t('accueilpro.feuille.notes')}>

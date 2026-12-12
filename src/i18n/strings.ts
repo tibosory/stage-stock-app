@@ -1794,6 +1794,18 @@ const fr: Dict = {
     'Supprimer cet espace ? Les événements qui l’utilisaient ne l’auront plus comme salle principale.',
   'accueilpro.venues.deleteSpaceSlot': 'Supprimer cet espace',
   'accueilpro.nav.dayPlan': 'Planning du jour',
+  'accueilpro.myPlanning.subtitle': 'Vos créneaux Régie-Tech pour ce jour',
+  'accueilpro.myPlanning.subtitleFor': 'Planning de {name}',
+  'accueilpro.myPlanning.bannerMatch': 'Créneaux de {name} — reçus depuis Régie-Tech.',
+  'accueilpro.myPlanning.bannerHint':
+    'Le téléphone retrouve votre fiche Personnel : même e-mail, ou prénom et nom, que dans Régie-Tech.',
+  'accueilpro.myPlanning.needIdentity':
+    'Indiquez votre prénom, nom et e-mail dans Utilisateur — identiques à votre fiche Personnel dans Régie-Tech.',
+  'accueilpro.myPlanning.noMatch':
+    'Aucune fiche Personnel ne correspond à {name}. Vérifiez le nom et l’e-mail, puis Recevoir depuis Régie-Tech.',
+  'accueilpro.myPlanning.emptyDay': 'Rien de prévu pour vous ce jour-là.',
+  'accueilpro.myPlanning.schedule': 'Vos créneaux',
+  'accueilpro.myPlanning.openProfile': 'Compléter mon identité',
   'accueilpro.dayPlan.title': 'Planning du jour',
   'accueilpro.dayPlan.subtitle': 'Organisation détaillée — quoi, qui, où, quand',
   'accueilpro.dayPlan.modelHint': 'Quoi · Qui · Où · Quand — une ligne par activité ou créneau.',
@@ -3982,6 +3994,18 @@ const en: Dict = {
     'Delete this space? Events that used it will no longer have it as their main room.',
   'accueilpro.venues.deleteSpaceSlot': 'Delete this space',
   'accueilpro.nav.dayPlan': 'Day plan',
+  'accueilpro.myPlanning.subtitle': 'Your Régie-Tech slots for this day',
+  'accueilpro.myPlanning.subtitleFor': '{name}’s schedule',
+  'accueilpro.myPlanning.bannerMatch': '{name}’s slots — received from Régie-Tech.',
+  'accueilpro.myPlanning.bannerHint':
+    'The phone matches your Personnel record: same e-mail, or first and last name, as in Régie-Tech.',
+  'accueilpro.myPlanning.needIdentity':
+    'Enter your first name, last name and e-mail in User — identical to your Personnel record in Régie-Tech.',
+  'accueilpro.myPlanning.noMatch':
+    'No Personnel record matches {name}. Check the name and e-mail, then Receive from Régie-Tech.',
+  'accueilpro.myPlanning.emptyDay': 'Nothing scheduled for you that day.',
+  'accueilpro.myPlanning.schedule': 'Your slots',
+  'accueilpro.myPlanning.openProfile': 'Complete my identity',
   'accueilpro.dayPlan.title': 'Day plan',
   'accueilpro.dayPlan.subtitle': 'Detailed schedule — what, who, where, when',
   'accueilpro.dayPlan.modelHint': 'What · Who · Where · When — one row per activity or time slot.',
