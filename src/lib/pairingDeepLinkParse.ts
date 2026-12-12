@@ -1,9 +1,14 @@
 import { looksLikeHttpUrl, stripStageStockServerRootSuffix } from './httpUrlUtils';
+import {
+  parseWireGuardFromSearchParams,
+  type WireGuardProfile,
+} from './wireguardProfile';
 
 export type PairingParsed = {
   baseUrl: string;
   apiKey: string | null;
   capiBaseUrl: string | null;
+  wireguard: WireGuardProfile | null;
 };
 
 function trimSlash(u: string): string {
@@ -32,6 +37,7 @@ export function parsePairingDeepLink(url: string): PairingParsed | null {
     baseUrl: stripStageStockServerRootSuffix(trimSlash(base)),
     apiKey: key || null,
     capiBaseUrl: parseCapiParam(params.get('capi')),
+    wireguard: parseWireGuardFromSearchParams(params),
   };
 }
 
@@ -63,6 +69,7 @@ export function parseHttpPairingTarget(raw: string): PairingParsed | null {
       baseUrl: base,
       apiKey: key || null,
       capiBaseUrl: parseCapiParam(u.searchParams.get('capi')),
+      wireguard: parseWireGuardFromSearchParams(u.searchParams),
     };
   } catch {
     return null;

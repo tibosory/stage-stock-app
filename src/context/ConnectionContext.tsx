@@ -36,6 +36,8 @@ import { runSilentServerDiagnostics } from '../lib/silentHealthCheck';
 import { statusAtRefreshStart } from '../lib/connectionRefreshStatus';
 
 import { runForegroundInventorySync } from '../lib/foregroundInventorySync';
+import { ensureWireGuardIfNeeded } from '../lib/ensureWireGuardIfNeeded';
+import { invalidateQuickReachabilityCache } from '../lib/networkQuickReachability';
 
 
 
@@ -114,7 +116,12 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const ok = await checkServerReachableQuick();
+    let ok = await checkServerReachableQuick();
+    if (!ok) {
+      await ensureWireGuardIfNeeded();
+      invalidateQuickReachabilityCache();
+      ok = await checkServerReachableQuick();
+    }
 
     if (!ok) {
 

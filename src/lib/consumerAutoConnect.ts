@@ -3,6 +3,8 @@ import { getApiBaseOverride, setApiBaseOverride } from './apiEndpointStorage';
 import { discoverStageStockOnLan, privateSubnetPrefixForIpv4 } from './lanDiscovery';
 import { checkServerReachableQuick, getBundledDefaultApiBase } from '../config/stageStockApi';
 import { isPairingInProgress } from './pairingSessionGuard';
+import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
+import { invalidateQuickReachabilityCache } from './networkQuickReachability';
 
 function isPrivateLanUrl(url: string): boolean {
   try {
@@ -27,6 +29,9 @@ const LAN_DISCOVERY_COOLDOWN_MS = 75_000;
 export async function runAutoLanDiscoveryWhenUnreachable(): Promise<void> {
   try {
     if (isPairingInProgress()) return;
+    if (await checkServerReachableQuick()) return;
+    await ensureWireGuardIfNeeded();
+    invalidateQuickReachabilityCache();
     if (await checkServerReachableQuick()) return;
 
     const now = Date.now();

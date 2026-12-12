@@ -3,6 +3,8 @@
  * (serveur local + Tailscale/LAN **ou** Supabase), jamais les deux à la fois.
  */
 import { checkServerReachableQuick } from '../config/stageStockApi';
+import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
+import { invalidateQuickReachabilityCache } from './networkQuickReachability';
 import { getDataBackendMode } from './backendMode';
 import { canCallApiSync, canCallSupabaseSync } from './syncGuards';
 import { syncFromInventoryApi, syncToInventoryApi, pushFullInventoryToApi } from './inventoryApiSync';
@@ -78,6 +80,10 @@ async function runLocalPush(
     return { ok: false, error: guard.reason };
   }
   if (!(await checkServerReachableQuick())) {
+    await ensureWireGuardIfNeeded();
+    invalidateQuickReachabilityCache();
+  }
+  if (!(await checkServerReachableQuick())) {
     const reason = 'Serveur API injoignable';
     await recordSyncTelemetry('api', 'push', 'skipped', reason);
     return { ok: false, error: reason };
@@ -99,6 +105,10 @@ async function runLocalPull(scope: string): Promise<{ ok: boolean; error?: strin
   if (!guard.ok) {
     await recordSyncTelemetry('api', 'pull', 'skipped', guard.reason);
     return { ok: false, error: guard.reason };
+  }
+  if (!(await checkServerReachableQuick())) {
+    await ensureWireGuardIfNeeded();
+    invalidateQuickReachabilityCache();
   }
   if (!(await checkServerReachableQuick())) {
     const reason = 'Serveur API injoignable';

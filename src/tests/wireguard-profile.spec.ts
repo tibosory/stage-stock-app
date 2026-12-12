@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import {
+  buildWireGuardClientConfig,
+  isWireGuardKey,
+  isWireGuardProfile,
+  parseWireGuardFromSearchParams,
+} from '../lib/wireguardProfile';
+import {
+  ensureWireGuardQueued,
+  resetEnsureWireGuardInflight,
+  type WireGuardNative,
+} from '../lib/ensureWireGuardCore';
+import {
+  parseHttpPairingTarget,
+  parsePairingDeepLink,
+} from '../lib/pairingDeepLinkParse';
+
+const PRIV = Buffer.alloc(32, 1).toString('base64');
+const PUB = Buffer.alloc(32, 2).toString('base64');
+
+const PROFILE = {
+  privateKey: PRIV,
+  address: '10.66.0.2/32',
+  serverPublicKey: PUB,
+  endpoint: '203.0.113.8:32180',
+  allowedIps: '192.168.1.125/32',
+};
+
+function testKeysAndConfig() {
+  assert.equal(isWireGuardKey(PRIV), true);
+  assert.equal(isWireGuardKey('abc'), false);
+  assert.equal(isWireGuardProfile(PROFILE), true);
+  const cfg = buildWireGuardClientConfig(PROFILE);
+  assert.match(cfg, /PrivateKey = /);
+  assert.match(cfg, /PersistentKeepalive = 25/);
+  assert.match(cfg, /Endpoint = 203\.0\.113\.8:32180/);
+  assert.doesNotMatch(cfg, /DNS /);
+}
+
+function testParseFromQr() {
+  const params = new URLSearchParams({
+    wgk: PRIV,
+    wga: '10.66.0.2/32',
+    wgp: PUB,
+    wge: '203.0.113.8:32180',
+    wgi: '192.168.1.125/32',
+  });
+  const p = parseWireGuardFromSearchParams(params);
+  assert.deepEqual(p, PROFILE);
+  assert.equal(parseWireGuardFromSearchParams(new URLSearchParams()), null);
+  assert.equal(
+    parseWireGuardFromSearchParams(new URLSearchParams({ wgk: 'x', wga: '10.66.0.2/32' })),
+    null
+  );
+}
+
+function testPairingParsersKeepWg() {
+  const qs = `wgk=${encodeURIComponent(PRIV)}&wga=${encodeURIComponent(PROFILE.address)}&wgp=${encodeURIComponent(PUB)}&wge=${encodeURIComponent(PROFILE.endpoint)}&wgi=${encodeURIComponent(PROFILE.allowedIps)}`;
+  const deep = parsePairingDeepLink(
+    `stagestock://pair?base=http%3A%2F%2F192.168.1.125%3A8091&key=abc&${qs}`
+  );
+  assert.ok(deep);
+  assert.deepEqual(deep!.wireguard, PROFILE);
+  const http = parseHttpPairingTarget(
+    `http://192.168.1.125:8091/pair?key=abc&${qs}`
+  );
+  assert.ok(http);
+  assert.deepEqual(http!.wireguard, PROFILE);
+  const sans = parseHttpPairingTarget('http://192.168.1.125:8091/pair?key=abc');
+  assert.equal(sans!.wireguard, null);
+}
+
+async function testEnsureSkippedOnLan() {
+  resetEnsureWireGuardInflight();
+  let prepared = 0;
+  const native: WireGuardNative = {
+    prepare: async () => {
+      prepared += 1;
+      return 'ready';
+    },
+    up: async () => {},
+    down: async () => {},
+    isUp: () => false,
+  };
+  const r = await ensureWireGuardQueued({
+    loadProfile: async () => PROFILE,
+    ping: async () => true,
+    native,
+    invalidateCache: () => {},
+    waitMs: 0,
+  });
+  assert.equal(r, 'skipped');
+  assert.equal(prepared, 0);
+}
+
+async function testEnsureOpensWhenUnreachable() {
+  resetEnsureWireGuardInflight();
+  let up = 0;
+  let pingN = 0;
+  const native: WireGuardNative = {
+    prepare: async () => 'ready',
+    up: async () => {
+      up += 1;
+    },
+    down: async () => {},
+    isUp: () => false,
+  };
+  const r = await ensureWireGuardQueued({
+    loadProfile: async () => PROFILE,
+    ping: async () => {
+      pingN += 1;
+      return pingN > 1;
+    },
+    native,
+    invalidateCache: () => {},
+    waitMs: 0,
+  });
+  assert.equal(r, 'up');
+  assert.equal(up, 1);
+}
+
+async function testEnsureMissingWithoutProfile() {
+  resetEnsureWireGuardInflight();
+  const r = await ensureWireGuardQueued({
+    loadProfile: async () => null,
+    ping: async () => false,
+    native: {
+      prepare: async () => 'ready',
+      up: async () => {
+        throw new Error('ne doit pas monter');
+      },
+      down: async () => {},
+      isUp: () => false,
+    },
+    invalidateCache: () => {},
+    waitMs: 0,
+  });
+  assert.equal(r, 'missing');
+}
+
+async function testEnsureRefused() {
+  resetEnsureWireGuardInflight();
+  const r = await ensureWireGuardQueued({
+    loadProfile: async () => PROFILE,
+    ping: async () => false,
+    native: {
+      prepare: async () => 'refused',
+      up: async () => {
+        throw new Error('ne doit pas monter');
+      },
+      down: async () => {},
+      isUp: () => false,
+    },
+    invalidateCache: () => {},
+    waitMs: 0,
+  });
+  assert.equal(r, 'refused');
+}
+
+void (async () => {
+  testKeysAndConfig();
+  testParseFromQr();
+  testPairingParsersKeepWg();
+  await testEnsureSkippedOnLan();
+  await testEnsureOpensWhenUnreachable();
+  await testEnsureMissingWithoutProfile();
+  await testEnsureRefused();
+  console.log('wireguard-profile.spec: OK');
+})();

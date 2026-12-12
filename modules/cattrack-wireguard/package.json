@@ -1,0 +1,7 @@
+{
+  "name": "cattrack-wireguard",
+  "version": "0.1.0",
+  "description": "Tunnel WireGuard intégré — accès 4G/5G à CATRACK et Régie-Tech",
+  "main": "index.ts",
+  "keywords": ["react-native", "expo"]
+}

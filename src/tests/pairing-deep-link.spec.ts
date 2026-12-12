@@ -14,6 +14,7 @@ function testDeepLink() {
   assert.equal(p!.baseUrl, 'http://192.168.0.5:8091');
   assert.equal(p!.apiKey, 'abc');
   assert.equal(p!.capiBaseUrl, null);
+  assert.equal(p!.wireguard, null);
 }
 
 function testDeepLinkWithCapi() {
@@ -30,6 +31,7 @@ function testHttpPairPage() {
   assert.equal(p!.baseUrl, 'http://192.168.0.5:8091');
   assert.equal(p!.apiKey, 'secret');
   assert.equal(p!.capiBaseUrl, null);
+  assert.equal(p!.wireguard, null);
 }
 
 function testHttpPairPageWithCapi() {

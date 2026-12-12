@@ -16,6 +16,7 @@ import {
 import { setServerPairingVerified } from './workspaceOnboardingStorage';
 import { toUserFriendlyNetworkMessage } from './userFriendlyNetworkError';
 import { hasLocalSyncApiKey } from './serverAuthHeaders';
+import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
 import type { AppLanguage } from '../i18n/strings';
 
 export type PairingScanResult =
@@ -98,6 +99,10 @@ export async function completePairingFromScan(
   // Ping direct puis balayage des ports si le serveur a basculé (8092…) ou démarre encore.
   const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };
   let ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
+  if (!ping.ok) {
+    await ensureWireGuardIfNeeded();
+    ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
+  }
   if (!ping.ok) {
     const probed = await resolveStageStockBaseFromHealthProbe(baseUrl, {
       maxExtraPorts: 20,

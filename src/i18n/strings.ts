@@ -1046,7 +1046,7 @@ const fr: Dict = {
     'Sur le PC : double-cliquez l’installateur, suivez l’assistant, puis lancez « StageStock Local » au bureau. Un QR d’appairage s’affiche. Ce n’est pas Régie-Tech : c’est un serveur CATRACK tout seul, pour une salle qui n’a pas encore Régie-Tech.',
   'onboarding.scanPairingQr': 'Scanner le QR d’appairage',
   'onboarding.scanPairingHint':
-    'Visez le QR affiché dans Régie-Tech (Stock → Intégration CatTrack) ou, s’il n’y a pas Régie-Tech, le QR de « StageStock Local » sur le PC. Téléphone et ordinateur sur le même Wi‑Fi.',
+    'Visez le QR affiché dans Régie-Tech (Stock → Intégration CatTrack) ou, s’il n’y a pas Régie-Tech, le QR de « StageStock Local » sur le PC. Premier jumelage de préférence sur le même Wi‑Fi. Ensuite, en 4G, CATRACK ouvre le tunnel tout seul (autorisation Android une fois).',
   'onboarding.scanPairingWrongQr':
     'Ce QR n’est pas celui d’appairage. Dans Régie-Tech : Stock → Intégration CatTrack. Sans Régie-Tech : ouvrez « StageStock Local » sur le PC et visez le QR de la page /pair.',
   'onboarding.pairingSuccess': 'Téléphone connecté au serveur',
@@ -3287,7 +3287,7 @@ const en: Dict = {
     'On the PC: double-click the installer, follow the wizard, then launch “StageStock Local” from the desktop. A pairing QR appears. This is not Régie-Tech: it is a standalone CATRACK server for a venue that does not have Régie-Tech yet.',
   'onboarding.scanPairingQr': 'Scan pairing QR code',
   'onboarding.scanPairingHint':
-    'Point at the QR in Régie-Tech (Stock → CatTrack integration) or, if there is no Régie-Tech, the “StageStock Local” QR on the PC. Phone and computer on the same Wi‑Fi.',
+    'Point at the QR in Régie-Tech (Stock → CatTrack integration) or, if there is no Régie-Tech, the “StageStock Local” QR on the PC. Prefer the same Wi‑Fi for the first pairing. Later, on 4G, CATRACK opens the tunnel by itself (Android VPN permission once).'
   'onboarding.scanPairingWrongQr':
     'This is not a pairing QR. In Régie-Tech: Stock → CatTrack integration. Without Régie-Tech: open “StageStock Local” on the PC and scan the /pair page QR.',
   'onboarding.pairingSuccess': 'Phone connected to the server',
