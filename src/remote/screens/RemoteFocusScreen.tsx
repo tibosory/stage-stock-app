@@ -186,24 +186,25 @@ export default function RemoteFocusScreen() {
       </View>
     );
 
+  const toucheGros = tablette;
   const touchesFocus = (
-    <View style={paysage ? styles.touchesCol : styles.touches}>
-      <ConsoleKey gros flex label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
-      <ConsoleKey gros flex label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
-      <ConsoleKey gros flex label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
-      <ConsoleKey gros flex label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
-      <ConsoleKey gros flex label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
-      <ConsoleKey gros flex label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
-      <ConsoleKey gros flex label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
+    <View style={tablette ? styles.touchesCol : styles.touches}>
+      <ConsoleKey gros={toucheGros} flex label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
+      <ConsoleKey gros={toucheGros} flex label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
+      <ConsoleKey gros={toucheGros} flex label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
+      <ConsoleKey gros={toucheGros} flex label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
+      <ConsoleKey gros={toucheGros} flex label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
+      <ConsoleKey gros={toucheGros} flex label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
+      <ConsoleKey gros={toucheGros} flex label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
       <ConsoleKey
-        gros
+        gros={toucheGros}
         flex
         label={selectionVerrouillee ? R.verrouOn : R.verrou}
         lit={selectionVerrouillee}
         litColor={rt.info}
         onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
       />
-      <ConsoleKey gros flex variant="stop" label={R.extinction} onPress={extinction} />
+      <ConsoleKey gros={toucheGros} flex variant="stop" label={R.extinction} onPress={extinction} />
     </View>
   );
 
@@ -235,7 +236,6 @@ export default function RemoteFocusScreen() {
               <ConsoleKey gros flex label={R.minus} disabled={lectureSeule} onPress={() => commanderTouche('minus')} />
               <ConsoleKey gros flex label={R.plus} disabled={lectureSeule} onPress={() => commanderTouche('plus')} />
             </View>
-            {tablette ? null : <View style={styles.touchesPhonePaysage}>{touchesFocus}</View>}
           </View>
           {tablette ? <View style={styles.keysCol}>{touchesFocus}</View> : null}
         </View>
@@ -260,9 +260,9 @@ export default function RemoteFocusScreen() {
           ) : (
             <Text style={styles.absent}>{R.paramAbsent}</Text>
           )}
-          <View style={styles.touchesPortrait}>{touchesFocus}</View>
         </View>
       )}
+      {tablette ? null : <View style={styles.touchesSousPad}>{touchesFocus}</View>}
 
       {a('pan') && a('tilt')
         ? encodersPouces
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   keysCol: { width: 152, flexShrink: 0, minHeight: 0 },
   touches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   touchesCol: { flex: 1, flexDirection: 'column', gap: 6 },
-  touchesPortrait: { flexGrow: 0 },
+  touchesSousPad: { flexGrow: 0, paddingHorizontal: 8, paddingBottom: 4 },
   plusRow: { flexDirection: 'row', gap: 8, flexGrow: 0, minHeight: 52 },
   pouces: {
     flex: 0.9,
