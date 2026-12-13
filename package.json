@@ -1,6 +1,6 @@
 {
   "name": "stage-stock",
-  "version": "1.0.70",
+  "version": "1.0.71",
   "main": "expo/AppEntry.js",
   "expo": {
     "doctor": {

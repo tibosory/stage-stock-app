@@ -182,6 +182,8 @@ function couches_et_vu() {
   const c = couchesMix(72, 8);
   assert.equal(c.length, 9);
   assert.equal(c[0]!.libelle, '1–8');
+  assert.equal(couchesMix(72, 8, 'CH')[0]!.libelle, 'CH 1–8');
+  assert.equal(couchesMix(48, 8, 'MIX')[1]!.libelle, 'MIX 9–16');
   assert.equal(c[8]!.debut, 65);
   assert.equal(c[8]!.fin, 72);
   assert.equal(couchesMix(24, 8).length, 3);

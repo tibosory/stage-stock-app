@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { poserOrientationMix } from '../adapters/nativeUdp';
 import { haVersPercent, panVersPercent, percentVersHa, percentVersPan } from '../adapters/yamaha-dm7/fader';
 import { ConsoleKey } from '../../components/ConsoleKey';
+import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
 import { AudioVuMeter } from '../components/AudioVuMeter';
@@ -85,14 +86,27 @@ export default function AudioMixScreen() {
         disabled={perdu}
         onChange={p => commanderPanVoie(selected.n, percentVersPan(p))}
       />
-      <ConsoleKey
-        label={A.eq}
-        compact={disp.compact}
-        onPress={() => {
-          setVoieSel(selected.n);
-          nav.navigate('AudioEq', { voie: selected.n });
-        }}
-      />
+      <View style={styles.keyRow}>
+        <View style={styles.keyCell}>
+          <ConsoleKey
+            label={A.eq}
+            compact={disp.compact}
+            flex
+            onPress={() => {
+              setVoieSel(selected.n);
+              nav.navigate('AudioEq', { voie: selected.n });
+            }}
+          />
+        </View>
+        <View style={styles.keyCell}>
+          <ConsoleKey
+            label={A.monitor}
+            compact={disp.compact}
+            flex
+            onPress={() => nav.navigate('AudioMonitor')}
+          />
+        </View>
+      </View>
     </View>
   ) : null;
 
@@ -100,26 +114,11 @@ export default function AudioMixScreen() {
     <AudioSafe>
       <AudioHeader compact title={A.mix} subtitle={`${session.host} · ${page + 1}/${maxPage + 1}`} />
       <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        style={styles.couchesScroll}
-        contentContainerStyle={styles.couches}
-        accessibilityLabel={A.couches}
-      >
-        {couchesMix(voies.length, disp.tranches).map(c => (
-          <Pressable
-            key={c.page}
-            onPress={() => setPage(c.page)}
-            style={[styles.couche, page === c.page && styles.coucheOn]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: page === c.page }}
-            accessibilityLabel={`${A.couches} ${c.libelle}`}
-          >
-            <Text style={[styles.coucheTxt, page === c.page && styles.coucheTxtOn]}>{c.libelle}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <AudioCouches
+        couches={couchesMix(voies.length, disp.tranches, A.coucheCh)}
+        page={page}
+        onPage={setPage}
+      />
       <View style={[styles.deck, !disp.paysage && styles.deckPortrait]}>
         <View style={styles.strips}>
           {slice.map(v => (
@@ -231,22 +230,6 @@ function VoieStrip({
 const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
-  couchesScroll: { flexGrow: 0, flexShrink: 0, maxHeight: 44 },
-  couches: { gap: 6, paddingHorizontal: 10, paddingVertical: 4, alignItems: 'center' },
-  couche: {
-    minHeight: 36,
-    minWidth: 56,
-    paddingHorizontal: 10,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: at.slot,
-    backgroundColor: at.strip,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  coucheOn: { borderColor: at.selLit, backgroundColor: '#1a2430' },
-  coucheTxt: { color: at.secondary, fontWeight: '800', fontSize: 13, fontVariant: ['tabular-nums'] },
-  coucheTxtOn: { color: at.text },
   faderRow: { flex: 1, minHeight: 120, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
   deck: { flex: 1, minHeight: 0, flexDirection: 'row' },
   deckPortrait: { flexDirection: 'column' },

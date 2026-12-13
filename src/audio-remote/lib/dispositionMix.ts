@@ -67,8 +67,8 @@ export type CoucheMix = {
   libelle: string;
 };
 
-/** Couches de voies : 1–8, 9–16… selon le nombre de tranches visibles. */
-export function couchesMix(nbVoies: number, tranches: number): CoucheMix[] {
+/** Couches type console : CH 1–8, MIX 1–8… */
+export function couchesMix(nbVoies: number, tranches: number, prefix = ''): CoucheMix[] {
   const t = Math.max(1, Math.round(tranches));
   const n = Math.max(0, Math.round(nbVoies));
   if (n === 0) return [];
@@ -77,11 +77,12 @@ export function couchesMix(nbVoies: number, tranches: number): CoucheMix[] {
   for (let i = 0; i < pages; i++) {
     const debut = i * t + 1;
     const fin = Math.min(n, (i + 1) * t);
+    const num = debut === fin ? `${debut}` : `${debut}–${fin}`;
     out.push({
       page: i,
       debut,
       fin,
-      libelle: debut === fin ? `${debut}` : `${debut}–${fin}`,
+      libelle: prefix ? `${prefix} ${num}` : num,
     });
   }
   return out;

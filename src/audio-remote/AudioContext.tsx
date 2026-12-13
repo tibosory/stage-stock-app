@@ -68,6 +68,7 @@ type Ctx = {
   commanderDepart: (voie: number, mix: number, entier: number) => void;
   commanderDepartOn: (voie: number, mix: number, on: boolean) => void;
   commanderDepartPre: (voie: number, mix: number, pre: boolean) => void;
+  commanderDepartPan: (voie: number, mix: number, pan: number) => void;
   commanderFaderDca: (n: number, entier: number) => void;
   commanderOnDca: (n: number, on: boolean) => void;
   commanderPeqOn: (voie: number, on: boolean) => void;
@@ -141,6 +142,12 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       void clientRef.current?.setInt(P.inchToMixLevel, voie, v, mix).catch(() => undefined);
     })
   );
+  const debDepPan = useRef(
+    creerDebounce<{ voie: number; mix: number; v: number }>(40, ({ voie, mix, v }) => {
+      if (!peutEnvoyer()) return;
+      void clientRef.current?.setInt(P.inchToMixPan, voie, v, mix).catch(() => undefined);
+    })
+  );
   const debPeq = useRef(
     creerDebounce<{ voie: number; bande: number; kind: 'freq' | 'gain' | 'q'; v: number }>(40, p => {
       if (!peutEnvoyer()) return;
@@ -156,6 +163,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     debMix.current.cancel();
     debDca.current.cancel();
     debDep.current.cancel();
+    debDepPan.current.cancel();
     debPeq.current.cancel();
   }, []);
 
@@ -318,6 +326,10 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     if (peutEnvoyer()) void clientRef.current?.setInt(P.inchToMixPrePost, voie, pre ? 1 : 0, mix).catch(() => undefined);
   }, [peutEnvoyer]);
 
+  const commanderDepartPan = useCallback((voie: number, mix: number, pan: number) => {
+    if (peutEnvoyer()) debDepPan.current.push({ voie, mix, v: pan });
+  }, [peutEnvoyer]);
+
   const commanderFaderDca = useCallback((n: number, entier: number) => {
     setDcas(list => list.map(v => (v.n === n ? { ...v, fader: entier } : v)));
     if (peutEnvoyer()) debDca.current.push({ n, v: entier });
@@ -394,6 +406,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       commanderDepart,
       commanderDepartOn,
       commanderDepartPre,
+      commanderDepartPan,
       commanderFaderDca,
       commanderOnDca,
       commanderPeqOn,
@@ -428,6 +441,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       commanderDepart,
       commanderDepartOn,
       commanderDepartPre,
+      commanderDepartPan,
       commanderFaderDca,
       commanderOnDca,
       commanderPeqOn,
