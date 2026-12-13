@@ -723,11 +723,11 @@ const fr: Dict = {
   'network.tunnel.missing':
     'Pas de tunnel 4G sur ce téléphone. Ne cherchez pas le Wi‑Fi. Scannez le QR Régie-Tech → Stock → Nouveau téléphone (l’écran doit afficher l’adresse du tunnel).',
   'network.tunnel.refused':
-    'Android a refusé le VPN. Autorisez CATRACK quand il le demande, et coupez l’application WireGuard (une seule VPN à la fois).',
+    'Android a refusé le VPN. Autorisez CATRACK quand il le demande, et coupez Tailscale et l’application WireGuard (une seule VPN à la fois).',
   'network.tunnel.error':
     'Le tunnel n’atteint pas le serveur. Sur la box : rediriger UDP 32181 vers l’IP LAN du serveur. Ne pas ouvrir 8080 ni 8091. Puis rescanner le QR.',
   'network.tunnel.waitingVpn':
-    'Autorisez le VPN CATRACK si Android le demande. Coupez l’application WireGuard (une seule VPN à la fois).',
+    'Autorisez le VPN CATRACK si Android le demande. Coupez Tailscale et l’application WireGuard (une seule VPN à la fois).',
   'network.tunnel.needWifi':
     'Premier jumelage : activez le Wi-Fi (même réseau que le PC — icône Wi-Fi, pas seulement 5G). Rechargez Régie-Tech → Stock (F5), puis scannez. Ensuite le tunnel marchera en 4G/5G.',
   'network.hideManual': 'Masquer la saisie manuelle',
@@ -2979,11 +2979,11 @@ const en: Dict = {
   'network.tunnel.missing':
     'No 4G tunnel on this phone. Do not search Wi-Fi. Scan the QR from Régie-Tech → Stock → New phone (the screen must show the tunnel address).',
   'network.tunnel.refused':
-    'Android refused the VPN. Allow CATRACK when asked, and turn off the WireGuard app (only one VPN at a time).',
+    'Android refused the VPN. Allow CATRACK when asked, and turn Tailscale and the WireGuard app off (only one VPN at a time).',
   'network.tunnel.error':
     'The tunnel did not reach the server. On the internet box, forward UDP 32181 to the server LAN IP. Do not open 8080 or 8091. Then scan the QR again.',
   'network.tunnel.waitingVpn':
-    'Allow the CATRACK VPN if Android asks. Turn off the WireGuard app (only one VPN at a time).',
+    'Allow the CATRACK VPN if Android asks. Turn Tailscale and the WireGuard app off (only one VPN at a time).',
   'network.tunnel.needWifi':
     'First pairing: turn on Wi-Fi (same network as the PC — Wi-Fi icon, not 5G only). Reload Régie-Tech → Stock (F5), then scan. After that the tunnel works on 4G/5G.',
   'network.hideManual': 'Hide manual input',

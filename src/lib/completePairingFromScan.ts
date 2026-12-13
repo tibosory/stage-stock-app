@@ -17,7 +17,6 @@ import { setServerPairingVerified } from './workspaceOnboardingStorage';
 import { toUserFriendlyNetworkMessage } from './userFriendlyNetworkError';
 import { hasLocalSyncApiKey } from './serverAuthHeaders';
 import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
-import { cleEchecTunnel } from './tunnel4gConsigne';
 import { fetchWireGuardFromPairingBase } from './wireguardProfile';
 import { getStoredWireGuardProfile, setStoredWireGuardProfile } from './wireguardProfileStorage';
 import { tForLanguage, type AppLanguage } from '../i18n/strings';
@@ -119,21 +118,6 @@ export async function completePairingFromScan(
     };
   }
 
-  // Profil WireGuard : QR d’abord, sinon GET /pair/wg.json (LAN).
-  if (!(await getStoredWireGuardProfile())) {
-    const fetched = await fetchWireGuardFromPairingBase(baseUrl);
-    if (fetched) await setStoredWireGuardProfile(fetched);
-  }
-  // Demande VPN seulement si un profil existe. Sans profil, on ne bloque pas le
-  // jumelage Wi-Fi (l’ancienne alerte « Wi-Fi obligatoire » était un faux diagnostic).
-  let wg = await ensureWireGuardIfNeeded();
-  if (wg === 'refused') {
-    return {
-      kind: 'error',
-      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
-      message: tForLanguage(language, 'network.tunnel.refused'),
-    };
-  }
   const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };
   let ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
   if (!ping.ok) {
@@ -151,16 +135,37 @@ export async function completePairingFromScan(
     }
   }
   if (!ping.ok) {
-    const tunnelMsg = wg === 'error' ? cleEchecTunnel(wg) : null;
     return {
       kind: 'error',
       title: language === 'en' ? 'Server not reachable' : 'Serveur injoignable',
-      message: tunnelMsg
-        ? tForLanguage(language, tunnelMsg)
-        : unreachableMessage(language, ping.testedBase, 'timeout') +
-          (language === 'en'
-            ? '\n\nTurn Tailscale off during pairing (only one VPN).'
-            : '\n\nCoupez Tailscale pendant le jumelage (une seule VPN à la fois).'),
+      message:
+        unreachableMessage(language, ping.testedBase, 'timeout') +
+        (language === 'en'
+          ? '\n\nTurn Tailscale off during pairing (only one VPN).'
+          : '\n\nCoupez Tailscale pendant le jumelage (une seule VPN à la fois).'),
+    };
+  }
+
+  // LAN OK : on récupère le profil puis on demande le VPN (même en Wi-Fi).
+  const wgBase = ping.testedBase || baseUrl;
+  if (!(await getStoredWireGuardProfile())) {
+    const fetched = await fetchWireGuardFromPairingBase(wgBase);
+    if (fetched) await setStoredWireGuardProfile(fetched);
+  }
+  let wg = await ensureWireGuardIfNeeded();
+  if (wg === 'missing' || wg === 'error') {
+    await new Promise(r => setTimeout(r, 500));
+    if (!(await getStoredWireGuardProfile())) {
+      const fetched = await fetchWireGuardFromPairingBase(wgBase);
+      if (fetched) await setStoredWireGuardProfile(fetched);
+    }
+    wg = await ensureWireGuardIfNeeded();
+  }
+  if (wg === 'refused') {
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: tForLanguage(language, 'network.tunnel.refused'),
     };
   }
 

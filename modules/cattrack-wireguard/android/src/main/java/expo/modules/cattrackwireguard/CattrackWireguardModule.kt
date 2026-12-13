@@ -11,6 +11,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.BufferedReader
@@ -38,6 +39,15 @@ class CattrackWireguardModule : Module() {
       ?: throw IllegalStateException("Application indisponible.")
   }
 
+  private suspend fun waitActivity(): Activity {
+    repeat(25) {
+      val a = appContext.currentActivity
+      if (a != null) return a
+      delay(80)
+    }
+    throw IllegalStateException("Ouvrez CATRACK au premier plan pour autoriser le tunnel.")
+  }
+
   private fun backend(): GoBackend {
     val existing = backend
     if (existing != null) return existing
@@ -50,8 +60,7 @@ class CattrackWireguardModule : Module() {
     Name("CattrackWireguard")
 
     AsyncFunction("prepare") Coroutine { ->
-      val activity = appContext.currentActivity
-        ?: throw IllegalStateException("Ouvrez CATRACK au premier plan pour autoriser le tunnel.")
+      val activity = waitActivity()
       val intent = VpnService.prepare(activity)
       if (intent == null) {
         return@Coroutine "ready"
