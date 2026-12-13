@@ -7,6 +7,7 @@ import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
+import { AudioTranche } from '../components/AudioTranche';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
@@ -67,6 +68,7 @@ export default function AudioDcaScreen() {
             width={disp.stripW}
             perdu={perdu}
             compact={disp.compact}
+            faderMinH={disp.faderMinH}
             onFader={v => commanderFaderDca(d.n, v)}
             onOn={() => commanderOnDca(d.n, !d.on)}
           />
@@ -82,6 +84,7 @@ function DcaStrip({
   width,
   perdu,
   compact,
+  faderMinH,
   onFader,
   onOn,
 }: {
@@ -89,75 +92,53 @@ function DcaStrip({
   width: number;
   perdu: boolean;
   compact: boolean;
+  faderMinH: number;
   onFader: (n: number) => void;
   onOn: () => void;
 }) {
   return (
-    <View style={[styles.strip, { width }]}>
-      <View style={[styles.colorBar, { backgroundColor: d.on ? at.faderFill : at.slot }]} />
-      <ConsoleKey
-        compact={compact}
-        label={d.on ? A.on : A.off}
-        lit={d.on}
-        litColor={at.onLit}
-        variant={d.on ? 'go' : 'stop'}
-        onPress={onOn}
-      />
-      <View style={[styles.faderRow, { minHeight: 160 }]}>
-        <AudioFader
-          label={A.fader}
-          value={d.fader}
-          vu={vuNiveauLocal(d.fader, d.on)}
-          gros
-          disabled={perdu}
-          onChange={onFader}
+    <AudioTranche
+      width={width}
+      hauteur={faderMinH}
+      n={d.n}
+      nom={d.nom}
+      keys={
+        <ConsoleKey
+          compact={compact}
+          flex
+          label={d.on ? A.on : A.off}
+          lit={d.on}
+          litColor={at.onLit}
+          variant={d.on ? 'go' : 'stop'}
+          onPress={onOn}
         />
-      </View>
-      <Text style={styles.num}>{d.n}</Text>
-      <Text style={styles.nom} numberOfLines={1}>
-        {d.nom}
-      </Text>
-    </View>
+      }
+    >
+      <AudioFader
+        nu
+        gros
+        label={A.fader}
+        value={d.fader}
+        vu={vuNiveauLocal(d.fader, d.on)}
+        disabled={perdu}
+        onChange={onFader}
+      />
+    </AudioTranche>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
-  faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
   strips: {
     flex: 1,
-    minHeight: 0,
+    minHeight: 180,
     minWidth: 0,
     flexDirection: 'row',
     justifyContent: 'space-evenly',
     alignItems: 'stretch',
     paddingHorizontal: 6,
     paddingBottom: 4,
-    gap: 6,
-  },
-  strip: {
-    flexGrow: 0,
-    flexShrink: 0,
-    minHeight: 0,
-    alignSelf: 'stretch',
-    backgroundColor: at.strip,
-    borderWidth: 1,
-    borderColor: at.slot,
-    borderRadius: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
     gap: 4,
-    alignItems: 'stretch',
-    overflow: 'visible',
   },
-  colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
-  num: {
-    color: at.text,
-    fontSize: 14,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-  },
-  nom: { color: at.secondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
 });

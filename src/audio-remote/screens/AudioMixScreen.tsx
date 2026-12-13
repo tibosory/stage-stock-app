@@ -8,6 +8,7 @@ import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
+import { AudioTranche } from '../components/AudioTranche';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
@@ -132,8 +133,6 @@ export default function AudioMixScreen() {
               sel={voieSel === v.n}
               perdu={perdu}
               compact={disp.compact}
-              keysEnRangee={disp.keysEnRangee}
-              keysUneRangee={disp.keysUneRangee}
               faderMinH={disp.faderMinH}
               onSel={() => setVoieSel(v.n)}
               onFader={entier => commanderFaderVoie(v.n, entier)}
@@ -142,7 +141,7 @@ export default function AudioMixScreen() {
             />
           ))}
         </View>
-        {inspector}
+        {disp.paysage || disp.inspectorPortrait ? inspector : null}
       </View>
       <AudioDock />
     </AudioSafe>
@@ -155,8 +154,6 @@ function VoieStrip({
   sel,
   perdu,
   compact,
-  keysEnRangee,
-  keysUneRangee,
   faderMinH,
   onSel,
   onFader,
@@ -168,140 +165,72 @@ function VoieStrip({
   sel: boolean;
   perdu: boolean;
   compact: boolean;
-  keysEnRangee: boolean;
-  keysUneRangee: boolean;
   faderMinH: number;
   onSel: () => void;
   onFader: (n: number) => void;
   onOn: () => void;
   onCue: () => void;
 }) {
-  const selBtn = (
-    <ConsoleKey
-      compact
-      flex={keysEnRangee}
-      label={A.sel}
-      lit={sel}
-      litColor={at.selLit}
-      onPress={onSel}
-    />
-  );
-  const cueBtn = (
-    <ConsoleKey
-      compact
-      flex={keysEnRangee}
-      label={A.cue}
-      lit={v.cue}
-      litColor={at.cueLit}
-      onPress={onCue}
-    />
-  );
-  const onBtn = (
-    <ConsoleKey
-      compact
-      flex={keysUneRangee || keysEnRangee}
-      label={v.on ? A.on : A.off}
-      lit={v.on}
-      litColor={at.onLit}
-      variant={v.on ? 'go' : 'stop'}
-      onPress={onOn}
-    />
-  );
   return (
-    <View style={[styles.strip, { width }, sel && styles.stripSel]}>
-      <View style={[styles.colorBar, { backgroundColor: sel ? at.selLit : at.faderFill }]} />
-      {keysUneRangee ? (
+    <AudioTranche
+      width={width}
+      hauteur={faderMinH}
+      sel={sel}
+      n={v.n}
+      nom={v.nom}
+      keys={
         <View style={styles.keyRow}>
-          <View style={styles.keyCell}>{selBtn}</View>
-          <View style={styles.keyCell}>{cueBtn}</View>
-          <View style={styles.keyCell}>{onBtn}</View>
-        </View>
-      ) : keysEnRangee ? (
-        <>
-          <View style={styles.keyRow}>
-            <View style={styles.keyCell}>{selBtn}</View>
-            <View style={styles.keyCell}>{cueBtn}</View>
+          <View style={styles.keyCell}>
+            <ConsoleKey compact={compact} flex label={A.sel} lit={sel} litColor={at.selLit} onPress={onSel} />
           </View>
-          {onBtn}
-        </>
-      ) : (
-        <>
-          {selBtn}
-          {cueBtn}
-          {onBtn}
-        </>
-      )}
-      <View style={[styles.faderRow, { minHeight: faderMinH }]}>
-        <AudioFader
-          label={A.fader}
-          value={v.fader}
-          vu={vuNiveauLocal(v.fader, v.on)}
-          gros
-          disabled={perdu}
-          onChange={onFader}
-        />
-      </View>
-      <Text style={styles.num}>{v.n}</Text>
-      <Text style={styles.nom} numberOfLines={1}>
-        {v.nom}
-      </Text>
-    </View>
+          <View style={styles.keyCell}>
+            <ConsoleKey compact={compact} flex label={A.cue} lit={v.cue} litColor={at.cueLit} onPress={onCue} />
+          </View>
+          <View style={styles.keyCell}>
+            <ConsoleKey
+              compact={compact}
+              flex
+              label={v.on ? A.on : A.off}
+              lit={v.on}
+              litColor={at.onLit}
+              variant={v.on ? 'go' : 'stop'}
+              onPress={onOn}
+            />
+          </View>
+        </View>
+      }
+    >
+      <AudioFader
+        nu
+        gros
+        label={A.fader}
+        value={v.fader}
+        vu={vuNiveauLocal(v.fader, v.on)}
+        disabled={perdu}
+        onChange={onFader}
+      />
+    </AudioTranche>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
-  faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
-  deck: { flex: 1, minHeight: 0, flexDirection: 'row' },
+  deck: { flex: 1, minHeight: 180, flexDirection: 'row' },
   deckPortrait: { flexDirection: 'column' },
   strips: {
     flex: 1,
-    minHeight: 0,
+    minHeight: 180,
     minWidth: 0,
     flexDirection: 'row',
     justifyContent: 'space-evenly',
     alignItems: 'stretch',
     paddingHorizontal: 6,
     paddingBottom: 4,
-    gap: 6,
-  },
-  strip: {
-    flexGrow: 0,
-    flexShrink: 0,
-    minHeight: 0,
-    alignSelf: 'stretch',
-    backgroundColor: at.strip,
-    borderWidth: 1,
-    borderColor: at.slot,
-    borderRadius: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
     gap: 4,
-    alignItems: 'stretch',
-    overflow: 'visible',
   },
-  stripSel: { borderColor: at.selLit },
-  colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
-  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch', flexGrow: 0, flexShrink: 0 },
+  keyRow: { flexDirection: 'row', gap: 3, alignSelf: 'stretch' },
   keyCell: { flex: 1, minWidth: 0 },
-  num: {
-    color: at.text,
-    fontSize: 14,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  nom: {
-    color: at.secondary,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'center',
-    flexGrow: 0,
-    flexShrink: 0,
-  },
   inspector: {
     flexShrink: 0,
     flexGrow: 0,

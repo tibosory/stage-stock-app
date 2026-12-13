@@ -13,8 +13,10 @@ export type MixDisposition = {
   keysEnRangee: boolean;
   /** SEL, CUE et ON sur une seule rangée (paysage bas). */
   keysUneRangee: boolean;
-  /** Hauteur mini réservée au fader (le reste peut se comprimer). */
+  /** Hauteur imposée de la piste (ne doit pas se comprimer). */
   faderMinH: number;
+  /** Inspecteur HA/Pan sous les faders (portrait haut seulement). */
+  inspectorPortrait: boolean;
 };
 
 export type BusDisposition = {
@@ -44,9 +46,22 @@ export function dispositionMix(largeur: number, hauteur: number): MixDisposition
   }
   const inner = Math.max(1, dispoStrips - 12 - GAP * Math.max(0, tranches - 1));
   const stripW = Math.max(minStrip, Math.min(maxStrip, Math.floor(inner / tranches)));
-  const chrome = paysage ? 148 : 240;
-  const faderMinH = Math.max(160, Math.min(220, h - chrome));
-  return { paysage, tranches, stripW, inspectorW, compact, keysEnRangee, keysUneRangee, faderMinH };
+  const chrome = paysage ? 132 : 188;
+  const faderMinH = paysage
+    ? Math.max(176, h - chrome)
+    : Math.max(240, Math.min(h - chrome, 480));
+  const inspectorPortrait = !paysage && h >= 780;
+  return {
+    paysage,
+    tranches,
+    stripW,
+    inspectorW,
+    compact,
+    keysEnRangee,
+    keysUneRangee,
+    faderMinH,
+    inspectorPortrait,
+  };
 }
 
 /** Grille de tous les bus Mix, entièrement visible (sans défilement). */

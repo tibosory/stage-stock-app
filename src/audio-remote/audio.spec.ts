@@ -159,7 +159,8 @@ function disposition_ecran() {
   assert.equal(telPaysage.paysage, true);
   assert.equal(telPaysage.keysEnRangee, true);
   assert.equal(telPaysage.keysUneRangee, true);
-  assert.ok(telPaysage.faderMinH >= 96);
+  assert.ok(telPaysage.faderMinH >= 176);
+  assert.equal(telPaysage.inspectorPortrait, false);
   assert.ok(telPaysage.inspectorW <= 180);
   assert.ok(telPaysage.stripW * telPaysage.tranches <= 780);
   assert.ok(telPaysage.compact);
@@ -171,8 +172,12 @@ function disposition_ecran() {
   const portrait = dispositionMix(390, 780);
   assert.equal(portrait.paysage, false);
   assert.equal(portrait.keysUneRangee, true);
-  assert.ok(portrait.faderMinH >= 160);
+  assert.ok(portrait.faderMinH >= 240);
+  assert.equal(portrait.inspectorPortrait, true);
   assert.ok(portrait.tranches <= 4);
+  const portraitCourt = dispositionMix(360, 640);
+  assert.ok(portraitCourt.faderMinH >= 240);
+  assert.equal(portraitCourt.inspectorPortrait, false);
 
   const busPaysage = dispositionBus(700, 140, 48);
   assert.equal(busPaysage.colonnes * busPaysage.lignes >= 48, true);

@@ -15,6 +15,8 @@ type Props = {
   echelle?: 'yamaha' | 'percent';
   /** VU local 0–100, dessiné sur la piste (pas un mètre console). */
   vu?: number;
+  /** Sans libellé ni valeur : la piste remplit la tranche. */
+  nu?: boolean;
 };
 
 const GRAD_V = [
@@ -53,6 +55,7 @@ export function AudioFader({
   gros,
   echelle = 'yamaha',
   vu,
+  nu,
 }: Props) {
   const pct = echelle === 'yamaha' ? faderVersPercent(value) : Math.max(0, Math.min(100, value));
   const vuP = Math.max(0, Math.min(100, vu ?? pct));
@@ -94,11 +97,11 @@ export function AudioFader({
 
   return (
     <View
-      style={[styles.wrap, vertical ? styles.wrapV : styles.wrapH]}
+      style={[styles.wrap, vertical ? (nu ? styles.wrapVNu : styles.wrapV) : styles.wrapH]}
       accessibilityLabel={`${label} ${lecture}`}
     >
-      <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, gros && styles.valueGros]}>{lecture}</Text>
+      {nu ? null : <Text style={styles.label}>{label}</Text>}
+      {nu ? null : <Text style={[styles.value, gros && styles.valueGros]}>{lecture}</Text>}
       <View
         ref={viewRef}
         onLayout={onLayout}
@@ -129,7 +132,8 @@ export function AudioFader({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 2 },
-  wrapV: { flex: 1, minWidth: 56, minHeight: 160, paddingHorizontal: 2 },
+  wrapV: { flex: 1, minWidth: 56, minHeight: 180, paddingHorizontal: 2 },
+  wrapVNu: { flex: 1, alignSelf: 'stretch', minHeight: 180, paddingTop: 34, paddingBottom: 36, paddingHorizontal: 2 },
   wrapH: { alignSelf: 'stretch', flexGrow: 0 },
   label: { color: at.secondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
   value: { color: at.text, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },

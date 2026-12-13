@@ -9,6 +9,7 @@ import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
+import { AudioTranche } from '../components/AudioTranche';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
@@ -139,21 +140,27 @@ export default function AudioMonitorScreen() {
     <AudioSafe>
       <AudioHeader compact title={A.monitor} subtitle={`${session.host} · MIX ${busMonitor}`} />
       <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
-      {disp.compact ? null : <Text style={styles.hint}>{A.sendsOnFader}</Text>}
-      <AudioCouches
-        couches={mixCouches}
-        page={pageMix}
-        onPage={n => {
-          setPageMix(n);
-          setBusMonitor(n * 8 + 1);
-        }}
-      />
-      <View style={styles.mixKeys}>
-        {mixSlice.map(m => (
+      {disp.compact ? null : (
+        <AudioCouches
+          couches={mixCouches}
+          page={pageMix}
+          onPage={n => {
+            setPageMix(n);
+            setBusMonitor(n * 8 + 1);
+          }}
+        />
+      )}
+      <ScrollView
+        horizontal
+        style={styles.mixKeysScroll}
+        contentContainerStyle={styles.mixKeys}
+        keyboardShouldPersistTaps="handled"
+      >
+        {(disp.compact ? mixs : mixSlice).map(m => (
           <Pressable
             key={m.n}
             onPress={() => setBusMonitor(m.n)}
-            style={[styles.mixKey, m.n === busMonitor && styles.mixKeyOn]}
+            style={[styles.mixKey, disp.compact && styles.mixKeyFix, m.n === busMonitor && styles.mixKeyOn]}
             accessibilityRole="button"
             accessibilityLabel={`Mix ${m.n}`}
             accessibilityState={{ selected: m.n === busMonitor }}
@@ -161,7 +168,7 @@ export default function AudioMonitorScreen() {
             <Text style={[styles.mixKeyTxt, m.n === busMonitor && styles.mixKeyTxtOn]}>{m.n}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       <AudioCouches
         couches={couchesMix(voies.length, disp.tranches, A.coucheCh)}
         page={page}
@@ -182,8 +189,6 @@ export default function AudioMonitorScreen() {
                 sel={voieSel === v.n}
                 perdu={perdu}
                 compact={disp.compact}
-                keysEnRangee={disp.keysEnRangee}
-                keysUneRangee={disp.keysUneRangee}
                 faderMinH={disp.faderMinH}
                 niveau={niv}
                 on={on}
@@ -207,7 +212,7 @@ export default function AudioMonitorScreen() {
             );
           })}
         </View>
-        {inspector}
+        {paysage || disp.inspectorPortrait ? inspector : null}
       </View>
       <AudioDock />
     </AudioSafe>
@@ -220,8 +225,6 @@ function SendStrip({
   sel,
   perdu,
   compact,
-  keysEnRangee,
-  keysUneRangee,
   faderMinH,
   niveau,
   on,
@@ -236,8 +239,6 @@ function SendStrip({
   sel: boolean;
   perdu: boolean;
   compact: boolean;
-  keysEnRangee: boolean;
-  keysUneRangee: boolean;
   faderMinH: number;
   niveau: number;
   on: boolean;
@@ -247,69 +248,52 @@ function SendStrip({
   onOn: () => void;
   onPre: () => void;
 }) {
-  const selBtn = (
-    <ConsoleKey compact={compact} flex={keysEnRangee} label={A.sel} lit={sel} litColor={at.selLit} onPress={onSel} />
-  );
-  const preBtn = (
-    <ConsoleKey
-      compact={compact}
-      flex={keysEnRangee}
-      label={pre ? A.pre : A.post}
-      lit={pre}
-      litColor={at.info}
-      onPress={onPre}
-    />
-  );
-  const onBtn = (
-    <ConsoleKey
-      compact={compact}
-      flex={keysUneRangee || keysEnRangee}
-      label={on ? A.on : A.off}
-      lit={on}
-      litColor={at.onLit}
-      variant={on ? 'go' : 'stop'}
-      onPress={onOn}
-    />
-  );
   return (
-    <View style={[styles.strip, { width }, sel && styles.stripSel]}>
-      <View style={[styles.colorBar, { backgroundColor: sel ? at.selLit : at.faderFill }]} />
-      {keysUneRangee ? (
+    <AudioTranche
+      width={width}
+      hauteur={faderMinH}
+      sel={sel}
+      n={v.n}
+      nom={v.nom}
+      keys={
         <View style={styles.keyRow}>
-          <View style={styles.keyCell}>{selBtn}</View>
-          <View style={styles.keyCell}>{preBtn}</View>
-          <View style={styles.keyCell}>{onBtn}</View>
-        </View>
-      ) : keysEnRangee ? (
-        <>
-          <View style={styles.keyRow}>
-            <View style={styles.keyCell}>{selBtn}</View>
-            <View style={styles.keyCell}>{preBtn}</View>
+          <View style={styles.keyCell}>
+            <ConsoleKey compact={compact} flex label={A.sel} lit={sel} litColor={at.selLit} onPress={onSel} />
           </View>
-          {onBtn}
-        </>
-      ) : (
-        <>
-          {selBtn}
-          {preBtn}
-          {onBtn}
-        </>
-      )}
-      <View style={[styles.faderRow, { minHeight: faderMinH }]}>
-        <AudioFader
-          label={A.departs}
-          value={niveau}
-          vu={vuNiveauLocal(niveau, on)}
-          gros
-          disabled={perdu}
-          onChange={onFader}
-        />
-      </View>
-      <Text style={styles.num}>{v.n}</Text>
-      <Text style={styles.nom} numberOfLines={1}>
-        {v.nom}
-      </Text>
-    </View>
+          <View style={styles.keyCell}>
+            <ConsoleKey
+              compact={compact}
+              flex
+              label={pre ? A.pre : A.post}
+              lit={pre}
+              litColor={at.info}
+              onPress={onPre}
+            />
+          </View>
+          <View style={styles.keyCell}>
+            <ConsoleKey
+              compact={compact}
+              flex
+              label={on ? A.on : A.off}
+              lit={on}
+              litColor={at.onLit}
+              variant={on ? 'go' : 'stop'}
+              onPress={onOn}
+            />
+          </View>
+        </View>
+      }
+    >
+      <AudioFader
+        nu
+        gros
+        label={A.departs}
+        value={niveau}
+        vu={vuNiveauLocal(niveau, on)}
+        disabled={perdu}
+        onChange={onFader}
+      />
+    </AudioTranche>
   );
 }
 
@@ -317,17 +301,18 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
   hint: { color: at.secondary, fontSize: 12, fontWeight: '700', paddingHorizontal: 12, marginBottom: 4 },
+  mixKeysScroll: { flexGrow: 0, flexShrink: 0, maxHeight: 40 },
   mixKeys: {
     flexDirection: 'row',
-    flexGrow: 0,
-    flexShrink: 0,
     gap: 4,
     paddingHorizontal: 8,
-    paddingBottom: 4,
+    paddingBottom: 2,
+    alignItems: 'center',
   },
+  mixKeyFix: { flexGrow: 0, flexShrink: 0, width: 36, minWidth: 36 },
   mixKey: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 32,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: at.slot,
@@ -338,47 +323,21 @@ const styles = StyleSheet.create({
   mixKeyOn: { backgroundColor: at.accentSoft, borderColor: at.accent },
   mixKeyTxt: { color: at.secondary, fontWeight: '800', fontVariant: ['tabular-nums'] },
   mixKeyTxtOn: { color: at.text },
-  deck: { flex: 1, minHeight: 0, flexDirection: 'row' },
+  deck: { flex: 1, minHeight: 180, flexDirection: 'row' },
   deckPortrait: { flexDirection: 'column' },
   strips: {
     flex: 1,
-    minHeight: 0,
+    minHeight: 180,
     minWidth: 0,
     flexDirection: 'row',
     justifyContent: 'space-evenly',
     alignItems: 'stretch',
     paddingHorizontal: 6,
     paddingBottom: 4,
-    gap: 6,
-  },
-  strip: {
-    flexGrow: 0,
-    flexShrink: 0,
-    minHeight: 0,
-    alignSelf: 'stretch',
-    backgroundColor: at.strip,
-    borderWidth: 1,
-    borderColor: at.slot,
-    borderRadius: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
     gap: 4,
-    alignItems: 'stretch',
-    overflow: 'visible',
   },
-  stripSel: { borderColor: at.selLit },
-  colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
-  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch', flexGrow: 0, flexShrink: 0 },
+  keyRow: { flexDirection: 'row', gap: 3, alignSelf: 'stretch' },
   keyCell: { flex: 1, minWidth: 0 },
-  faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
-  num: {
-    color: at.text,
-    fontSize: 14,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-  },
-  nom: { color: at.secondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
   inspector: {
     flexShrink: 0,
     flexGrow: 0,
