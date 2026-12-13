@@ -39,12 +39,12 @@ export function pairingSuccessDetail(
   const url = baseUrl ? `\n\n${baseUrl}` : '';
   if (tunnel === 'up' || tunnel === 'skipped') {
     return language === 'en'
-      ? `Server connected. CATRACK 4G tunnel is on (key icon in the status bar).${url}`
-      : `Serveur connecté. Tunnel 4G CATRACK actif (icône clé en haut de l’écran).${url}`;
+      ? `Server connected. Off Wi‑Fi, CATRACK uses the 4G tunnel (key icon at the top of the screen).${url}`
+      : `Serveur connecté. Hors Wi‑Fi, CATRACK utilise le tunnel 4G (icône clé en haut de l’écran).${url}`;
   }
   return language === 'en'
-    ? `Server connected. If Android did not ask for VPN: Settings → Network → VPN → revoke CATRACK, turn Tailscale off, scan again.${url}`
-    : `Serveur connecté. Si Android n’a pas demandé le VPN : Paramètres → Réseau → VPN → révoquer CATRACK, coupez Tailscale, rescannez.${url}`;
+    ? `Server connected on Wi‑Fi. Off site, allow CATRACK when Android asks (only one VPN at a time).${url}`
+    : `Serveur connecté en Wi‑Fi. Hors salle, autorisez CATRACK si Android le demande (une seule connexion VPN à la fois).${url}`;
 }
 
 function loopbackMessage(language: AppLanguage): string {
@@ -104,8 +104,8 @@ export async function completePairingFromScan(
       title: language === 'en' ? 'Wrong QR address' : 'Mauvaise adresse dans le QR',
       message:
         language === 'en'
-          ? 'This QR uses a Docker address the phone cannot reach. In Régie-Tech: Stock → New phone, then scan that QR (address must start with 192.168… or 10…). Turn Tailscale off.'
-          : 'Ce QR utilise une adresse Docker que le téléphone ne peut pas joindre. Dans Régie-Tech : Stock → Nouveau téléphone, puis scannez ce QR (l’adresse doit commencer par 192.168… ou 10…). Coupez Tailscale.',
+          ? 'This QR uses an address the phone cannot reach. In Régie-Tech: Stock → New phone, then scan that QR. Turn other VPNs off.'
+          : 'Ce QR n’est pas joignable depuis le téléphone. Dans Régie-Tech : Stock → Nouveau téléphone, puis scannez ce QR. Coupez les autres VPN.',
     };
   }
 
@@ -175,8 +175,8 @@ export async function completePairingFromScan(
         title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
         message:
           language === 'en'
-            ? 'No 4G tunnel keys on this phone. Turn Wi‑Fi on (same network as the PC), open Régie-Tech → Stock → New phone, reload (F5), scan that QR. Turn the WireGuard/Tailscale apps off first.'
-            : 'Pas de clés tunnel 4G sur ce téléphone. Activez le Wi‑Fi (même réseau que le PC), ouvrez Régie-Tech → Stock → Nouveau téléphone, rechargez (F5), scannez ce QR. Coupez d’abord les apps WireGuard et Tailscale.',
+            ? 'No 4G tunnel on this phone. Turn Wi‑Fi on (same network as the PC), open Régie-Tech → Stock → New phone, reload, scan that QR. Turn other VPNs off first.'
+            : 'Pas de tunnel 4G sur ce téléphone. Activez le Wi‑Fi (même réseau que le PC), ouvrez Régie-Tech → Stock → Nouveau téléphone, rechargez, scannez ce QR. Coupez d’abord les autres VPN.',
       };
     }
     return {
@@ -236,8 +236,8 @@ export async function completePairingFromScan(
       title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
       message:
         language === 'en'
-          ? `No tunnel profile on the phone. On Wi‑Fi, open in the phone browser: ${testUrl} (must show wgk / wga). Then scan the Stock QR again. Turn the WireGuard app off.`
-          : `Pas de profil tunnel sur ce téléphone. En Wi‑Fi, ouvrez dans le navigateur du téléphone : ${testUrl} (doit afficher wgk / wga). Puis rescannez le QR Stock. Coupez l’app WireGuard.`,
+          ? `No 4G tunnel on this phone. On Wi‑Fi, scan the Stock QR again (same network as the PC). Turn other VPNs off.`
+          : `Pas de tunnel 4G sur ce téléphone. En Wi‑Fi, rescannez le QR Stock (même réseau que le PC). Coupez les autres VPN.`,
     };
   }
   if (wg !== 'up' && wg !== 'skipped') {

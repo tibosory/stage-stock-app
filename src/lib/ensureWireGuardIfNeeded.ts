@@ -90,14 +90,14 @@ export async function ensureTunnelHorsLigne(): Promise<{
     return {
       result: 'missing',
       messageFr:
-        'Le module VPN n’est pas dans cette app. Réinstallez CATRACK Pro 1.0.61 (Stock ou Bureau).',
+        'Le tunnel 4G n’est pas dans cette version. Réinstallez CATRACK Pro (Stock ou Bureau).',
     };
   }
   if (consent === 'refused') {
     return {
       result: 'refused',
       messageFr:
-        'Android a refusé le VPN CATRACK. Autorisez-le, coupez Tailscale / WireGuard, et désactivez « VPN toujours activé ».',
+        'Android a refusé le tunnel CATRACK. Autorisez-le, et coupez les autres VPN du téléphone (une seule à la fois).',
     };
   }
   if (!(await getStoredWireGuardProfile())) {
@@ -108,21 +108,21 @@ export async function ensureTunnelHorsLigne(): Promise<{
     return {
       result,
       messageFr:
-        'Pas de tunnel 4G sur ce téléphone. En Wi‑Fi : boutons Scanner le QR (page Stock), pas « Connexion automatique ». Coupez l’app WireGuard, puis scannez.',
+        'Pas de tunnel 4G sur ce téléphone. En Wi‑Fi, utilisez « Scanner le QR d’appairage » (page Stock), pas « Connexion automatique ».',
     };
   }
   if (result === 'refused') {
     return {
       result,
       messageFr:
-        'Android a refusé le VPN CATRACK. Autorisez-le et coupez Tailscale (une seule VPN).',
+        'Android a refusé le tunnel CATRACK. Autorisez-le et coupez les autres VPN (une seule à la fois).',
     };
   }
   if (result === 'error') {
     return {
       result,
       messageFr:
-        'Le tunnel 4G ne joint pas le serveur. Vérifiez Freebox UDP 32181 → PC, puis rescanez le QR en Wi‑Fi.',
+        'Le tunnel 4G n’atteint pas le serveur. Rescannez le QR en Wi‑Fi, puis réessayez hors salle.',
     };
   }
   return { result, messageFr: null };

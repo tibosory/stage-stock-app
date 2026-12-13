@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { Alert, Linking } from 'react-native';
-import { completePairingFromScan } from '../lib/completePairingFromScan';
+import {
+  completePairingFromScan,
+  pairingSuccessDetail,
+} from '../lib/completePairingFromScan';
 import { useConnection } from '../context/ConnectionContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -25,9 +28,7 @@ export function PairingDeepLinkSubscriber() {
       if (outcome.kind === 'success') {
         Alert.alert(
           language === 'en' ? 'Pairing' : 'Jumelage',
-          language === 'en'
-            ? `Server connected. Tunnel: ${outcome.tunnel}.`
-            : `Serveur connecté. Tunnel : ${outcome.tunnel}.`
+          pairingSuccessDetail(language, outcome.tunnel, outcome.baseUrl)
         );
         return;
       }

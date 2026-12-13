@@ -92,7 +92,7 @@ export async function runForegroundInventorySync(): Promise<void> {
         notifyForegroundSyncIssue(
           title,
           result.error ??
-            'Le serveur local ne répond pas. Vérifiez que le PC est allumé, sur le même Wi‑Fi ou Tailscale, puis ouvrez Connexion pour tester.'
+            'Le serveur ne répond pas. Vérifiez que le PC est allumé, le Wi‑Fi (même réseau) ou le tunnel 4G CATRACK, puis ouvrez Lien pour tester.'
         );
       } else if (backendMode === 'supabase') {
         const projectUrl = getEffectiveSupabaseUrlForDisplay();

@@ -588,16 +588,16 @@ const fr: Dict = {
   'network.accueilpro.statusSkipped': 'Ignoré',
   'network.backendMode.title': 'Backend de données',
   'network.backendMode.submenuTitle': 'Comment voulez-vous synchroniser ?',
-  'network.backendMode.workLocal': 'Serveur local sur PC (Wi‑Fi ou Tailscale)',
+  'network.backendMode.workLocal': 'Serveur de la régie (Wi‑Fi ou 4G)',
   'network.backendMode.workSupabase': 'Cloud Supabase (Internet)',
   'network.backendMode.sectionLocal': 'Connexion au PC serveur',
   'network.backendMode.sectionSupabase': 'Connexion au cloud Supabase',
   'network.backendMode.hint':
     'Choisissez une seule option pour toute l’équipe. L’inventaire, les prêts et Accueil Pro suivront ce choix. Les deux modes ne fonctionnent pas en même temps.',
-  'network.backendMode.local': 'Serveur local + Tailscale',
+  'network.backendMode.local': 'Serveur de la régie',
   'network.backendMode.supabase': 'Supabase (cloud)',
   'network.backendMode.localDetail':
-    'Vos données passent par un PC installé dans votre organisation. Idéal en salle : même Wi‑Fi, ou Tailscale pour travailler ailleurs.',
+    'Vos données restent sur le serveur de la régie. En salle : même Wi‑Fi. Hors salle (4G / 5G) : CATRACK ouvre le tunnel tout seul après le jumelage.',
   'network.backendMode.supabaseDetail':
     'Vos données passent par un projet Supabase sur Internet. Aucun PC serveur n’est nécessaire pour la synchronisation.',
   'network.backendMode.apiMissing': 'Aucune adresse serveur : installez le PC, jumelez avec le QR, ou saisissez l’adresse ci-dessous.',
@@ -723,11 +723,11 @@ const fr: Dict = {
   'network.tunnel.missing':
     'Pas de tunnel 4G sur ce téléphone. Ne cherchez pas le Wi‑Fi. Scannez le QR Régie-Tech → Stock → Nouveau téléphone (l’écran doit afficher l’adresse du tunnel).',
   'network.tunnel.refused':
-    'Android a refusé le VPN. Autorisez CATRACK quand il le demande, et coupez Tailscale et l’application WireGuard (une seule VPN à la fois).',
+    'Android a refusé le tunnel. Autorisez CATRACK quand il le demande, et coupez les autres VPN du téléphone (une seule à la fois).',
   'network.tunnel.error':
-    'Le tunnel n’atteint pas le serveur. Sur la box : rediriger UDP 32181 vers l’IP LAN du serveur. Ne pas ouvrir 8080 ni 8091. Puis rescanner le QR.',
+    'Le tunnel 4G n’atteint pas le serveur. Rescannez le QR en Wi‑Fi, puis réessayez hors salle.',
   'network.tunnel.waitingVpn':
-    'Autorisez le VPN CATRACK si Android le demande. Coupez Tailscale et l’application WireGuard (une seule VPN à la fois).',
+    'Autorisez CATRACK si Android le demande. Coupez les autres VPN du téléphone (une seule connexion à la fois).',
   'network.tunnel.needWifi':
     'Premier jumelage : activez le Wi-Fi (même réseau que le PC — icône Wi-Fi, pas seulement 5G). Rechargez Régie-Tech → Stock (F5), puis scannez. Ensuite le tunnel marchera en 4G/5G.',
   'network.hideManual': 'Masquer la saisie manuelle',
@@ -2844,16 +2844,16 @@ const en: Dict = {
   'network.accueilpro.statusSkipped': 'Skipped',
   'network.backendMode.title': 'Data backend',
   'network.backendMode.submenuTitle': 'How do you want to sync?',
-  'network.backendMode.workLocal': 'Local PC server (Wi‑Fi or Tailscale)',
+  'network.backendMode.workLocal': 'Venue server (Wi‑Fi or 4G)',
   'network.backendMode.workSupabase': 'Supabase cloud (Internet)',
   'network.backendMode.sectionLocal': 'Connection to the PC server',
   'network.backendMode.sectionSupabase': 'Connection to Supabase cloud',
   'network.backendMode.hint':
     'Choose one option for the whole team. Inventory, loans and Accueil Pro follow this choice. Both modes cannot run at the same time.',
-  'network.backendMode.local': 'Local server + Tailscale',
+  'network.backendMode.local': 'Venue server',
   'network.backendMode.supabase': 'Supabase (cloud)',
   'network.backendMode.localDetail':
-    'Data goes through a PC installed in your organisation. Best at the venue: same Wi‑Fi, or Tailscale when working elsewhere.',
+    'Data stays on your venue server. On site: same Wi‑Fi. Off site (4G / 5G): CATRACK opens the tunnel by itself after pairing.',
   'network.backendMode.supabaseDetail':
     'Data goes through a Supabase project on the Internet. No PC server is required for sync.',
   'network.backendMode.apiMissing': 'No server address yet: install the PC, pair with the QR code, or enter the address below.',
@@ -2979,11 +2979,11 @@ const en: Dict = {
   'network.tunnel.missing':
     'No 4G tunnel on this phone. Do not search Wi-Fi. Scan the QR from Régie-Tech → Stock → New phone (the screen must show the tunnel address).',
   'network.tunnel.refused':
-    'Android refused the VPN. Allow CATRACK when asked, and turn Tailscale and the WireGuard app off (only one VPN at a time).',
+    'Android refused the tunnel. Allow CATRACK when asked, and turn other VPNs off (only one at a time).',
   'network.tunnel.error':
-    'The tunnel did not reach the server. On the internet box, forward UDP 32181 to the server LAN IP. Do not open 8080 or 8091. Then scan the QR again.',
+    'The 4G tunnel did not reach the server. Scan the QR on Wi‑Fi again, then retry off site.',
   'network.tunnel.waitingVpn':
-    'Allow the CATRACK VPN if Android asks. Turn Tailscale and the WireGuard app off (only one VPN at a time).',
+    'Allow CATRACK if Android asks. Turn other VPNs off (only one connection at a time).',
   'network.tunnel.needWifi':
     'First pairing: turn on Wi-Fi (same network as the PC — Wi-Fi icon, not 5G only). Reload Régie-Tech → Stock (F5), then scan. After that the tunnel works on 4G/5G.',
   'network.hideManual': 'Hide manual input',
