@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullScreenSafeArea } from '../../components/UI';
@@ -51,27 +51,37 @@ export function Voyant({ etat, label }: { etat: VoyantReseau; label: string }) {
   );
 }
 
-export function BandeauMaquette() {
+function bandeauLigne(compact: boolean) {
+  return compact ? { numberOfLines: 1 as const, ellipsizeMode: 'tail' as const } : {};
+}
+
+export function BandeauMaquette({ compact }: { compact?: boolean }) {
   return (
-    <View style={styles.bandeau} accessibilityRole="alert">
-      <Text style={styles.bandeauText}>{R.maquetteBandeau}</Text>
+    <View style={[styles.bandeau, compact && styles.bandeauCompact]} accessibilityRole="alert">
+      <Text style={styles.bandeauText} {...bandeauLigne(Boolean(compact))}>
+        {R.maquetteBandeau}
+      </Text>
     </View>
   );
 }
 
-export function BandeauEos() {
+export function BandeauEos({ compact }: { compact?: boolean }) {
   return (
-    <View style={styles.bandeau} accessibilityRole="alert">
-      <Text style={styles.bandeauText}>{R.bandeauEos}</Text>
-      <Text style={[styles.bandeauText, { marginTop: 6 }]}>{R.nonValideApex}</Text>
+    <View style={[styles.bandeau, compact && styles.bandeauCompact]} accessibilityRole="alert">
+      <Text style={styles.bandeauText} {...bandeauLigne(Boolean(compact))}>
+        {R.bandeauEos}
+      </Text>
+      {compact ? null : <Text style={[styles.bandeauText, { marginTop: 6 }]}>{R.nonValideApex}</Text>}
     </View>
   );
 }
 
-export function BandeauPerdu({ message }: { message?: string | null }) {
+export function BandeauPerdu({ message, compact }: { message?: string | null; compact?: boolean }) {
   return (
-    <View style={[styles.bandeau, styles.bandeauPerdu]} accessibilityRole="alert">
-      <Text style={styles.bandeauText}>{message?.trim() || R.liaisonPerdueBandeau}</Text>
+    <View style={[styles.bandeau, styles.bandeauPerdu, compact && styles.bandeauCompact]} accessibilityRole="alert">
+      <Text style={styles.bandeauText} {...bandeauLigne(Boolean(compact))}>
+        {message?.trim() || R.liaisonPerdueBandeau}
+      </Text>
     </View>
   );
 }
@@ -85,9 +95,11 @@ export function BandeauSession({
   perdu?: boolean;
   messagePerdu?: string | null;
 }) {
-  if (perdu) return <BandeauPerdu message={messagePerdu} />;
-  if (mode === 'eos') return <BandeauEos />;
-  if (mode === 'maquette') return <BandeauMaquette />;
+  const { width, height } = useWindowDimensions();
+  const compact = width > height || height < 520;
+  if (perdu) return <BandeauPerdu message={messagePerdu} compact={compact} />;
+  if (mode === 'eos') return <BandeauEos compact={compact} />;
+  if (mode === 'maquette') return <BandeauMaquette compact={compact} />;
   return null;
 }
 
@@ -177,7 +189,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     marginBottom: 6,
+    marginHorizontal: 8,
   },
+  bandeauCompact: { paddingVertical: 3, marginBottom: 2 },
   bandeauPerdu: {
     borderWidth: 2,
   },

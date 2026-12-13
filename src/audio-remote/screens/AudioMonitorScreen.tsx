@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { poserOrientationMix } from '../adapters/nativeUdp';
@@ -12,7 +12,7 @@ import { AudioFader } from '../components/AudioFader';
 import { AudioVuMeter } from '../components/AudioVuMeter';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
-import { couchesMix, dispositionBus, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
+import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
 import { useAudio } from '../AudioContext';
 import { at } from '../theme';
 import type { AudioStackParamList, VoieLocale } from '../types';
@@ -42,7 +42,7 @@ export default function AudioMonitorScreen() {
   const [ons, setOns] = useState<Record<string, boolean>>({});
   const [pres, setPres] = useState<Record<string, boolean>>({});
   const [pans, setPans] = useState<Record<string, number>>({});
-  const [grilleW, setGrilleW] = useState(width);
+  const [pageMix, setPageMix] = useState(0);
   const perdu = osc.phase === 'perdu';
 
   useEffect(() => {
@@ -62,8 +62,8 @@ export default function AudioMonitorScreen() {
 
   const bus = mixs.find(m => m.n === busMonitor) ?? mixs[0];
   const paysage = disp.paysage;
-  const grilleH = Math.round(Math.min(paysage ? height * 0.22 : height * 0.18, 148));
-  const grille = dispositionBus(grilleW, grilleH, MIX_MAX);
+  const mixCouches = couchesMix(MIX_MAX, 8, A.coucheMix);
+  const mixSlice = mixs.slice(pageMix * 8, pageMix * 8 + 8);
 
   if (session.mode === 'idle') {
     return (
@@ -82,7 +82,11 @@ export default function AudioMonitorScreen() {
   const selK = selected ? key(selected.n) : '';
 
   const inspector = selected && bus ? (
-    <View style={[styles.inspector, paysage ? { width: disp.inspectorW } : styles.inspectorBas]}>
+    <ScrollView
+      style={[styles.inspector, paysage ? { width: disp.inspectorW } : styles.inspectorBas]}
+      contentContainerStyle={styles.inspectorInner}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.inspTitle} numberOfLines={1}>
         MIX {bus.n} · {selected.n} {selected.nom}
       </Text>
@@ -129,35 +133,33 @@ export default function AudioMonitorScreen() {
           />
         </View>
       </View>
-    </View>
+    </ScrollView>
   ) : null;
 
   return (
     <AudioSafe>
       <AudioHeader compact title={A.monitor} subtitle={`${session.host} · MIX ${busMonitor}`} />
       <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
-      <Text style={styles.hint}>{A.sendsOnFader}</Text>
-      <View
-        style={[styles.grilleWrap, { height: grilleH }]}
-        onLayout={e => {
-          const w = e.nativeEvent.layout.width;
-          if (w > 0 && Math.abs(w - grilleW) > 2) setGrilleW(w);
+      {disp.compact ? null : <Text style={styles.hint}>{A.sendsOnFader}</Text>}
+      <AudioCouches
+        couches={mixCouches}
+        page={pageMix}
+        onPage={n => {
+          setPageMix(n);
+          setBusMonitor(n * 8 + 1);
         }}
-      >
-        {Array.from({ length: MIX_MAX }, (_, i) => i + 1).map(n => (
+      />
+      <View style={styles.mixKeys}>
+        {mixSlice.map(m => (
           <Pressable
-            key={n}
-            onPress={() => setBusMonitor(n)}
-            style={[
-              styles.busChip,
-              { width: grille.cote, height: grille.cote },
-              n === busMonitor && styles.busChipOn,
-            ]}
+            key={m.n}
+            onPress={() => setBusMonitor(m.n)}
+            style={[styles.mixKey, m.n === busMonitor && styles.mixKeyOn]}
             accessibilityRole="button"
-            accessibilityLabel={`Mix ${n}`}
-            accessibilityState={{ selected: n === busMonitor }}
+            accessibilityLabel={`Mix ${m.n}`}
+            accessibilityState={{ selected: m.n === busMonitor }}
           >
-            <Text style={[styles.busTxt, grille.cote < 36 && styles.busTxtSm]}>{n}</Text>
+            <Text style={[styles.mixKeyTxt, m.n === busMonitor && styles.mixKeyTxtOn]}>{m.n}</Text>
           </Pressable>
         ))}
       </View>
@@ -182,6 +184,8 @@ export default function AudioMonitorScreen() {
                 perdu={perdu}
                 compact={disp.compact}
                 keysEnRangee={disp.keysEnRangee}
+                keysUneRangee={disp.keysUneRangee}
+                faderMinH={disp.faderMinH}
                 niveau={niv}
                 on={on}
                 pre={pre}
@@ -218,6 +222,8 @@ function SendStrip({
   perdu,
   compact,
   keysEnRangee,
+  keysUneRangee,
+  faderMinH,
   niveau,
   on,
   pre,
@@ -232,6 +238,8 @@ function SendStrip({
   perdu: boolean;
   compact: boolean;
   keysEnRangee: boolean;
+  keysUneRangee: boolean;
+  faderMinH: number;
   niveau: number;
   on: boolean;
   pre: boolean;
@@ -256,6 +264,7 @@ function SendStrip({
   const onBtn = (
     <ConsoleKey
       compact={compact}
+      flex={keysUneRangee || keysEnRangee}
       label={on ? A.on : A.off}
       lit={on}
       litColor={at.onLit}
@@ -266,7 +275,13 @@ function SendStrip({
   return (
     <View style={[styles.strip, { width }, sel && styles.stripSel]}>
       <View style={[styles.colorBar, { backgroundColor: sel ? at.selLit : at.faderFill }]} />
-      {keysEnRangee ? (
+      {keysUneRangee ? (
+        <View style={styles.keyRow}>
+          <View style={styles.keyCell}>{selBtn}</View>
+          <View style={styles.keyCell}>{preBtn}</View>
+          <View style={styles.keyCell}>{onBtn}</View>
+        </View>
+      ) : keysEnRangee ? (
         <>
           <View style={styles.keyRow}>
             <View style={styles.keyCell}>{selBtn}</View>
@@ -281,14 +296,16 @@ function SendStrip({
           {onBtn}
         </>
       )}
-      <View style={styles.faderRow}>
+      <View style={[styles.faderRow, { minHeight: faderMinH }]}>
         <AudioVuMeter niveau={vuNiveauLocal(niveau, on)} />
         <AudioFader label={A.departs} value={niveau} disabled={perdu} onChange={onFader} />
       </View>
       <Text style={styles.num}>{v.n}</Text>
-      <Text style={styles.nom} numberOfLines={1}>
-        {v.nom}
-      </Text>
+      {!compact ? (
+        <Text style={styles.nom} numberOfLines={1}>
+          {v.nom}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -297,26 +314,27 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
   hint: { color: at.secondary, fontSize: 12, fontWeight: '700', paddingHorizontal: 12, marginBottom: 4 },
-  grilleWrap: {
+  mixKeys: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignContent: 'center',
+    flexGrow: 0,
+    flexShrink: 0,
     gap: 4,
     paddingHorizontal: 8,
-    marginBottom: 4,
-    overflow: 'hidden',
+    paddingBottom: 4,
   },
-  busChip: {
+  mixKey: {
+    flex: 1,
+    minHeight: 36,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: at.borderStrong,
+    borderColor: at.slot,
+    backgroundColor: at.strip,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  busChipOn: { backgroundColor: at.accentSoft, borderColor: at.accent },
-  busTxt: { color: at.text, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  busTxtSm: { fontSize: 11 },
+  mixKeyOn: { backgroundColor: at.accentSoft, borderColor: at.accent },
+  mixKeyTxt: { color: at.secondary, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  mixKeyTxtOn: { color: at.text },
   deck: { flex: 1, minHeight: 0, flexDirection: 'row' },
   deckPortrait: { flexDirection: 'column' },
   strips: {
@@ -333,7 +351,9 @@ const styles = StyleSheet.create({
   strip: {
     flexGrow: 0,
     flexShrink: 0,
-    height: '100%',
+    flex: 1,
+    minHeight: 0,
+    alignSelf: 'stretch',
     backgroundColor: at.strip,
     borderWidth: 1,
     borderColor: at.slot,
@@ -348,7 +368,7 @@ const styles = StyleSheet.create({
   colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
   keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch' },
   keyCell: { flex: 1, minWidth: 0 },
-  faderRow: { flex: 1, minHeight: 100, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
+  faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
   num: {
     color: at.text,
     fontSize: 14,
@@ -359,19 +379,18 @@ const styles = StyleSheet.create({
   nom: { color: at.secondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
   inspector: {
     flexShrink: 0,
+    flexGrow: 0,
     borderLeftWidth: 1,
     borderLeftColor: at.slot,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 8,
     backgroundColor: at.strip,
   },
+  inspectorInner: { paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
   inspectorBas: {
     width: '100%',
+    maxHeight: 132,
     borderLeftWidth: 0,
     borderTopWidth: 1,
     borderTopColor: at.slot,
-    maxHeight: 168,
   },
   inspTitle: { color: at.text, fontWeight: '800', fontSize: 13 },
 });

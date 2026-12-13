@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullScreenSafeArea } from '../../components/UI';
@@ -60,25 +60,35 @@ export function BandeauSession({
   perdu?: boolean;
   messagePerdu?: string | null;
 }) {
+  const { width, height } = useWindowDimensions();
+  const compact = width > height || height < 520;
+  const ligne = compact
+    ? { numberOfLines: 1 as const, ellipsizeMode: 'tail' as const }
+    : {};
   if (perdu) {
     return (
-      <View style={[styles.bandeau, styles.bandeauPerdu]} accessibilityRole="alert">
-        <Text style={styles.bandeauText}>{messagePerdu?.trim() || A.liaisonPerdue}</Text>
+      <View style={[styles.bandeau, styles.bandeauPerdu, compact && styles.bandeauCompact]} accessibilityRole="alert">
+        <Text style={styles.bandeauText} {...ligne}>
+          {messagePerdu?.trim() || A.liaisonPerdue}
+        </Text>
       </View>
     );
   }
   if (mode === 'dm7') {
     return (
-      <View style={styles.bandeau} accessibilityRole="alert">
-        <Text style={styles.bandeauText}>{A.bandeauDm7}</Text>
-        <Text style={[styles.bandeauText, { marginTop: 6 }]}>{A.attenteRetour}</Text>
+      <View style={[styles.bandeau, compact && styles.bandeauCompact]} accessibilityRole="alert">
+        <Text style={styles.bandeauText} {...ligne}>
+          {compact ? A.attenteRetour : A.bandeauDm7}
+        </Text>
       </View>
     );
   }
   if (mode === 'maquette') {
     return (
-      <View style={styles.bandeau} accessibilityRole="alert">
-        <Text style={styles.bandeauText}>{A.maquetteBandeau}</Text>
+      <View style={[styles.bandeau, compact && styles.bandeauCompact]} accessibilityRole="alert">
+        <Text style={styles.bandeauText} {...ligne}>
+          {A.maquetteBandeau}
+        </Text>
       </View>
     );
   }
@@ -171,7 +181,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     marginBottom: 6,
+    marginHorizontal: 8,
   },
+  bandeauCompact: { paddingVertical: 3, marginBottom: 2 },
   bandeauPerdu: { borderWidth: 2 },
   bandeauText: { color: at.text, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   header: { paddingLeft: 56, paddingRight: 16, paddingBottom: 8 },

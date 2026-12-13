@@ -119,7 +119,7 @@ function DcaStrip({
 const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
-  faderRow: { flex: 1, minHeight: 120, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
+  faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
   strips: {
     flex: 1,
     minHeight: 0,
@@ -134,7 +134,9 @@ const styles = StyleSheet.create({
   strip: {
     flexGrow: 0,
     flexShrink: 0,
-    height: '100%',
+    flex: 1,
+    minHeight: 0,
+    alignSelf: 'stretch',
     backgroundColor: at.strip,
     borderWidth: 1,
     borderColor: at.slot,

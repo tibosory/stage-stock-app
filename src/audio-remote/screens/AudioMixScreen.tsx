@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { poserOrientationMix } from '../adapters/nativeUdp';
@@ -66,7 +66,11 @@ export default function AudioMixScreen() {
   const selected = voies.find(v => v.n === voieSel) ?? slice[0] ?? null;
 
   const inspector = selected ? (
-    <View style={[styles.inspector, disp.paysage ? { width: disp.inspectorW } : styles.inspectorBas]}>
+    <ScrollView
+      style={[styles.inspector, disp.paysage ? { width: disp.inspectorW } : styles.inspectorBas]}
+      contentContainerStyle={styles.inspectorInner}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.inspTitle} numberOfLines={1}>
         {selected.n} · {selected.nom}
       </Text>
@@ -107,7 +111,7 @@ export default function AudioMixScreen() {
           />
         </View>
       </View>
-    </View>
+    </ScrollView>
   ) : null;
 
   return (
@@ -130,6 +134,8 @@ export default function AudioMixScreen() {
               perdu={perdu}
               compact={disp.compact}
               keysEnRangee={disp.keysEnRangee}
+              keysUneRangee={disp.keysUneRangee}
+              faderMinH={disp.faderMinH}
               onSel={() => setVoieSel(v.n)}
               onFader={entier => commanderFaderVoie(v.n, entier)}
               onOn={() => commanderOnVoie(v.n, !v.on)}
@@ -151,6 +157,8 @@ function VoieStrip({
   perdu,
   compact,
   keysEnRangee,
+  keysUneRangee,
+  faderMinH,
   onSel,
   onFader,
   onOn,
@@ -162,6 +170,8 @@ function VoieStrip({
   perdu: boolean;
   compact: boolean;
   keysEnRangee: boolean;
+  keysUneRangee: boolean;
+  faderMinH: number;
   onSel: () => void;
   onFader: (n: number) => void;
   onOn: () => void;
@@ -190,6 +200,7 @@ function VoieStrip({
   const onBtn = (
     <ConsoleKey
       compact={compact}
+      flex={keysUneRangee || keysEnRangee}
       label={v.on ? A.on : A.off}
       lit={v.on}
       litColor={at.onLit}
@@ -200,7 +211,13 @@ function VoieStrip({
   return (
     <View style={[styles.strip, { width }, sel && styles.stripSel]}>
       <View style={[styles.colorBar, { backgroundColor: sel ? at.selLit : at.faderFill }]} />
-      {keysEnRangee ? (
+      {keysUneRangee ? (
+        <View style={styles.keyRow}>
+          <View style={styles.keyCell}>{selBtn}</View>
+          <View style={styles.keyCell}>{cueBtn}</View>
+          <View style={styles.keyCell}>{onBtn}</View>
+        </View>
+      ) : keysEnRangee ? (
         <>
           <View style={styles.keyRow}>
             <View style={styles.keyCell}>{selBtn}</View>
@@ -215,14 +232,16 @@ function VoieStrip({
           {onBtn}
         </>
       )}
-      <View style={styles.faderRow}>
+      <View style={[styles.faderRow, { minHeight: faderMinH }]}>
         <AudioVuMeter niveau={vuNiveauLocal(v.fader, v.on)} />
         <AudioFader label={A.fader} value={v.fader} disabled={perdu} onChange={onFader} />
       </View>
       <Text style={styles.num}>{v.n}</Text>
-      <Text style={styles.nom} numberOfLines={1}>
-        {v.nom}
-      </Text>
+      {!compact ? (
+        <Text style={styles.nom} numberOfLines={1}>
+          {v.nom}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -230,7 +249,7 @@ function VoieStrip({
 const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
-  faderRow: { flex: 1, minHeight: 120, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
+  faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
   deck: { flex: 1, minHeight: 0, flexDirection: 'row' },
   deckPortrait: { flexDirection: 'column' },
   strips: {
@@ -247,7 +266,9 @@ const styles = StyleSheet.create({
   strip: {
     flexGrow: 0,
     flexShrink: 0,
-    height: '100%',
+    flex: 1,
+    minHeight: 0,
+    alignSelf: 'stretch',
     backgroundColor: at.strip,
     borderWidth: 1,
     borderColor: at.slot,
@@ -272,19 +293,18 @@ const styles = StyleSheet.create({
   nom: { color: at.secondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
   inspector: {
     flexShrink: 0,
+    flexGrow: 0,
     borderLeftWidth: 1,
     borderLeftColor: at.slot,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 10,
     backgroundColor: at.strip,
   },
+  inspectorInner: { paddingHorizontal: 10, paddingVertical: 8, gap: 10 },
   inspectorBas: {
     width: '100%',
+    maxHeight: 132,
     borderLeftWidth: 0,
     borderTopWidth: 1,
     borderTopColor: at.slot,
-    maxHeight: 168,
   },
   inspTitle: { color: at.text, fontWeight: '800', fontSize: 13 },
 });

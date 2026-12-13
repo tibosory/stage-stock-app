@@ -158,6 +158,9 @@ function disposition_ecran() {
   const telPaysage = dispositionMix(780, 360);
   assert.equal(telPaysage.paysage, true);
   assert.equal(telPaysage.keysEnRangee, true);
+  assert.equal(telPaysage.keysUneRangee, true);
+  assert.ok(telPaysage.faderMinH >= 96);
+  assert.ok(telPaysage.inspectorW <= 180);
   assert.ok(telPaysage.stripW * telPaysage.tranches <= 780);
   assert.ok(telPaysage.compact);
 

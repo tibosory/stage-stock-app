@@ -11,6 +11,10 @@ export type MixDisposition = {
   compact: boolean;
   /** SEL et CUE sur une rangée pour gagner de la hauteur. */
   keysEnRangee: boolean;
+  /** SEL, CUE et ON sur une seule rangée (paysage bas). */
+  keysUneRangee: boolean;
+  /** Hauteur mini réservée au fader (le reste peut se comprimer). */
+  faderMinH: number;
 };
 
 export type BusDisposition = {
@@ -25,12 +29,13 @@ export function dispositionMix(largeur: number, hauteur: number): MixDisposition
   const w = Math.max(1, Math.round(largeur));
   const h = Math.max(1, Math.round(hauteur));
   const paysage = w > h;
-  const compact = h < 430;
-  const keysEnRangee = paysage || h < 560;
-  const inspectorW = paysage ? Math.round(Math.min(228, Math.max(156, w * 0.23))) : w;
+  const compact = h < 500;
+  const keysUneRangee = paysage || h < 640;
+  const keysEnRangee = keysUneRangee;
+  const inspectorW = paysage ? Math.round(Math.min(168, Math.max(120, w * 0.2))) : w;
   const dispoStrips = paysage ? Math.max(1, w - inspectorW) : w;
-  const minStrip = compact ? 72 : 88;
-  const maxStrip = paysage ? 140 : 160;
+  const minStrip = compact ? 64 : 88;
+  const maxStrip = paysage ? 128 : 160;
   let tranches = 8;
   if (!paysage) {
     tranches = w >= 520 ? 6 : 4;
@@ -39,7 +44,9 @@ export function dispositionMix(largeur: number, hauteur: number): MixDisposition
   }
   const inner = Math.max(1, dispoStrips - 12 - GAP * Math.max(0, tranches - 1));
   const stripW = Math.max(minStrip, Math.min(maxStrip, Math.floor(inner / tranches)));
-  return { paysage, tranches, stripW, inspectorW, compact, keysEnRangee };
+  const chrome = paysage ? 168 : 280;
+  const faderMinH = Math.max(96, Math.min(160, h - chrome));
+  return { paysage, tranches, stripW, inspectorW, compact, keysEnRangee, keysUneRangee, faderMinH };
 }
 
 /** Grille de tous les bus Mix, entièrement visible (sans défilement). */

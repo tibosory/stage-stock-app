@@ -7,7 +7,7 @@ import { rt } from '../theme';
 
 const TOUCHES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'enter'] as const;
 
-export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
+export function RemotePadNumerique({ disabled, compact }: { disabled?: boolean; compact?: boolean }) {
   const { commanderSelectionCanal, commanderTouche } = useRemote();
   const [buf, setBuf] = useState('');
 
@@ -29,18 +29,19 @@ export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
   };
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.buf} accessibilityLabel={R.pad}>
+    <View style={[styles.wrap, compact && styles.wrapCompact]}>
+      <Text style={[styles.buf, compact && styles.bufCompact]} accessibilityLabel={R.pad}>
         {buf || '—'}
       </Text>
-      <View style={styles.grid}>
+      <View style={[styles.grid, compact && styles.gridCompact]}>
         {[0, 1, 2, 3].map(row => (
-          <View key={row} style={styles.row}>
+          <View key={row} style={[styles.row, compact && styles.rowCompact]}>
             {TOUCHES.slice(row * 3, row * 3 + 3).map(k => (
               <ConsoleKey
                 key={k}
                 flex
-                gros
+                gros={!compact}
+                compact={compact}
                 label={k === 'enter' ? R.enter : k === 'clear' ? R.clear : k}
                 disabled={disabled}
                 variant={k === 'enter' ? 'enter' : 'neutral'}
@@ -55,7 +56,8 @@ export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minHeight: 240, minWidth: 220, gap: 8 },
+  wrap: { flex: 1, minHeight: 240, minWidth: 0, gap: 8 },
+  wrapCompact: { minHeight: 0, gap: 4 },
   buf: {
     color: rt.text,
     fontSize: 28,
@@ -64,6 +66,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     minHeight: 36,
   },
+  bufCompact: { fontSize: 18, minHeight: 22 },
   grid: { flex: 1, minHeight: 200, gap: 8 },
+  gridCompact: { minHeight: 0, gap: 4 },
   row: { flex: 1, flexDirection: 'row', gap: 8, minHeight: 52 },
+  rowCompact: { minHeight: 32, gap: 4 },
 });

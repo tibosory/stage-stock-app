@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { projecteurVoisin } from '../adapters/stub/filterProjecteurs';
@@ -33,6 +33,7 @@ export default function RemoteFocusScreen() {
   const route = useRoute<RouteProp<RemoteStackParamList, 'RemoteFocus'>>();
   const { width, height } = useWindowDimensions();
   const paysage = width > height;
+  const compact = paysage || height < 520;
   const tablette = paysage && height >= 500;
   const {
     catalogue,
@@ -186,25 +187,73 @@ export default function RemoteFocusScreen() {
       </View>
     );
 
-  const toucheGros = tablette;
+  const toucheGros = tablette && !compact;
   const touchesFocus = (
-    <View style={tablette ? styles.touchesCol : styles.touches}>
-      <ConsoleKey gros={toucheGros} flex label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
-      <ConsoleKey gros={toucheGros} flex label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
-      <ConsoleKey gros={toucheGros} flex label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
-      <ConsoleKey gros={toucheGros} flex label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
-      <ConsoleKey gros={toucheGros} flex label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
-      <ConsoleKey gros={toucheGros} flex label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
-      <ConsoleKey gros={toucheGros} flex label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
+    <View style={paysage ? styles.touchesCol : styles.touches}>
       <ConsoleKey
         gros={toucheGros}
-        flex
+        compact={compact && !tablette}
+        label={R.precedent}
+        disabled={selectionVerrouillee}
+        onPress={() => aller(-1)}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        label={R.suivant}
+        disabled={selectionVerrouillee}
+        onPress={() => aller(1)}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        label={R.full}
+        disabled={lectureSeule}
+        onPress={() => commanderTouche('full')}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        label={R.level}
+        disabled={lectureSeule}
+        onPress={() => commanderTouche('level')}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        label={R.home}
+        disabled={lectureSeule}
+        onPress={() => commanderTouche('home')}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        label={R.highlight}
+        disabled={lectureSeule}
+        onPress={() => commanderTouche('highlight')}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        label={R.remDim}
+        disabled={lectureSeule}
+        onPress={() => commanderTouche('rem_dim')}
+      />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
         label={selectionVerrouillee ? R.verrouOn : R.verrou}
         lit={selectionVerrouillee}
         litColor={rt.info}
         onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
       />
-      <ConsoleKey gros={toucheGros} flex variant="stop" label={R.extinction} onPress={extinction} />
+      <ConsoleKey
+        gros={toucheGros}
+        compact={compact && !tablette}
+        variant="stop"
+        label={R.extinction}
+        onPress={extinction}
+      />
     </View>
   );
 
@@ -213,39 +262,61 @@ export default function RemoteFocusScreen() {
       <RemoteHeader compact title={R.focus} />
       <BandeauSession mode={session.mode} perdu={perdu} messagePerdu={osc.erreur} />
       <RemoteCanalInfo p={p} verrou={selectionVerrouillee} />
-      <View style={styles.statusRow}>
-        <Text
-          style={[styles.pill, commandesLive && styles.pillOk, perdu && styles.pillDanger]}
-        >
-          {perdu
-            ? R.oscPerdu
-            : commandesLive
-              ? R.pretVoyant
-              : session.mode === 'maquette'
-                ? R.maquetteActive
-                : R.lectureSeule}
-        </Text>
-      </View>
+      {compact ? null : (
+        <View style={styles.statusRow}>
+          <Text
+            style={[styles.pill, commandesLive && styles.pillOk, perdu && styles.pillDanger]}
+          >
+            {perdu
+              ? R.oscPerdu
+              : commandesLive
+                ? R.pretVoyant
+                : session.mode === 'maquette'
+                  ? R.maquetteActive
+                  : R.lectureSeule}
+          </Text>
+        </View>
+      )}
 
       {paysage ? (
         <View style={styles.deckPaysage}>
           <View style={styles.intCol}>{intensite}</View>
           <View style={styles.padCol}>
-            <RemotePadNumerique disabled={lectureSeule} />
+            <RemotePadNumerique compact={compact} disabled={lectureSeule} />
             <View style={styles.plusRow}>
-              <ConsoleKey gros flex label={R.minus} disabled={lectureSeule} onPress={() => commanderTouche('minus')} />
-              <ConsoleKey gros flex label={R.plus} disabled={lectureSeule} onPress={() => commanderTouche('plus')} />
+              <ConsoleKey
+                gros={!compact}
+                compact={compact}
+                flex
+                label={R.minus}
+                disabled={lectureSeule}
+                onPress={() => commanderTouche('minus')}
+              />
+              <ConsoleKey
+                gros={!compact}
+                compact={compact}
+                flex
+                label={R.plus}
+                disabled={lectureSeule}
+                onPress={() => commanderTouche('plus')}
+              />
             </View>
           </View>
-          {tablette ? <View style={styles.keysCol}>{touchesFocus}</View> : null}
+          <ScrollView
+            style={styles.keysCol}
+            contentContainerStyle={styles.keysColInner}
+            keyboardShouldPersistTaps="handled"
+          >
+            {touchesFocus}
+          </ScrollView>
         </View>
       ) : (
         <View style={styles.deckPortrait}>
           <View style={styles.padCol}>
-            <RemotePadNumerique disabled={lectureSeule} />
+            <RemotePadNumerique compact={compact} disabled={lectureSeule} />
             <View style={styles.plusRow}>
-              <ConsoleKey gros flex label={R.minus} disabled={lectureSeule} onPress={() => commanderTouche('minus')} />
-              <ConsoleKey gros flex label={R.plus} disabled={lectureSeule} onPress={() => commanderTouche('plus')} />
+              <ConsoleKey gros={!compact} compact={compact} flex label={R.minus} disabled={lectureSeule} onPress={() => commanderTouche('minus')} />
+              <ConsoleKey gros={!compact} compact={compact} flex label={R.plus} disabled={lectureSeule} onPress={() => commanderTouche('plus')} />
             </View>
           </View>
           {a('intensite') ? (
@@ -260,36 +331,62 @@ export default function RemoteFocusScreen() {
           ) : (
             <Text style={styles.absent}>{R.paramAbsent}</Text>
           )}
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            style={styles.touchesSousPad}
+            contentContainerStyle={styles.touches}
+          >
+            {touchesFocus}
+          </ScrollView>
         </View>
       )}
-      {tablette ? null : <View style={styles.touchesSousPad}>{touchesFocus}</View>}
 
-      {a('pan') && a('tilt')
-        ? encodersPouces
-        : couleur || extra.length > 0
-          ? (
-            <View style={styles.poucesMilieuSeul}>
-              {couleur}
-              {extras}
-            </View>
-            )
-          : null}
-      <RemoteBarrePlayback disabled={lectureSeule} />
+      {compact ? (
+        a('pan') && a('tilt') ? (
+          <View style={styles.poucesCompact}>
+            <RemoteFader
+              label={R.panPouce}
+              value={p.pan ?? 50}
+              vertical={false}
+              disabled={lectureSeule}
+              onChange={v => commanderPanTilt(p.id, v, p.tilt ?? 50)}
+            />
+            <RemoteFader
+              label={R.tiltPouce}
+              value={p.tilt ?? 50}
+              vertical={false}
+              disabled={lectureSeule}
+              onChange={v => commanderPanTilt(p.id, p.pan ?? 50, v)}
+            />
+          </View>
+        ) : null
+      ) : a('pan') && a('tilt') ? (
+        encodersPouces
+      ) : couleur || extra.length > 0 ? (
+        <View style={styles.poucesMilieuSeul}>
+          {couleur}
+          {extras}
+        </View>
+      ) : null}
+      <RemoteBarrePlayback disabled={lectureSeule} compact={compact} />
       <RemoteDock />
     </RemoteSafe>
   );
 }
 
 const styles = StyleSheet.create({
-  deckPaysage: { flex: 1.4, minHeight: 0, flexDirection: 'row', paddingHorizontal: 8, gap: 8 },
-  deckPortrait: { flex: 1.6, minHeight: 0, flexDirection: 'column', paddingHorizontal: 8, gap: 8 },
-  intCol: { width: 88, flexShrink: 0, minHeight: 0 },
-  padCol: { flex: 1.8, minWidth: 220, minHeight: 240 },
-  keysCol: { width: 152, flexShrink: 0, minHeight: 0 },
-  touches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  touchesCol: { flex: 1, flexDirection: 'column', gap: 6 },
-  touchesSousPad: { flexGrow: 0, paddingHorizontal: 8, paddingBottom: 4 },
-  plusRow: { flexDirection: 'row', gap: 8, flexGrow: 0, minHeight: 52 },
+  deckPaysage: { flex: 1, minHeight: 0, flexDirection: 'row', paddingHorizontal: 8, gap: 6 },
+  deckPortrait: { flex: 1, minHeight: 0, flexDirection: 'column', paddingHorizontal: 8, gap: 6 },
+  intCol: { width: 72, flexShrink: 0, minHeight: 0 },
+  padCol: { flex: 1, minWidth: 0, minHeight: 0 },
+  keysCol: { width: 128, flexShrink: 0, minHeight: 0 },
+  keysColInner: { gap: 4, paddingBottom: 4 },
+  touches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  touchesCol: { flexDirection: 'column', gap: 4 },
+  touchesSousPad: { flexGrow: 0, flexShrink: 0, maxHeight: 48, paddingBottom: 2 },
+  plusRow: { flexDirection: 'row', gap: 6, flexGrow: 0, flexShrink: 0, minHeight: 36 },
+  poucesCompact: { flexGrow: 0, flexShrink: 0, paddingHorizontal: 8, gap: 2, maxHeight: 80 },
   pouces: {
     flex: 0.9,
     minHeight: 140,

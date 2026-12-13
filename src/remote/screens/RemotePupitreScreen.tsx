@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { ConsoleKey } from '../../components/ConsoleKey';
@@ -95,6 +95,9 @@ const SOFT: ToucheUi[] = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({
 
 export default function RemotePupitreScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
+  const { width, height } = useWindowDimensions();
+  const paysage = width > height;
+  const compact = paysage || height < 520;
   const {
     session,
     osc,
@@ -152,22 +155,24 @@ export default function RemotePupitreScreen() {
           {ligneCommande.trim() || (live ? R.ligneVide : R.maquetteActive)}
         </Text>
       </View>
-      <Text style={styles.hint}>{R.pupitreHint}</Text>
-      <View style={styles.padWrap}>
-        <RemotePadNumerique disabled={mute} />
+      {compact ? null : <Text style={styles.hint}>{R.pupitreHint}</Text>}
+      <View style={[styles.body, paysage && styles.bodyPaysage]}>
+        <View style={styles.padWrap}>
+          <RemotePadNumerique compact={compact} disabled={mute} />
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.scrollFlex} contentContainerStyle={styles.scroll}>
+          {rang(RANG_SELECT)}
+          {rang(RANG_CIBLES)}
+          {rang(RANG_PAL)}
+          {rang(RANG_NIVEAU)}
+          {rang(RANG_MODE)}
+          {rang(RANG_TEMPS)}
+          {rang(RANG_EDIT)}
+          {rang(SOFT)}
+          {rang(RANG_REGIE)}
+        </ScrollView>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scrollFlex} contentContainerStyle={styles.scroll}>
-        {rang(RANG_SELECT)}
-        {rang(RANG_CIBLES)}
-        {rang(RANG_PAL)}
-        {rang(RANG_NIVEAU)}
-        {rang(RANG_MODE)}
-        {rang(RANG_TEMPS)}
-        {rang(RANG_EDIT)}
-        {rang(SOFT)}
-        {rang(RANG_REGIE)}
-      </ScrollView>
-      <RemoteBarrePlayback disabled={mute} />
+      <RemoteBarrePlayback disabled={mute} compact={compact} />
       <RemoteDock />
     </RemoteSafe>
   );
@@ -202,8 +207,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  padWrap: { flex: 1.2, minHeight: 248, paddingHorizontal: 8, marginBottom: 4 },
-  scrollFlex: { flex: 1, minHeight: 0 },
+  body: { flex: 1, minHeight: 0, flexDirection: 'column' },
+  bodyPaysage: { flexDirection: 'row' },
+  padWrap: { flex: 1, minHeight: 0, minWidth: 0, paddingHorizontal: 8, marginBottom: 4 },
+  scrollFlex: { flex: 1, minHeight: 0, minWidth: 0 },
   scroll: { paddingHorizontal: 8, paddingBottom: 8, gap: 6 },
   rang: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

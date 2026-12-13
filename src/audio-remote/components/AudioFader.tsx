@@ -107,7 +107,7 @@ export function AudioFader({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 2 },
-  wrapV: { flex: 1, minHeight: 140, paddingHorizontal: 4 },
+  wrapV: { flex: 1, minHeight: 88, paddingHorizontal: 2 },
   wrapH: { alignSelf: 'stretch', flexGrow: 0 },
   label: { color: at.secondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
   value: { color: at.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     overflow: 'visible',
   },
-  trackV: { width: 36, flex: 1, minHeight: 120, justifyContent: 'flex-end' },
+  trackV: { width: 36, flex: 1, minHeight: 72, justifyContent: 'flex-end' },
   trackVGros: { width: 40 },
   trackH: { height: 28, width: '100%', minWidth: 96, justifyContent: 'center' },
   trackHGros: { height: 36, minWidth: 120 },
