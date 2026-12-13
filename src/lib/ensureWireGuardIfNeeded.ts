@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
-import { checkServerReachableQuick } from '../config/stageStockApi';
+import { checkServerReachableQuick, getResolvedApiBase } from '../config/stageStockApi';
 import { invalidateQuickReachabilityCache } from './networkQuickReachability';
-import { getStoredWireGuardProfile } from './wireguardProfileStorage';
+import { fetchWireGuardFromPairingBase } from './wireguardProfile';
+import { getStoredWireGuardProfile, setStoredWireGuardProfile } from './wireguardProfileStorage';
 import {
   ensureWireGuardQueued,
   type EnsureWireGuardDeps,
@@ -72,31 +73,46 @@ export async function ensureWireGuardIfNeeded(
  * Hors LAN : demande le VPN Android puis monte le tunnel.
  * Renvoie un message métier si la synchro doit s’arrêter.
  */
+/** Si aucun profil local : tente GET /pair/wg.json via l’URL déjà jumelée (Wi‑Fi). */
+async function tryFetchAndStoreWireGuardProfile(): Promise<boolean> {
+  if (await getStoredWireGuardProfile()) return true;
+  const base = (await getResolvedApiBase())?.replace(/\/+$/, '') ?? '';
+  if (!base) return false;
+  const fetched = await fetchWireGuardFromPairingBase(base);
+  if (!fetched) return false;
+  await setStoredWireGuardProfile(fetched);
+  return true;
+}
+
 export async function ensureTunnelHorsLigne(): Promise<{
   result: EnsureWireGuardResult;
   messageFr: string | null;
 }> {
+  await tryFetchAndStoreWireGuardProfile();
   const consent = await prepareVpnConsent();
   if (consent === 'unavailable') {
     return {
       result: 'missing',
       messageFr:
-        'Le module VPN n’est pas dans cette app. Réinstallez CATRACK Pro 1.0.60 (Stock ou Bureau).',
+        'Le module VPN n’est pas dans cette app. Réinstallez CATRACK Pro 1.0.61 (Stock ou Bureau).',
     };
   }
   if (consent === 'refused') {
     return {
       result: 'refused',
       messageFr:
-        'Android a refusé le VPN CATRACK. Autorisez-le, coupez Tailscale, et désactivez « VPN toujours activé ».',
+        'Android a refusé le VPN CATRACK. Autorisez-le, coupez Tailscale / WireGuard, et désactivez « VPN toujours activé ».',
     };
+  }
+  if (!(await getStoredWireGuardProfile())) {
+    await tryFetchAndStoreWireGuardProfile();
   }
   const result = await ensureWireGuardIfNeeded();
   if (result === 'missing') {
     return {
       result,
       messageFr:
-        'Pas de tunnel 4G enregistré sur ce téléphone. Remettez le Wi‑Fi, scannez le QR Régie-Tech → Stock → Nouveau téléphone, puis retestez en 5G.',
+        'Pas de tunnel 4G sur ce téléphone. En Wi‑Fi : boutons Scanner le QR (page Stock), pas « Connexion automatique ». Coupez l’app WireGuard, puis scannez.',
     };
   }
   if (result === 'refused') {
