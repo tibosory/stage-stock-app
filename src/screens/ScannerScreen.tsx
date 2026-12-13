@@ -24,6 +24,7 @@ import { openMaterielFicheFromAlerte, openConsoFicheFromAlerte } from '../naviga
 import {
   completePairingFromScan,
   completePairingFromScanAfterCamera,
+  pairingSuccessDetail,
 } from '../lib/completePairingFromScan';
 import { completeSupabaseProvisioningFromScan } from '../lib/completeSupabaseProvisioningFromScan';
 import { useConnection } from '../context/ConnectionContext';
@@ -514,9 +515,7 @@ export default function ScannerScreen() {
       Alert.alert(
         language === 'en' ? 'Pairing' : 'Jumelage',
         pairing.kind === 'success'
-          ? language === 'en'
-            ? 'Server connected. Use Send / Receive in Menu to sync.'
-            : 'Serveur connecté. Utilisez Envoyer / Recevoir dans le menu pour synchroniser.'
+          ? pairingSuccessDetail(language, pairing.tunnel, pairing.baseUrl)
           : `${pairing.title}\n\n${pairing.message}`,
         [{ text: t('common.ok'), onPress: () => setScanned(false) }]
       );

@@ -49,7 +49,10 @@ import {
 import { WindowsInstallerCard } from '../components/WindowsInstallerCard';
 import { ConnectionDiagnosticPanel } from '../components/ConnectionDiagnosticPanel';
 import { PairingQrScannerModal, PairingVpnWaitOverlay } from '../components/PairingQrScannerModal';
-import { completePairingFromScanAfterCamera } from '../lib/completePairingFromScan';
+import {
+  completePairingFromScanAfterCamera,
+  pairingSuccessDetail,
+} from '../lib/completePairingFromScan';
 import { setPairingInProgress } from '../lib/pairingSessionGuard';
 import { setServerPairingVerified } from '../lib/workspaceOnboardingStorage';
 import { useLanguage } from '../context/LanguageContext';
@@ -361,7 +364,10 @@ export default function NetworkScreen() {
       try {
         const outcome = await completePairingFromScanAfterCamera(raw, language);
         if (outcome.kind === 'success') {
-          await handlePairingScanSuccess(outcome.baseUrl);
+          setPairingScanOpen(false);
+          await refresh();
+          await setServerPairingVerified();
+          Alert.alert(t('onboarding.pairingTitle'), pairingSuccessDetail(language, outcome.tunnel, outcome.baseUrl));
           return;
         }
         if (outcome.kind === 'error') {
@@ -376,7 +382,7 @@ export default function NetworkScreen() {
         setPairingInProgress(false);
       }
     },
-    [handlePairingScanSuccess, language, t]
+    [language, refresh, t]
   );
 
   if (isConsumerApp()) {

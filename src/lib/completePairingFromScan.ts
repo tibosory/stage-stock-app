@@ -16,15 +16,36 @@ import {
 import { setServerPairingVerified } from './workspaceOnboardingStorage';
 import { toUserFriendlyNetworkMessage } from './userFriendlyNetworkError';
 import { hasLocalSyncApiKey } from './serverAuthHeaders';
-import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
+import {
+  ensureWireGuardIfNeeded,
+  nativeWireGuardLoadError,
+  prepareVpnConsent,
+  type EnsureWireGuardResult,
+} from './ensureWireGuardIfNeeded';
 import { fetchWireGuardFromPairingBase } from './wireguardProfile';
 import { getStoredWireGuardProfile, setStoredWireGuardProfile } from './wireguardProfileStorage';
 import { tForLanguage, type AppLanguage } from '../i18n/strings';
 
 export type PairingScanResult =
   | { kind: 'not_pairing' }
-  | { kind: 'success'; baseUrl: string }
+  | { kind: 'success'; baseUrl: string; tunnel: EnsureWireGuardResult }
   | { kind: 'error'; title: string; message: string };
+
+export function pairingSuccessDetail(
+  language: AppLanguage,
+  tunnel: EnsureWireGuardResult,
+  baseUrl: string
+): string {
+  const url = baseUrl ? `\n\n${baseUrl}` : '';
+  if (tunnel === 'up' || tunnel === 'skipped') {
+    return language === 'en'
+      ? `Server connected. CATRACK 4G tunnel is on (key icon in the status bar).${url}`
+      : `Serveur connecté. Tunnel 4G CATRACK actif (icône clé en haut de l’écran).${url}`;
+  }
+  return language === 'en'
+    ? `Server connected. If Android did not ask for VPN: Settings → Network → VPN → revoke CATRACK, turn Tailscale off, scan again.${url}`
+    : `Serveur connecté. Si Android n’a pas demandé le VPN : Paramètres → Réseau → VPN → révoquer CATRACK, coupez Tailscale, rescannez.${url}`;
+}
 
 function loopbackMessage(language: AppLanguage): string {
   return language === 'en'
@@ -146,7 +167,27 @@ export async function completePairingFromScan(
     };
   }
 
-  // LAN OK : on récupère le profil puis on demande le VPN (même en Wi-Fi).
+  // LAN OK : d’abord la demande VPN Android (même sans profil), puis le tunnel.
+  const consent = await prepareVpnConsent();
+  if (consent === 'unavailable') {
+    const detail = nativeWireGuardLoadError();
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message:
+        language === 'en'
+          ? `VPN module missing. Reinstall CATRACK Pro 1.0.59.${detail ? ` (${detail})` : ''}`
+          : `Le module VPN n’est pas dans cette app. Réinstallez CATRACK Pro 1.0.59.${detail ? ` (${detail})` : ''}`,
+    };
+  }
+  if (consent === 'refused') {
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: tForLanguage(language, 'network.tunnel.refused'),
+    };
+  }
+
   const wgBase = ping.testedBase || baseUrl;
   if (!(await getStoredWireGuardProfile())) {
     const fetched = await fetchWireGuardFromPairingBase(wgBase);
@@ -197,5 +238,5 @@ export async function completePairingFromScan(
 
   await setServerPairingVerified();
   const finalBase = await getResolvedApiBase();
-  return { kind: 'success', baseUrl: finalBase };
+  return { kind: 'success', baseUrl: finalBase, tunnel: wg };
 }

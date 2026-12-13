@@ -27,7 +27,10 @@ import { getWindowsServerInstallerUrl } from '../config/installerUrls';
 import { isConsumerApp } from '../config/appMode';
 import { WindowsInstallerCard } from '../components/WindowsInstallerCard';
 import { PairingQrScannerModal, PairingVpnWaitOverlay } from '../components/PairingQrScannerModal';
-import { completePairingFromScanAfterCamera } from '../lib/completePairingFromScan';
+import {
+  completePairingFromScanAfterCamera,
+  pairingSuccessDetail,
+} from '../lib/completePairingFromScan';
 import { setPairingInProgress } from '../lib/pairingSessionGuard';
 import { requestNotificationPermission, reschedulePretReturnReminders } from '../lib/pretNotifications';
 import { rescheduleVgpDueReminders } from '../lib/vgpNotifications';
@@ -166,6 +169,10 @@ export default function WorkspaceOnboardingScreen() {
       try {
         const outcome = await completePairingFromScanAfterCamera(raw, language);
         if (outcome.kind === 'success') {
+          Alert.alert(
+            t('onboarding.pairingTitle'),
+            pairingSuccessDetail(language, outcome.tunnel, outcome.baseUrl)
+          );
           handlePairingSuccess(outcome.baseUrl);
           return;
         }
