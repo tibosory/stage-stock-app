@@ -100,40 +100,38 @@ export async function completePairingFromScan(
     };
   }
 
-  if (getPairingHostIssue(baseUrl) === 'loopback') {
+  const hostIssue = getPairingHostIssue(baseUrl);
+  if (hostIssue === 'loopback') {
     return {
       kind: 'error',
       title: language === 'en' ? 'Wrong QR address' : 'Mauvaise adresse dans le QR',
       message: loopbackMessage(language),
     };
   }
+  if (hostIssue === 'docker') {
+    return {
+      kind: 'error',
+      title: language === 'en' ? 'Wrong QR address' : 'Mauvaise adresse dans le QR',
+      message:
+        language === 'en'
+          ? 'This QR uses a Docker address the phone cannot reach. In Régie-Tech: Stock → New phone, then scan that QR (address must start with 192.168… or 10…). Turn Tailscale off.'
+          : 'Ce QR utilise une adresse Docker que le téléphone ne peut pas joindre. Dans Régie-Tech : Stock → Nouveau téléphone, puis scannez ce QR (l’adresse doit commencer par 192.168… ou 10…). Coupez Tailscale.',
+    };
+  }
 
-  // Toujours monter le tunnel au jumelage : sinon, en Wi‑Fi, Android n’affiche
-  // jamais la demande VPN et la 4G n’a ensuite aucun handshake.
-  // Si le QR a perdu wgk (+, /, troncature), on reprend le profil sur le LAN.
-  let fetchedWg = false;
+  // Profil WireGuard : QR d’abord, sinon GET /pair/wg.json (LAN).
   if (!(await getStoredWireGuardProfile())) {
     const fetched = await fetchWireGuardFromPairingBase(baseUrl);
-    if (fetched) {
-      await setStoredWireGuardProfile(fetched);
-      fetchedWg = true;
-    }
+    if (fetched) await setStoredWireGuardProfile(fetched);
   }
-  const wg = await ensureWireGuardIfNeeded();
-  if (wg === 'missing' || wg === 'refused') {
-    const hadProfile = fetchedWg || !!(await getStoredWireGuardProfile());
-    if (wg === 'missing' && !hadProfile) {
-      return {
-        kind: 'error',
-        title: language === 'en' ? 'Wi-Fi required' : 'Wi-Fi obligatoire',
-        message: tForLanguage(language, 'network.tunnel.needWifi'),
-      };
-    }
-    const key = cleEchecTunnel(wg) ?? 'network.tunnel.missing';
+  // Demande VPN seulement si un profil existe. Sans profil, on ne bloque pas le
+  // jumelage Wi-Fi (l’ancienne alerte « Wi-Fi obligatoire » était un faux diagnostic).
+  let wg = await ensureWireGuardIfNeeded();
+  if (wg === 'refused') {
     return {
       kind: 'error',
       title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
-      message: tForLanguage(language, key),
+      message: tForLanguage(language, 'network.tunnel.refused'),
     };
   }
   const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };
@@ -153,13 +151,16 @@ export async function completePairingFromScan(
     }
   }
   if (!ping.ok) {
-    const tunnelMsg = cleEchecTunnel(wg);
+    const tunnelMsg = wg === 'error' ? cleEchecTunnel(wg) : null;
     return {
       kind: 'error',
       title: language === 'en' ? 'Server not reachable' : 'Serveur injoignable',
       message: tunnelMsg
         ? tForLanguage(language, tunnelMsg)
-        : unreachableMessage(language, ping.testedBase, 'timeout'),
+        : unreachableMessage(language, ping.testedBase, 'timeout') +
+          (language === 'en'
+            ? '\n\nTurn Tailscale off during pairing (only one VPN).'
+            : '\n\nCoupez Tailscale pendant le jumelage (une seule VPN à la fois).'),
     };
   }
 

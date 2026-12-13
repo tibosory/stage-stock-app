@@ -82,11 +82,13 @@ export function isLoopbackHost(hostname: string): boolean {
   return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]';
 }
 
-/** Retourne `loopback` si l'URL pointe vers le PC lui-même (inutilisable depuis le téléphone). */
-export function getPairingHostIssue(baseUrl: string): 'loopback' | null {
+/** Retourne `loopback` / `docker` si l'URL n'est pas joignable depuis le téléphone. */
+export function getPairingHostIssue(baseUrl: string): 'loopback' | 'docker' | null {
   try {
     const u = new URL(baseUrl.includes('://') ? baseUrl : `http://${baseUrl}`);
-    return isLoopbackHost(u.hostname) ? 'loopback' : null;
+    if (isLoopbackHost(u.hostname)) return 'loopback';
+    if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(u.hostname)) return 'docker';
+    return null;
   } catch {
     return null;
   }

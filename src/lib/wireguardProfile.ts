@@ -76,17 +76,22 @@ export async function fetchWireGuardFromPairingBase(
   baseUrl: string
 ): Promise<WireGuardProfile | null> {
   const root = baseUrl.replace(/\/+$/, '');
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4000);
-  try {
-    const r = await fetch(`${root}/pair/wg.json`, { cache: 'no-store', signal: ctrl.signal });
-    if (!r.ok) return null;
-    return wireGuardFromPairingJson(await r.json());
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+  for (let i = 0; i < 3; i += 1) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10_000);
+    try {
+      const r = await fetch(`${root}/pair/wg.json`, { cache: 'no-store', signal: ctrl.signal });
+      if (r.ok) {
+        const parsed = wireGuardFromPairingJson(await r.json());
+        if (parsed) return parsed;
+      }
+    } catch {
+      /* nouvel essai */
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  return null;
 }
 
 export function parseWireGuardFromSearchParams(

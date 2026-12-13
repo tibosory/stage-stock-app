@@ -14,6 +14,7 @@ import {
   type WireGuardNative,
 } from '../lib/ensureWireGuardCore';
 import {
+  getPairingHostIssue,
   parseHttpPairingTarget,
   parsePairingDeepLink,
   pairingScanHadWireguard,
@@ -104,6 +105,9 @@ function testPairingParsersKeepWg() {
   assert.equal(pairingScanHadWireguard(`http://192.168.1.125:8091/pair?key=abc&${qs}`), true);
   assert.equal(pairingScanHadWireguard('http://192.168.1.125:8091/pair?key=abc'), false);
   assert.equal(pairingScanHadWireguard('http://192.168.1.125:8091/pair?wgk=x&key=abc'), true);
+  assert.equal(getPairingHostIssue('http://192.168.1.77:8091'), null);
+  assert.equal(getPairingHostIssue('http://127.0.0.1:8091'), 'loopback');
+  assert.equal(getPairingHostIssue('http://172.20.112.10:8091'), 'docker');
 }
 
 async function testEnsureOpensWhenTunnelDown() {
