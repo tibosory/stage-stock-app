@@ -13,6 +13,8 @@ type Props = {
   gros?: boolean;
   /** yamaha = fader console ; percent = 0–100 (HA, pan). */
   echelle?: 'yamaha' | 'percent';
+  /** VU local 0–100, dessiné sur la piste (pas un mètre console). */
+  vu?: number;
 };
 
 const GRAD_V = [
@@ -50,17 +52,32 @@ export function AudioFader({
   vertical = true,
   gros,
   echelle = 'yamaha',
+  vu,
 }: Props) {
   const pct = echelle === 'yamaha' ? faderVersPercent(value) : Math.max(0, Math.min(100, value));
+  const vuP = Math.max(0, Math.min(100, vu ?? pct));
   const { viewRef, pan, onLayout } = useFaderPad(vertical, disabled, p => {
     onChange(echelle === 'yamaha' ? percentVersFader(snapZeroDb(p)) : Math.round(p));
   });
 
   const lecture = echelle === 'yamaha' ? formaterDb(value) : `${Math.round(pct)}`;
   const fill = vertical ? { height: `${pct}%` as const } : { width: `${pct}%` as const };
+  const vuFill = vertical ? { height: `${vuP}%` as const } : { width: `${vuP}%` as const };
+  const capH = gros ? 32 : 28;
+  const capW = gros ? 56 : 52;
   const cap = vertical
-    ? { bottom: `${pct}%` as const, marginBottom: -12, left: '50%' as const, marginLeft: -22 }
-    : { left: `${pct}%` as const, marginLeft: -10, top: '50%' as const, marginTop: -20 };
+    ? {
+        bottom: `${pct}%` as const,
+        left: '50%' as const,
+        marginLeft: -(capW / 2),
+        transform: [{ translateY: capH / 2 - (pct / 100) * capH }],
+      }
+    : {
+        left: `${pct}%` as const,
+        top: '50%' as const,
+        marginTop: -20,
+        transform: [{ translateX: 10 - (pct / 100) * 20 }],
+      };
 
   const ticks = useCallback(() => {
     if (!vertical) return null;
@@ -94,6 +111,11 @@ export function AudioFader({
         {...pan.panHandlers}
       >
         {echelle === 'yamaha' ? ticks() : null}
+        {vu != null ? (
+          <View pointerEvents="none" style={[styles.vu, vertical ? styles.vuV : styles.vuH]}>
+            <View style={[styles.vuFill, vertical ? styles.fillV : styles.fillH, vuFill]} />
+          </View>
+        ) : null}
         <View pointerEvents="none" style={[styles.rail, vertical ? styles.railV : styles.railH]}>
           <View style={[styles.fill, vertical ? styles.fillV : styles.fillH, fill]} />
         </View>
@@ -107,20 +129,20 @@ export function AudioFader({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 2 },
-  wrapV: { flex: 1, minHeight: 88, paddingHorizontal: 2 },
+  wrapV: { flex: 1, minWidth: 56, minHeight: 160, paddingHorizontal: 2 },
   wrapH: { alignSelf: 'stretch', flexGrow: 0 },
   label: { color: at.secondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
-  value: { color: at.text, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  value: { color: at.text, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   valueGros: { fontSize: 16 },
   track: {
-    backgroundColor: '#121416',
+    backgroundColor: '#1c2024',
     borderWidth: 1,
-    borderColor: '#2a2e32',
-    borderRadius: 3,
+    borderColor: '#5a6168',
+    borderRadius: 4,
     overflow: 'visible',
   },
-  trackV: { width: 36, flex: 1, minHeight: 72, justifyContent: 'flex-end' },
-  trackVGros: { width: 40 },
+  trackV: { width: 52, flex: 1, minHeight: 140, justifyContent: 'flex-end' },
+  trackVGros: { width: 56 },
   trackH: { height: 28, width: '100%', minWidth: 96, justifyContent: 'center' },
   trackHGros: { height: 36, minWidth: 120 },
   rail: { position: 'absolute', backgroundColor: '#070809', overflow: 'hidden' },
@@ -130,14 +152,18 @@ const styles = StyleSheet.create({
   fillV: { width: '100%', left: 0, bottom: 0 },
   fillH: { height: '100%', left: 0, top: 0 },
   capPos: { position: 'absolute', zIndex: 2, alignItems: 'center', justifyContent: 'center' },
+  vu: { position: 'absolute', backgroundColor: '#070809', overflow: 'hidden', justifyContent: 'flex-end' },
+  vuV: { width: 6, left: 4, top: 8, bottom: 8, borderRadius: 1 },
+  vuH: { height: 6, left: 8, right: 8, top: 4, borderRadius: 1 },
+  vuFill: { backgroundColor: at.onLit, position: 'absolute' },
   cap: {
-    backgroundColor: at.faderCap,
+    backgroundColor: '#c8ccd2',
     borderWidth: 1,
-    borderColor: '#1c1e22',
+    borderColor: '#8e949c',
     overflow: 'hidden',
   },
-  capV: { width: 44, height: 24, borderRadius: 3 },
-  capH: { width: 20, height: 40, borderRadius: 3 },
+  capV: { width: 52, height: 28, borderRadius: 4 },
+  capH: { width: 22, height: 40, borderRadius: 4 },
   capShine: {
     position: 'absolute',
     top: 0,
@@ -148,7 +174,7 @@ const styles = StyleSheet.create({
   },
   ridgesV: { flex: 1, justifyContent: 'center', gap: 3, paddingHorizontal: 8 },
   ridgesH: { flex: 1, justifyContent: 'center', gap: 3, paddingVertical: 6 },
-  ridge: { height: 1, backgroundColor: at.faderCapHi, opacity: 0.85 },
+  ridge: { height: 1, backgroundColor: '#5c6168', opacity: 0.9 },
   disabled: { opacity: 0.4 },
   tick: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
   tickBar: { height: 1, width: 6, backgroundColor: 'rgba(255,255,255,0.14)' },

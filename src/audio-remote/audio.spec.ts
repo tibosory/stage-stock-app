@@ -170,6 +170,8 @@ function disposition_ecran() {
 
   const portrait = dispositionMix(390, 780);
   assert.equal(portrait.paysage, false);
+  assert.equal(portrait.keysUneRangee, true);
+  assert.ok(portrait.faderMinH >= 160);
   assert.ok(portrait.tranches <= 4);
 
   const busPaysage = dispositionBus(700, 140, 48);

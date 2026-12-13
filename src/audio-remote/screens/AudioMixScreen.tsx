@@ -8,7 +8,6 @@ import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
-import { AudioVuMeter } from '../components/AudioVuMeter';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
@@ -179,7 +178,7 @@ function VoieStrip({
 }) {
   const selBtn = (
     <ConsoleKey
-      compact={compact}
+      compact
       flex={keysEnRangee}
       label={A.sel}
       lit={sel}
@@ -189,7 +188,7 @@ function VoieStrip({
   );
   const cueBtn = (
     <ConsoleKey
-      compact={compact}
+      compact
       flex={keysEnRangee}
       label={A.cue}
       lit={v.cue}
@@ -199,7 +198,7 @@ function VoieStrip({
   );
   const onBtn = (
     <ConsoleKey
-      compact={compact}
+      compact
       flex={keysUneRangee || keysEnRangee}
       label={v.on ? A.on : A.off}
       lit={v.on}
@@ -233,15 +232,19 @@ function VoieStrip({
         </>
       )}
       <View style={[styles.faderRow, { minHeight: faderMinH }]}>
-        <AudioVuMeter niveau={vuNiveauLocal(v.fader, v.on)} />
-        <AudioFader label={A.fader} value={v.fader} disabled={perdu} onChange={onFader} />
+        <AudioFader
+          label={A.fader}
+          value={v.fader}
+          vu={vuNiveauLocal(v.fader, v.on)}
+          gros
+          disabled={perdu}
+          onChange={onFader}
+        />
       </View>
       <Text style={styles.num}>{v.n}</Text>
-      {!compact ? (
-        <Text style={styles.nom} numberOfLines={1}>
-          {v.nom}
-        </Text>
-      ) : null}
+      <Text style={styles.nom} numberOfLines={1}>
+        {v.nom}
+      </Text>
     </View>
   );
 }
@@ -266,7 +269,6 @@ const styles = StyleSheet.create({
   strip: {
     flexGrow: 0,
     flexShrink: 0,
-    flex: 1,
     minHeight: 0,
     alignSelf: 'stretch',
     backgroundColor: at.strip,
@@ -277,11 +279,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     gap: 4,
     alignItems: 'stretch',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   stripSel: { borderColor: at.selLit },
   colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
-  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch' },
+  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch', flexGrow: 0, flexShrink: 0 },
   keyCell: { flex: 1, minWidth: 0 },
   num: {
     color: at.text,
@@ -289,8 +291,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
+    flexGrow: 0,
+    flexShrink: 0,
   },
-  nom: { color: at.secondary, fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  nom: {
+    color: at.secondary,
+    fontSize: 10,
+    fontWeight: '700',
+    textAlign: 'center',
+    flexGrow: 0,
+    flexShrink: 0,
+  },
   inspector: {
     flexShrink: 0,
     flexGrow: 0,
@@ -301,7 +312,7 @@ const styles = StyleSheet.create({
   inspectorInner: { paddingHorizontal: 10, paddingVertical: 8, gap: 10 },
   inspectorBas: {
     width: '100%',
-    maxHeight: 132,
+    maxHeight: 108,
     borderLeftWidth: 0,
     borderTopWidth: 1,
     borderTopColor: at.slot,

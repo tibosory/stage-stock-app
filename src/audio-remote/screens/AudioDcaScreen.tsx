@@ -7,7 +7,6 @@ import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
-import { AudioVuMeter } from '../components/AudioVuMeter';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
@@ -104,9 +103,15 @@ function DcaStrip({
         variant={d.on ? 'go' : 'stop'}
         onPress={onOn}
       />
-      <View style={styles.faderRow}>
-        <AudioVuMeter niveau={vuNiveauLocal(d.fader, d.on)} />
-        <AudioFader label={A.fader} value={d.fader} disabled={perdu} onChange={onFader} />
+      <View style={[styles.faderRow, { minHeight: 160 }]}>
+        <AudioFader
+          label={A.fader}
+          value={d.fader}
+          vu={vuNiveauLocal(d.fader, d.on)}
+          gros
+          disabled={perdu}
+          onChange={onFader}
+        />
       </View>
       <Text style={styles.num}>{d.n}</Text>
       <Text style={styles.nom} numberOfLines={1}>
@@ -134,7 +139,6 @@ const styles = StyleSheet.create({
   strip: {
     flexGrow: 0,
     flexShrink: 0,
-    flex: 1,
     minHeight: 0,
     alignSelf: 'stretch',
     backgroundColor: at.strip,
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     gap: 4,
     alignItems: 'stretch',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
   num: {

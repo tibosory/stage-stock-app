@@ -4,12 +4,11 @@ import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { poserOrientationMix } from '../adapters/nativeUdp';
 import { MIX_MAX } from '../adapters/yamaha-dm7/adresses';
-import { FADER_INF, panVersPercent, percentVersPan } from '../adapters/yamaha-dm7/fader';
+import { panVersPercent, percentVersPan } from '../adapters/yamaha-dm7/fader';
 import { ConsoleKey } from '../../components/ConsoleKey';
 import { AudioCouches } from '../components/AudioCouches';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
-import { AudioVuMeter } from '../components/AudioVuMeter';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
 import { couchesMix, dispositionMix, vuNiveauLocal } from '../lib/dispositionMix';
@@ -172,7 +171,7 @@ export default function AudioMonitorScreen() {
         <View style={styles.strips}>
           {slice.map(v => {
             const k = key(v.n);
-            const niv = departs[k] ?? FADER_INF;
+            const niv = departs[k] ?? 0;
             const on = ons[k] ?? true;
             const pre = pres[k] ?? false;
             return (
@@ -297,15 +296,19 @@ function SendStrip({
         </>
       )}
       <View style={[styles.faderRow, { minHeight: faderMinH }]}>
-        <AudioVuMeter niveau={vuNiveauLocal(niveau, on)} />
-        <AudioFader label={A.departs} value={niveau} disabled={perdu} onChange={onFader} />
+        <AudioFader
+          label={A.departs}
+          value={niveau}
+          vu={vuNiveauLocal(niveau, on)}
+          gros
+          disabled={perdu}
+          onChange={onFader}
+        />
       </View>
       <Text style={styles.num}>{v.n}</Text>
-      {!compact ? (
-        <Text style={styles.nom} numberOfLines={1}>
-          {v.nom}
-        </Text>
-      ) : null}
+      <Text style={styles.nom} numberOfLines={1}>
+        {v.nom}
+      </Text>
     </View>
   );
 }
@@ -351,7 +354,6 @@ const styles = StyleSheet.create({
   strip: {
     flexGrow: 0,
     flexShrink: 0,
-    flex: 1,
     minHeight: 0,
     alignSelf: 'stretch',
     backgroundColor: at.strip,
@@ -362,11 +364,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     gap: 4,
     alignItems: 'stretch',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   stripSel: { borderColor: at.selLit },
   colorBar: { height: 4, alignSelf: 'stretch', borderRadius: 1 },
-  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch' },
+  keyRow: { flexDirection: 'row', gap: 4, alignSelf: 'stretch', flexGrow: 0, flexShrink: 0 },
   keyCell: { flex: 1, minWidth: 0 },
   faderRow: { flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'stretch', gap: 4 },
   num: {

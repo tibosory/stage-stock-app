@@ -29,13 +29,13 @@ export function dispositionMix(largeur: number, hauteur: number): MixDisposition
   const w = Math.max(1, Math.round(largeur));
   const h = Math.max(1, Math.round(hauteur));
   const paysage = w > h;
-  const compact = h < 500;
-  const keysUneRangee = paysage || h < 640;
-  const keysEnRangee = keysUneRangee;
-  const inspectorW = paysage ? Math.round(Math.min(168, Math.max(120, w * 0.2))) : w;
+  const compact = h < 520;
+  const keysUneRangee = true;
+  const keysEnRangee = true;
+  const inspectorW = paysage ? Math.round(Math.min(176, Math.max(132, w * 0.22))) : w;
   const dispoStrips = paysage ? Math.max(1, w - inspectorW) : w;
-  const minStrip = compact ? 64 : 88;
-  const maxStrip = paysage ? 128 : 160;
+  const minStrip = compact ? 76 : 88;
+  const maxStrip = paysage ? 132 : 160;
   let tranches = 8;
   if (!paysage) {
     tranches = w >= 520 ? 6 : 4;
@@ -44,8 +44,8 @@ export function dispositionMix(largeur: number, hauteur: number): MixDisposition
   }
   const inner = Math.max(1, dispoStrips - 12 - GAP * Math.max(0, tranches - 1));
   const stripW = Math.max(minStrip, Math.min(maxStrip, Math.floor(inner / tranches)));
-  const chrome = paysage ? 168 : 280;
-  const faderMinH = Math.max(96, Math.min(160, h - chrome));
+  const chrome = paysage ? 148 : 240;
+  const faderMinH = Math.max(160, Math.min(220, h - chrome));
   return { paysage, tranches, stripW, inspectorW, compact, keysEnRangee, keysUneRangee, faderMinH };
 }
 
