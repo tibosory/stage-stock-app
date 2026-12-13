@@ -12,7 +12,6 @@ import {
   tryApplyPairingFromScan,
   getPairingHostIssue,
   pairingScanHadApiKey,
-  pairingScanHadWireguard,
 } from './pairingDeepLink';
 import { setServerPairingVerified } from './workspaceOnboardingStorage';
 import { toUserFriendlyNetworkMessage } from './userFriendlyNetworkError';
@@ -113,17 +112,19 @@ export async function completePairingFromScan(
   }
   const wg = await ensureWireGuardIfNeeded();
   if (wg === 'missing' || wg === 'refused') {
+    const hadProfile = fetchedWg || !!(await getStoredWireGuardProfile());
+    if (wg === 'missing' && !hadProfile) {
+      return {
+        kind: 'error',
+        title: language === 'en' ? 'Wi-Fi required' : 'Wi-Fi obligatoire',
+        message: tForLanguage(language, 'network.tunnel.needWifi'),
+      };
+    }
     const key = cleEchecTunnel(wg) ?? 'network.tunnel.missing';
-    const sansTunnel =
-      wg === 'missing' && !fetchedWg && !pairingScanHadWireguard(raw);
     return {
       kind: 'error',
       title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
-      message: sansTunnel
-        ? language === 'en'
-          ? 'This QR has no 4G tunnel. On the PC open Régie-Tech → Stock → New phone (the screen must show the tunnel address), then scan that QR.'
-          : 'Ce QR n’a pas de tunnel 4G. Sur le PC : Régie-Tech → Stock → Nouveau téléphone (l’écran doit afficher l’adresse du tunnel), puis scannez ce QR.'
-        : tForLanguage(language, key),
+      message: tForLanguage(language, key),
     };
   }
   const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };

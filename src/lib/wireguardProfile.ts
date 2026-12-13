@@ -76,12 +76,16 @@ export async function fetchWireGuardFromPairingBase(
   baseUrl: string
 ): Promise<WireGuardProfile | null> {
   const root = baseUrl.replace(/\/+$/, '');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
   try {
-    const r = await fetch(`${root}/pair/wg.json`, { cache: 'no-store' });
+    const r = await fetch(`${root}/pair/wg.json`, { cache: 'no-store', signal: ctrl.signal });
     if (!r.ok) return null;
     return wireGuardFromPairingJson(await r.json());
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

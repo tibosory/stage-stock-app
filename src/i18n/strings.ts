@@ -728,6 +728,8 @@ const fr: Dict = {
     'Le tunnel n’atteint pas le serveur. Sur la box : rediriger UDP 32181 vers l’IP LAN du serveur. Ne pas ouvrir 8080 ni 8091. Puis rescanner le QR.',
   'network.tunnel.waitingVpn':
     'Autorisez le VPN CATRACK si Android le demande. Coupez l’application WireGuard (une seule VPN à la fois).',
+  'network.tunnel.needWifi':
+    'Premier jumelage : activez le Wi-Fi (même réseau que le PC — icône Wi-Fi, pas seulement 5G). Rechargez Régie-Tech → Stock (F5), puis scannez. Ensuite le tunnel marchera en 4G/5G.',
   'network.hideManual': 'Masquer la saisie manuelle',
   'network.showManual': 'Saisie manuelle de l’URL du serveur',
   'network.openPairPage': 'Ouvrir la page de jumelage (/pair.html)',
@@ -2982,6 +2984,8 @@ const en: Dict = {
     'The tunnel did not reach the server. On the internet box, forward UDP 32181 to the server LAN IP. Do not open 8080 or 8091. Then scan the QR again.',
   'network.tunnel.waitingVpn':
     'Allow the CATRACK VPN if Android asks. Turn off the WireGuard app (only one VPN at a time).',
+  'network.tunnel.needWifi':
+    'First pairing: turn on Wi-Fi (same network as the PC — Wi-Fi icon, not 5G only). Reload Régie-Tech → Stock (F5), then scan. After that the tunnel works on 4G/5G.',
   'network.hideManual': 'Hide manual input',
   'network.showManual': 'Manual server URL input',
   'network.openPairPage': 'Open pairing page (/pair.html)',
