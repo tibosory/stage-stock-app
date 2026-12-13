@@ -59,6 +59,32 @@ export function isWireGuardProfile(raw: unknown): raw is WireGuardProfile {
   );
 }
 
+export function wireGuardFromPairingJson(raw: unknown): WireGuardProfile | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  const profile: WireGuardProfile = {
+    privateKey: normalizeWireGuardKey(String(o.wgk ?? o.privateKey ?? '')),
+    address: String(o.wga ?? o.address ?? '').trim(),
+    serverPublicKey: normalizeWireGuardKey(String(o.wgp ?? o.serverPublicKey ?? '')),
+    endpoint: String(o.wge ?? o.endpoint ?? '').trim(),
+    allowedIps: String(o.wgi ?? o.allowedIps ?? '').trim(),
+  };
+  return isWireGuardProfile(profile) ? profile : null;
+}
+
+export async function fetchWireGuardFromPairingBase(
+  baseUrl: string
+): Promise<WireGuardProfile | null> {
+  const root = baseUrl.replace(/\/+$/, '');
+  try {
+    const r = await fetch(`${root}/pair/wg.json`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    return wireGuardFromPairingJson(await r.json());
+  } catch {
+    return null;
+  }
+}
+
 export function parseWireGuardFromSearchParams(
   params: URLSearchParams
 ): WireGuardProfile | null {

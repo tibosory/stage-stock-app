@@ -19,6 +19,8 @@ import { toUserFriendlyNetworkMessage } from './userFriendlyNetworkError';
 import { hasLocalSyncApiKey } from './serverAuthHeaders';
 import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
 import { cleEchecTunnel } from './tunnel4gConsigne';
+import { fetchWireGuardFromPairingBase } from './wireguardProfile';
+import { getStoredWireGuardProfile, setStoredWireGuardProfile } from './wireguardProfileStorage';
 import { tForLanguage, type AppLanguage } from '../i18n/strings';
 
 export type PairingScanResult =
@@ -100,10 +102,20 @@ export async function completePairingFromScan(
 
   // Toujours monter le tunnel au jumelage : sinon, en Wi‑Fi, Android n’affiche
   // jamais la demande VPN et la 4G n’a ensuite aucun handshake.
+  // Si le QR a perdu wgk (+, /, troncature), on reprend le profil sur le LAN.
+  let fetchedWg = false;
+  if (!(await getStoredWireGuardProfile())) {
+    const fetched = await fetchWireGuardFromPairingBase(baseUrl);
+    if (fetched) {
+      await setStoredWireGuardProfile(fetched);
+      fetchedWg = true;
+    }
+  }
   const wg = await ensureWireGuardIfNeeded();
   if (wg === 'missing' || wg === 'refused') {
     const key = cleEchecTunnel(wg) ?? 'network.tunnel.missing';
-    const sansTunnel = wg === 'missing' && !pairingScanHadWireguard(raw);
+    const sansTunnel =
+      wg === 'missing' && !fetchedWg && !pairingScanHadWireguard(raw);
     return {
       kind: 'error',
       title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',

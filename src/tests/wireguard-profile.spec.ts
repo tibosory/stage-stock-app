@@ -6,6 +6,7 @@ import {
   normalizeWireGuardKey,
   parseWireGuardFromRawQuery,
   parseWireGuardFromSearchParams,
+  wireGuardFromPairingJson,
 } from '../lib/wireguardProfile';
 import {
   ensureWireGuardQueued,
@@ -75,6 +76,15 @@ function testScannerTurnsPlusIntoSpace() {
   assert.equal(normalizeWireGuardKey(b64url), priv);
   const fromRaw = parseWireGuardFromRawQuery(decoded);
   assert.equal(fromRaw?.privateKey, priv);
+  const fromJson = wireGuardFromPairingJson({
+    wgk: priv,
+    wga: '10.66.0.10/32',
+    wgp: pub,
+    wge: '88.178.242.81:32181',
+    wgi: '192.168.1.77/32',
+  });
+  assert.equal(fromJson?.privateKey, priv);
+  assert.equal(fromJson?.endpoint, '88.178.242.81:32181');
 }
 
 function testPairingParsersKeepWg() {
