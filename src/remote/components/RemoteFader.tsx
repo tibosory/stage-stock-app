@@ -86,7 +86,7 @@ export function RemoteFader({ label, value, onChange, disabled, hint, vertical =
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 4 },
-  wrapV: { flex: 1, minHeight: 0, paddingHorizontal: 10 },
+  wrapV: { flex: 1, minHeight: 140, paddingHorizontal: 8 },
   wrapH: { alignSelf: 'stretch', flexGrow: 0 },
   label: {
     color: rt.secondary,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     overflow: 'visible',
   },
-  trackV: { width: 36, flex: 1, minHeight: 0, justifyContent: 'flex-end' },
+  trackV: { width: 36, flex: 1, minHeight: 120, justifyContent: 'flex-end' },
   trackVGros: { width: 44 },
   trackH: { height: 28, width: '100%', minWidth: 96, justifyContent: 'center' },
   trackHGros: { height: 36, minWidth: 120 },

@@ -31,6 +31,7 @@ import {
 import { peutEnvoyerCommandes, viderFileSurPerteLiaison } from './lib/fileCommandes';
 import { creerDebounce } from './lib/debounce';
 import { estIpv4 } from './lib/ip';
+import { tranchesParPage, vuNiveauLocal } from './lib/mixLayout';
 
 function adresses_spec_v110() {
   assert.equal(PORT_OSC_DM7, 49900);
@@ -153,6 +154,15 @@ function lister(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+function mix_layout_pages_et_vu() {
+  assert.equal(tranchesParPage(true), 8);
+  assert.equal(tranchesParPage(false), 4);
+  assert.equal(vuNiveauLocal(FADER_INF, true), 0);
+  assert.equal(vuNiveauLocal(0, false), 0);
+  assert.ok(vuNiveauLocal(0, true) > 40);
+  console.log('  ✓ mix : pages 8/4, VU local muet à 0');
+}
+
 function isolation() {
   const root = process.cwd();
   const app = readFileSync(join(root, 'App.tsx'), 'utf8');
@@ -184,6 +194,7 @@ function isolation() {
   );
   assert.match(kt, /DatagramSocket/);
   assert.match(kt, /bindSocket/);
+  assert.match(kt, /SCREEN_ORIENTATION_SENSOR/);
   assert.doesNotMatch(kt, /\.bindProcessToNetwork\s*\(/);
   assert.doesNotMatch(kt, /java\.net\.Socket[^(]/);
   const lightKt = readFileSync(
@@ -206,6 +217,7 @@ async function main() {
   peq_graphique();
   file_sans_replay();
   ip_ok();
+  mix_layout_pages_et_vu();
   isolation();
   await debounce_cancel();
 }

@@ -249,6 +249,7 @@ function isolation_accueil_pro_et_stock() {
     'utf8'
   );
   assert.match(kt, /bindSocket/);
+  assert.match(kt, /SCREEN_ORIENTATION_SENSOR/);
   assert.doesNotMatch(kt, /\.bindProcessToNetwork\s*\(/);
   console.log('  ✓ isolation lazy load, pas Accueil Pro / stock / bindProcess');
 }

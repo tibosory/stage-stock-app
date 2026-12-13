@@ -9,6 +9,7 @@ type Props = {
   litColor?: string;
   variant?: 'neutral' | 'go' | 'stop' | 'enter';
   flex?: boolean;
+  gros?: boolean;
 };
 
 const FACE = {
@@ -26,6 +27,7 @@ export function ConsoleKey({
   litColor,
   variant = 'neutral',
   flex,
+  gros,
 }: Props) {
   return (
     <Pressable
@@ -37,6 +39,7 @@ export function ConsoleKey({
       style={({ pressed }) => [
         styles.key,
         flex && styles.flex,
+        gros && styles.gros,
         {
           backgroundColor: FACE[variant],
           opacity: disabled ? 0.4 : pressed ? 0.88 : 1,
@@ -47,7 +50,7 @@ export function ConsoleKey({
       {litColor ? (
         <View style={[styles.led, { backgroundColor: lit ? litColor : '#1a1c1e' }]} pointerEvents="none" />
       ) : null}
-      <Text style={styles.txt} numberOfLines={1}>
+      <Text style={[styles.txt, gros && styles.txtGros]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -65,7 +68,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     overflow: 'hidden',
   },
-  flex: { flex: 1, minHeight: 36, height: '100%' },
+  flex: { flex: 1, minHeight: 36 },
+  gros: { minHeight: 52, paddingHorizontal: 10 },
+  txtGros: { fontSize: 16 },
   bevel: {
     position: 'absolute',
     top: 0,

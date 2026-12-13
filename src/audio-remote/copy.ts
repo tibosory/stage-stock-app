@@ -105,6 +105,8 @@ export const A = {
   sel: 'Sel',
   cue: 'Cue',
   haCourt: 'HA',
+  vu: 'VU-mètre (niveau du fader, pas de retour console)',
+  vuCourt: 'VU',
   scenePlus: 'Scène +',
   sceneMoins: 'Scène −',
   bypass: 'Bypass bande',

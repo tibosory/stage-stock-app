@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { projecteurVoisin } from '../adapters/stub/filterProjecteurs';
 import { RemoteBarrePlayback } from '../components/RemoteBarrePlayback';
+import { RemoteCanalInfo } from '../components/RemoteCanalInfo';
 import { RemoteCouleurPad } from '../components/RemoteCouleurPad';
 import { RemoteDock } from '../components/RemoteDock';
 import { RemoteFader } from '../components/RemoteFader';
 import { RemotePadNumerique } from '../components/RemotePadNumerique';
-import { RemotePanTilt } from '../components/RemotePanTilt';
 import { ConsoleKey } from '../../components/ConsoleKey';
 import { BandeauSession, RemoteHeader, RemoteSafe } from '../components/RemoteChrome';
 import { R } from '../copy';
@@ -32,7 +32,8 @@ export default function RemoteFocusScreen() {
   const nav = useNavigation<StackNavigationProp<RemoteStackParamList>>();
   const route = useRoute<RouteProp<RemoteStackParamList, 'RemoteFocus'>>();
   const { width, height } = useWindowDimensions();
-  const paysage = width > height && width >= 640;
+  const paysage = width > height;
+  const tablette = paysage && height >= 500;
   const {
     catalogue,
     selectionId,
@@ -95,7 +96,7 @@ export default function RemoteFocusScreen() {
     }
     Alert.alert(R.extinction, `${R.extinctionConfirm}\n\n${R.extinctionHint}`, [
       { text: R.annuler, style: 'cancel' },
-      { text: R.extinction, style: 'destructive', onPress: () => commanderExtinction(p.id) },
+      { text: R.extinction, style: 'destructive', onPress={() => commanderExtinction(p.id) },
     ]);
   }, [commanderExtinction, commandesLive, p]);
 
@@ -124,6 +125,7 @@ export default function RemoteFocusScreen() {
               : 0
       }
       vertical={false}
+      gros
       disabled={lectureSeule}
       onChange={v => commanderParametre(p.id, param, v)}
     />
@@ -143,17 +145,6 @@ export default function RemoteFocusScreen() {
     <Text style={styles.absent}>{R.paramAbsent}</Text>
   );
 
-  const panTilt =
-    a('pan') && a('tilt') ? (
-      <RemotePanTilt
-        pan={p.pan ?? 50}
-        tilt={p.tilt ?? 50}
-        disabled={lectureSeule}
-        hint={commandesLive ? R.attenteRetour : lectureSeule ? R.lectureSeule : R.previewLocal}
-        onChange={(pan, tilt) => commanderPanTilt(p.id, pan, tilt)}
-      />
-    ) : null;
-
   const couleur = a('couleur') ? (
     <RemoteCouleurPad
       hue={p.hue ?? 0}
@@ -163,59 +154,121 @@ export default function RemoteFocusScreen() {
     />
   ) : null;
 
-  return (
-    <RemoteSafe>
-      <RemoteHeader
-        compact
-        title={p.label}
-        subtitle={`Ch ${p.canal} · ${p.type} · U${p.univers}/${p.adresse}${selectionVerrouillee ? ` · ${R.verrouOn}` : ''}`}
-      />
-      <View style={styles.statusRow}>
-        <Text
-          style={[
-            styles.pill,
-            commandesLive && styles.pillOk,
-            perdu && styles.pillDanger,
-          ]}
-        >
-          {perdu ? R.oscPerdu : commandesLive ? R.pretVoyant : session.mode === 'maquette' ? R.maquetteActive : R.lectureSeule}
-        </Text>
-      </View>
-      <BandeauSession mode={session.mode} perdu={perdu} messagePerdu={osc.erreur} />
-      <View style={[styles.deck, paysage ? styles.deckPaysage : styles.deckPortrait]}>
-        {intensite}
-        {paysage ? panTilt : null}
-        <View style={[styles.padCol, paysage && styles.padColPaysage]}>
-          <RemotePadNumerique disabled={lectureSeule} />
-        </View>
-        <View style={styles.toolsCol}>
+  const encodersPouces =
+    a('pan') && a('tilt') ? (
+      <View style={styles.pouces}>
+        <RemoteFader
+          label={R.panPouce}
+          value={p.pan ?? 50}
+          vertical
+          gros
+          disabled={lectureSeule}
+          onChange={v => commanderPanTilt(p.id, v, p.tilt ?? 50)}
+        />
+        <View style={styles.poucesMilieu}>
           {couleur}
           {extras}
-          {paysage ? null : panTilt}
         </View>
+        <RemoteFader
+          label={R.tiltPouce}
+          value={p.tilt ?? 50}
+          vertical
+          gros
+          disabled={lectureSeule}
+          onChange={v => commanderPanTilt(p.id, p.pan ?? 50, v)}
+        />
+      </View>
+    ) : (
+      <View style={styles.poucesMilieu}>
+        {couleur}
+        {extras}
+      </View>
+    );
+
+  const touchesFocus = (
+    <View style={paysage ? styles.touchesCol : styles.touches}>
+      <ConsoleKey gros flex label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
+      <ConsoleKey gros flex label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
+      <ConsoleKey gros flex label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
+      <ConsoleKey gros flex label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
+      <ConsoleKey gros flex label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
+      <ConsoleKey gros flex label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
+      <ConsoleKey gros flex label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
+      <ConsoleKey
+        gros
+        flex
+        label={selectionVerrouillee ? R.verrouOn : R.verrou}
+        lit={selectionVerrouillee}
+        litColor={rt.info}
+        onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
+      />
+      <ConsoleKey gros flex variant="stop" label={R.extinction} onPress={extinction} />
+    </View>
+  );
+
+  return (
+    <RemoteSafe>
+      <RemoteHeader compact title={R.focus} />
+      <BandeauSession mode={session.mode} perdu={perdu} messagePerdu={osc.erreur} />
+      <RemoteCanalInfo p={p} verrou={selectionVerrouillee} />
+      <View style={styles.statusRow}>
+        <Text
+          style={[styles.pill, commandesLive && styles.pillOk, perdu && styles.pillDanger]}
+        >
+          {perdu
+            ? R.oscPerdu
+            : commandesLive
+              ? R.pretVoyant
+              : session.mode === 'maquette'
+                ? R.maquetteActive
+                : R.lectureSeule}
+        </Text>
       </View>
 
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        style={styles.cmdScroll}
-        contentContainerStyle={styles.cmdRow}
-      >
-        <ConsoleKey label={R.precedent} disabled={selectionVerrouillee} onPress={() => aller(-1)} />
-        <ConsoleKey label={R.suivant} disabled={selectionVerrouillee} onPress={() => aller(1)} />
-        <ConsoleKey label={R.full} disabled={lectureSeule} onPress={() => commanderTouche('full')} />
-        <ConsoleKey label={R.level} disabled={lectureSeule} onPress={() => commanderTouche('level')} />
-        <ConsoleKey label={R.home} disabled={lectureSeule} onPress={() => commanderTouche('home')} />
-        <ConsoleKey label={R.highlight} disabled={lectureSeule} onPress={() => commanderTouche('highlight')} />
-        <ConsoleKey label={R.remDim} disabled={lectureSeule} onPress={() => commanderTouche('rem_dim')} />
-        <ConsoleKey
-          label={selectionVerrouillee ? R.verrouOn : R.verrou}
-          lit={selectionVerrouillee}
-          litColor={rt.info}
-          onPress={() => setSelectionVerrouillee(!selectionVerrouillee)}
-        />
-        <ConsoleKey variant="stop" label={R.extinction} onPress={extinction} />
-      </ScrollView>
+      {paysage ? (
+        <View style={styles.deckPaysage}>
+          <View style={styles.intCol}>{intensite}</View>
+          <View style={styles.padCol}>
+            <RemotePadNumerique disabled={lectureSeule} />
+            <View style={styles.plusRow}>
+              <ConsoleKey gros flex label={R.minus} disabled={lectureSeule} onPress={() => commanderTouche('minus')} />
+              <ConsoleKey gros flex label={R.plus} disabled={lectureSeule} onPress={() => commanderTouche('plus')} />
+            </View>
+            {tablette ? null : <View style={styles.touchesPhonePaysage}>{touchesFocus}</View>}
+          </View>
+          {tablette ? <View style={styles.keysCol}>{touchesFocus}</View> : null}
+        </View>
+      ) : (
+        <View style={styles.deckPortrait}>
+          <View style={styles.padCol}>
+            <RemotePadNumerique disabled={lectureSeule} />
+            <View style={styles.plusRow}>
+              <ConsoleKey gros flex label={R.minus} disabled={lectureSeule} onPress={() => commanderTouche('minus')} />
+              <ConsoleKey gros flex label={R.plus} disabled={lectureSeule} onPress={() => commanderTouche('plus')} />
+            </View>
+          </View>
+          {a('intensite') ? (
+            <RemoteFader
+              label={R.intensite}
+              value={p.intensite}
+              vertical={false}
+              gros
+              disabled={lectureSeule}
+              onChange={v => commanderIntensite(p.id, v)}
+            />
+          ) : (
+            <Text style={styles.absent}>{R.paramAbsent}</Text>
+          )}
+          <View style={styles.touchesPortrait}>{touchesFocus}</View>
+        </View>
+      )}
+
+      {a('pan') && a('tilt') ? encodersPouces : couleur || extra.length ? (
+        <View style={styles.poucesMilieuSeul}>
+          {couleur}
+          {extras}
+        </View>
+      ) : null}
       <RemoteBarrePlayback disabled={lectureSeule} />
       <RemoteDock />
     </RemoteSafe>
@@ -223,16 +276,27 @@ export default function RemoteFocusScreen() {
 }
 
 const styles = StyleSheet.create({
-  deck: { flex: 1, minHeight: 0, paddingHorizontal: 8, gap: 8 },
-  deckPaysage: { flexDirection: 'row' },
-  deckPortrait: { flexDirection: 'column' },
-  padCol: { flex: 1, minHeight: 160, zIndex: 4 },
-  padColPaysage: { width: 168, minWidth: 148, flexGrow: 0, flexShrink: 0, minHeight: 0 },
-  toolsCol: { flex: 1, minWidth: 110, minHeight: 0, gap: 8 },
+  deckPaysage: { flex: 1.4, minHeight: 0, flexDirection: 'row', paddingHorizontal: 8, gap: 8 },
+  deckPortrait: { flex: 1.6, minHeight: 0, flexDirection: 'column', paddingHorizontal: 8, gap: 8 },
+  intCol: { width: 88, flexShrink: 0, minHeight: 0 },
+  padCol: { flex: 1.8, minWidth: 220, minHeight: 240 },
+  keysCol: { width: 152, flexShrink: 0, minHeight: 0 },
+  touches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  touchesCol: { flex: 1, flexDirection: 'column', gap: 6 },
+  touchesPortrait: { flexGrow: 0 },
+  plusRow: { flexDirection: 'row', gap: 8, flexGrow: 0, minHeight: 52 },
+  pouces: {
+    flex: 0.9,
+    minHeight: 140,
+    flexDirection: 'row',
+    paddingHorizontal: 8,
+    gap: 8,
+  },
+  poucesMilieu: { flex: 1, minWidth: 0, minHeight: 0, gap: 8, justifyContent: 'center' },
+  poucesMilieuSeul: { paddingHorizontal: 8, gap: 8, maxHeight: 160 },
+  touchesPhonePaysage: { flexGrow: 0 },
   absent: { color: rt.muted, fontSize: 14 },
   empty: { color: rt.secondary, padding: 16 },
-  cmdScroll: { flexGrow: 0, flexShrink: 0, maxHeight: 48, borderTopWidth: 1, borderTopColor: rt.border, backgroundColor: rt.raised },
-  cmdRow: { gap: 6, paddingHorizontal: 8, paddingVertical: 6, alignItems: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, marginBottom: 4 },
   pill: {
     color: rt.muted,

@@ -27,7 +27,7 @@ function charger(): NativeOrient | null {
 
 export function poserOrientationFocus(): void {
   try {
-    charger()?.setOrientation?.('landscape');
+    charger()?.setOrientation?.('sensor');
   } catch {
     /* compilation sans module */
   }

@@ -40,6 +40,7 @@ export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
               <ConsoleKey
                 key={k}
                 flex
+                gros
                 label={k === 'enter' ? R.enter : k === 'clear' ? R.clear : k}
                 disabled={disabled}
                 variant={k === 'enter' ? 'enter' : 'neutral'}
@@ -54,15 +55,15 @@ export function RemotePadNumerique({ disabled }: { disabled?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minHeight: 0, minWidth: 148, gap: 6, zIndex: 4 },
+  wrap: { flex: 1, minHeight: 240, minWidth: 220, gap: 8 },
   buf: {
     color: rt.text,
-    fontSize: 20,
+    fontSize: 28,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
-    minHeight: 24,
+    minHeight: 36,
   },
-  grid: { flex: 1, minHeight: 0, gap: 6 },
-  row: { flex: 1, flexDirection: 'row', gap: 6, minHeight: 36 },
+  grid: { flex: 1, minHeight: 200, gap: 8 },
+  row: { flex: 1, flexDirection: 'row', gap: 8, minHeight: 52 },
 });

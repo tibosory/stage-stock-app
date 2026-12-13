@@ -68,8 +68,11 @@ class CattrackRemoteNetModule : Module() {
     Function("setOrientation") { mode: String ->
       val act = appContext.currentActivity ?: return@Function
       val orient =
-        if (mode == "landscape") ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        when (mode) {
+          "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+          "sensor" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+          else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
       act.runOnUiThread { act.requestedOrientation = orient }
     }
 
