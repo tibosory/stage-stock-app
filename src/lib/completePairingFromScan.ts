@@ -234,6 +234,24 @@ export async function completePairingFromScan(
     };
   }
 
+  if (!(await getStoredWireGuardProfile())) {
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: tForLanguage(language, 'network.tunnel.missing'),
+    };
+  }
+  if (wg !== 'up' && wg !== 'skipped') {
+    wg = await ensureWireGuardIfNeeded();
+  }
+  if (wg === 'refused') {
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: tForLanguage(language, 'network.tunnel.refused'),
+    };
+  }
+
   await setServerPairingVerified();
   const finalBase = await getResolvedApiBase();
   return { kind: 'success', baseUrl: finalBase, tunnel: wg };

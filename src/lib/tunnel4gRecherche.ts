@@ -1,7 +1,10 @@
 import * as Network from 'expo-network';
 import { checkServerReachableQuick } from '../config/stageStockApi';
 import { discoverStageStockOnLan, privateSubnetPrefixForIpv4 } from './lanDiscovery';
-import { ensureWireGuardIfNeeded, type EnsureWireGuardResult } from './ensureWireGuardIfNeeded';
+import {
+  ensureTunnelHorsLigne,
+  type EnsureWireGuardResult,
+} from './ensureWireGuardIfNeeded';
 
 export type { EnsureWireGuardResult };
 export { cleEchecTunnel } from './tunnel4gConsigne';
@@ -15,7 +18,7 @@ export async function rechercherServeurWifiOuTunnel(): Promise<{
   pingOk: boolean;
   hit: { baseUrl: string; healthUrl: string; note: string } | null;
 }> {
-  const wg = await ensureWireGuardIfNeeded();
+  const { result: wg } = await ensureTunnelHorsLigne();
   if (await checkServerReachableQuick()) {
     return { wg, pingOk: true, hit: null };
   }

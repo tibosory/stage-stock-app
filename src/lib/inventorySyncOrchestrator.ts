@@ -3,7 +3,7 @@
  * (serveur local + Tailscale/LAN **ou** Supabase), jamais les deux à la fois.
  */
 import { checkServerReachableQuick } from '../config/stageStockApi';
-import { ensureWireGuardIfNeeded } from './ensureWireGuardIfNeeded';
+import { ensureTunnelHorsLigne } from './ensureWireGuardIfNeeded';
 import { invalidateQuickReachabilityCache } from './networkQuickReachability';
 import { getDataBackendMode } from './backendMode';
 import { canCallApiSync, canCallSupabaseSync } from './syncGuards';
@@ -80,13 +80,13 @@ async function runLocalPush(
     return { ok: false, error: guard.reason };
   }
   if (!(await checkServerReachableQuick())) {
-    await ensureWireGuardIfNeeded();
+    const tunnel = await ensureTunnelHorsLigne();
     invalidateQuickReachabilityCache();
-  }
-  if (!(await checkServerReachableQuick())) {
-    const reason = 'Serveur API injoignable';
-    await recordSyncTelemetry('api', 'push', 'skipped', reason);
-    return { ok: false, error: reason };
+    if (!(await checkServerReachableQuick())) {
+      const reason = tunnel.messageFr || 'Serveur API injoignable (activez le Wi‑Fi ou le tunnel 4G).';
+      await recordSyncTelemetry('api', 'push', 'skipped', reason);
+      return { ok: false, error: reason };
+    }
   }
   const result =
     pushMode === 'full' ? await pushFullInventoryToApi() : await syncToInventoryApi();
@@ -107,13 +107,13 @@ async function runLocalPull(scope: string): Promise<{ ok: boolean; error?: strin
     return { ok: false, error: guard.reason };
   }
   if (!(await checkServerReachableQuick())) {
-    await ensureWireGuardIfNeeded();
+    const tunnel = await ensureTunnelHorsLigne();
     invalidateQuickReachabilityCache();
-  }
-  if (!(await checkServerReachableQuick())) {
-    const reason = 'Serveur API injoignable';
-    await recordSyncTelemetry('api', 'pull', 'skipped', reason);
-    return { ok: false, error: reason };
+    if (!(await checkServerReachableQuick())) {
+      const reason = tunnel.messageFr || 'Serveur API injoignable (activez le Wi‑Fi ou le tunnel 4G).';
+      await recordSyncTelemetry('api', 'pull', 'skipped', reason);
+      return { ok: false, error: reason };
+    }
   }
   const result = await syncFromInventoryApi();
   await recordSyncTelemetry('api', 'pull', result.ok ? 'ok' : 'error', result.error);
