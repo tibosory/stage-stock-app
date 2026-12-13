@@ -28,12 +28,11 @@ export function normalizeWireGuardKey(raw: string): string {
   return s;
 }
 
+/** Longueur décodée sans `Buffer` (absent ou incomplet sous Hermes). */
 function keyBytes(b64: string): number {
-  try {
-    return Buffer.from(b64, 'base64').length;
-  } catch {
-    return 0;
-  }
+  const s = b64.replace(/\s/g, '');
+  const pad = (s.match(/=+$/) ?? [''])[0].length;
+  return Math.floor(((s.length - pad) * 3) / 4);
 }
 
 export function isWireGuardKey(b64: string): boolean {
@@ -80,7 +79,7 @@ export async function fetchWireGuardFromPairingBase(
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10_000);
     try {
-      const r = await fetch(`${root}/pair/wg.json`, { cache: 'no-store', signal: ctrl.signal });
+      const r = await fetch(`${root}/pair/wg.json`, { signal: ctrl.signal });
       if (r.ok) {
         const parsed = wireGuardFromPairingJson(await r.json());
         if (parsed) return parsed;

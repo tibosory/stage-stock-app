@@ -1,8 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Alert, Linking } from 'react-native';
-import { applyPairingDeepLink } from '../lib/pairingDeepLink';
-import { setServerPairingVerified } from '../lib/workspaceOnboardingStorage';
-import { pingStageStockApi } from '../config/stageStockApi';
+import { completePairingFromScan } from '../lib/completePairingFromScan';
 import { useConnection } from '../context/ConnectionContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -18,26 +16,23 @@ export function PairingDeepLinkSubscriber() {
     const run = async (url: string | null) => {
       if (!url || seen.current.has(url)) return;
       seen.current.add(url);
-      const ok = await applyPairingDeepLink(url);
-      if (ok) {
-        await refresh();
-        const ping = await pingStageStockApi();
-        if (ping.ok) {
-          await setServerPairingVerified();
-        }
+      const outcome = await completePairingFromScan(url, language);
+      if (outcome.kind === 'not_pairing') {
+        seen.current.delete(url);
+        return;
+      }
+      await refresh();
+      if (outcome.kind === 'success') {
         Alert.alert(
           language === 'en' ? 'Pairing' : 'Jumelage',
           language === 'en'
-            ? ping.ok
-              ? 'Local server connected. You can continue in the app.'
-              : 'Server address saved. Check Wi‑Fi and tap Verify connection in setup.'
-            : ping.ok
-              ? 'Serveur local connecté. Vous pouvez continuer dans l’app.'
-              : 'Adresse enregistrée. Vérifiez le Wi‑Fi puis « Scanner le QR d’appairage » dans l’assistant.'
+            ? `Server connected. Tunnel: ${outcome.tunnel}.`
+            : `Serveur connecté. Tunnel : ${outcome.tunnel}.`
         );
-      } else {
-        seen.current.delete(url);
+        return;
       }
+      seen.current.delete(url);
+      Alert.alert(outcome.title, outcome.message);
     };
 
     const sub = Linking.addEventListener('url', ({ url }) => {
