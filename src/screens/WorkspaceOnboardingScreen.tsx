@@ -26,7 +26,9 @@ import { getResolvedApiBase, pingStageStockApi } from '../config/stageStockApi';
 import { getWindowsServerInstallerUrl } from '../config/installerUrls';
 import { isConsumerApp } from '../config/appMode';
 import { WindowsInstallerCard } from '../components/WindowsInstallerCard';
-import { PairingQrScannerModal } from '../components/PairingQrScannerModal';
+import { PairingQrScannerModal, PairingVpnWaitOverlay } from '../components/PairingQrScannerModal';
+import { completePairingFromScanAfterCamera } from '../lib/completePairingFromScan';
+import { setPairingInProgress } from '../lib/pairingSessionGuard';
 import { requestNotificationPermission, reschedulePretReturnReminders } from '../lib/pretNotifications';
 import { rescheduleVgpDueReminders } from '../lib/vgpNotifications';
 import { rescheduleSeuilBasReminders } from '../lib/seuilNotifications';
@@ -64,6 +66,7 @@ export default function WorkspaceOnboardingScreen() {
   /** true = jumelage QR réussi (étape serveur) */
   const [serverVerified, setServerVerified] = useState(false);
   const [pairingScanOpen, setPairingScanOpen] = useState(false);
+  const [pairingBusy, setPairingBusy] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<AppLanguage>(language);
 
   const step = steps[ix] ?? 'done';
@@ -153,6 +156,32 @@ export default function WorkspaceOnboardingScreen() {
       setIx(i => Math.min(i + 1, steps.length - 1));
     },
     [steps.length]
+  );
+
+  const handlePairingScan = useCallback(
+    async (raw: string) => {
+      setPairingScanOpen(false);
+      setPairingBusy(true);
+      setPairingInProgress(true);
+      try {
+        const outcome = await completePairingFromScanAfterCamera(raw, language);
+        if (outcome.kind === 'success') {
+          handlePairingSuccess(outcome.baseUrl);
+          return;
+        }
+        if (outcome.kind === 'error') {
+          Alert.alert(outcome.title, outcome.message);
+        } else {
+          Alert.alert(t('onboarding.scanPairingQr'), t('onboarding.scanPairingWrongQr'));
+        }
+      } catch (e) {
+        Alert.alert(t('common.error'), e instanceof Error ? e.message : String(e));
+      } finally {
+        setPairingBusy(false);
+        setPairingInProgress(false);
+      }
+    },
+    [handlePairingSuccess, language, t]
   );
 
   const onNext = useCallback(async () => {
@@ -370,7 +399,7 @@ export default function WorkspaceOnboardingScreen() {
             <PairingQrScannerModal
               visible={pairingScanOpen}
               onClose={() => setPairingScanOpen(false)}
-              onSuccess={handlePairingSuccess}
+              onScan={raw => void handlePairingScan(raw)}
             />
           </>
         )}
@@ -488,6 +517,7 @@ export default function WorkspaceOnboardingScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      <PairingVpnWaitOverlay visible={pairingBusy} label={t('network.tunnel.waitingVpn')} />
     </TabScreenSafeArea>
   );
 }

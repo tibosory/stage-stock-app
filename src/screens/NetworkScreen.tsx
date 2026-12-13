@@ -48,7 +48,9 @@ import {
 } from '../components/SupabaseProvisioningShareCard';
 import { WindowsInstallerCard } from '../components/WindowsInstallerCard';
 import { ConnectionDiagnosticPanel } from '../components/ConnectionDiagnosticPanel';
-import { PairingQrScannerModal } from '../components/PairingQrScannerModal';
+import { PairingQrScannerModal, PairingVpnWaitOverlay } from '../components/PairingQrScannerModal';
+import { completePairingFromScanAfterCamera } from '../lib/completePairingFromScan';
+import { setPairingInProgress } from '../lib/pairingSessionGuard';
 import { setServerPairingVerified } from '../lib/workspaceOnboardingStorage';
 import { useLanguage } from '../context/LanguageContext';
 import { toUserFriendlyNetworkMessage } from '../lib/userFriendlyNetworkError';
@@ -76,6 +78,7 @@ export default function NetworkScreen() {
   /** Mode grand public : afficher URL / clé / tests comme sur l’écran Réseau complet */
   const [showManualServer, setShowManualServer] = useState(false);
   const [pairingScanOpen, setPairingScanOpen] = useState(false);
+  const [pairingBusy, setPairingBusy] = useState(false);
   const [backendMode, setBackendMode] = useState<DataBackendMode>('local_server');
 
   const isLocalBackend = backendMode === 'local_server';
@@ -350,6 +353,32 @@ export default function NetworkScreen() {
     [refresh, t]
   );
 
+  const handlePairingScan = useCallback(
+    async (raw: string) => {
+      setPairingScanOpen(false);
+      setPairingBusy(true);
+      setPairingInProgress(true);
+      try {
+        const outcome = await completePairingFromScanAfterCamera(raw, language);
+        if (outcome.kind === 'success') {
+          await handlePairingScanSuccess(outcome.baseUrl);
+          return;
+        }
+        if (outcome.kind === 'error') {
+          Alert.alert(outcome.title, outcome.message);
+        } else {
+          Alert.alert(t('onboarding.scanPairingQr'), t('onboarding.scanPairingWrongQr'));
+        }
+      } catch (e) {
+        Alert.alert(t('network.genericError'), e instanceof Error ? e.message : String(e));
+      } finally {
+        setPairingBusy(false);
+        setPairingInProgress(false);
+      }
+    },
+    [handlePairingScanSuccess, language, t]
+  );
+
   if (isConsumerApp()) {
     const modeLabel = connectionSurfaceLabel(resolved || getBundledDefaultApiBase());
     const stateLabel =
@@ -538,8 +567,9 @@ export default function NetworkScreen() {
         <PairingQrScannerModal
           visible={pairingScanOpen}
           onClose={() => setPairingScanOpen(false)}
-          onSuccess={handlePairingScanSuccess}
+          onScan={raw => void handlePairingScan(raw)}
         />
+        <PairingVpnWaitOverlay visible={pairingBusy} label={t('network.tunnel.waitingVpn')} />
       </TabScreenSafeArea>
     );
   }
@@ -691,6 +721,12 @@ export default function NetworkScreen() {
           </Card>
         )}
       </ScrollView>
+      <PairingQrScannerModal
+        visible={pairingScanOpen}
+        onClose={() => setPairingScanOpen(false)}
+        onScan={raw => void handlePairingScan(raw)}
+      />
+      <PairingVpnWaitOverlay visible={pairingBusy} label={t('network.tunnel.waitingVpn')} />
     </TabScreenSafeArea>
   );
 }

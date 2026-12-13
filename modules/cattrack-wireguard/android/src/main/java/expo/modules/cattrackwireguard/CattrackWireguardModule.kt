@@ -3,6 +3,7 @@ package expo.modules.cattrackwireguard
 import android.app.Activity
 import android.content.Context
 import android.net.VpnService
+import android.os.SystemClock
 import com.wireguard.android.backend.GoBackend
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
@@ -30,6 +31,7 @@ class CattrackWireguardModule : Module() {
   private val lastConfig = AtomicReference<String?>(null)
   private var backend: GoBackend? = null
   private var prepareCont: CancellableContinuation<Boolean>? = null
+  private var prepareStartedAt = 0L
 
   private fun appCtx(): Context {
     return appContext.reactContext?.applicationContext
@@ -58,6 +60,7 @@ class CattrackWireguardModule : Module() {
         suspendCancellableCoroutine { cont: CancellableContinuation<Boolean> ->
           prepareCont?.cancel()
           prepareCont = cont
+          prepareStartedAt = SystemClock.elapsedRealtime()
           activity.runOnUiThread {
             activity.startActivityForResult(intent, VPN_PREPARE_REQ)
           }
@@ -91,8 +94,12 @@ class CattrackWireguardModule : Module() {
 
     OnActivityResult { _: Activity, payload ->
       val cont = prepareCont ?: return@OnActivityResult
-      // Expo peut remapper le requestCode : on reprend le premier résultat
-      // tant qu’une demande VPN est en cours.
+      val ageMs = SystemClock.elapsedRealtime() - prepareStartedAt
+      // La caméra / un Modal RN envoie souvent un RESULT_CANCELED tout de suite,
+      // avant la vraie boîte VPN Android. On l’ignore.
+      if (payload.resultCode != Activity.RESULT_OK && ageMs < 800L) {
+        return@OnActivityResult
+      }
       prepareCont = null
       if (cont.isActive) {
         cont.resume(payload.resultCode == Activity.RESULT_OK)

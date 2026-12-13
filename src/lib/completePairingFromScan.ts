@@ -63,6 +63,15 @@ function unreachableMessage(language: AppLanguage, testedBase: string, detail: s
   );
 }
 
+/** Laisse le temps de démonter caméra / Modal avant VpnService.prepare(). */
+export async function completePairingFromScanAfterCamera(
+  raw: string,
+  language: AppLanguage
+): Promise<PairingScanResult> {
+  await new Promise(r => setTimeout(r, 800));
+  return completePairingFromScan(raw, language);
+}
+
 export async function completePairingFromScan(
   raw: string,
   language: AppLanguage

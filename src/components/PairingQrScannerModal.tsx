@@ -12,30 +12,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
-import { completePairingFromScan } from '../lib/completePairingFromScan';
 import { useLanguage } from '../context/LanguageContext';
-import { useConnection } from '../context/ConnectionContext';
 import { setPairingInProgress } from '../lib/pairingSessionGuard';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
-  onSuccess: (baseUrl: string) => void;
+  /** Appelé dès le scan : le parent ferme ce Modal puis monte le VPN. */
+  onScan: (raw: string) => void;
 };
 
-export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
+/** Overlay hors Modal — un Modal RN empêche la boîte VPN Android. */
+export function PairingVpnWaitOverlay({ visible, label }: { visible: boolean; label: string }) {
+  if (!visible) return null;
+  return (
+    <View style={styles.waitRoot} pointerEvents="auto">
+      <ActivityIndicator color={Colors.green} size="large" />
+      <Text style={[styles.hint, { marginTop: 20 }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function PairingQrScannerModal({ visible, onClose, onScan }: Props) {
   const insets = useSafeAreaInsets();
-  const { language, t } = useLanguage();
-  const { refresh } = useConnection();
+  const { t } = useLanguage();
   const [permission, requestPermission] = useCameraPermissions();
-  const [busy, setBusy] = useState(false);
   const [scanned, setScanned] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const reset = useCallback(() => {
     setScanned(false);
-    setBusy(false);
-    setError(null);
     setPairingInProgress(false);
   }, []);
 
@@ -46,6 +51,7 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
 
   useEffect(() => {
     if (visible) {
+      setScanned(false);
       setPairingInProgress(true);
     } else {
       setPairingInProgress(false);
@@ -54,38 +60,13 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
   }, [visible]);
 
   const handleBarcode = useCallback(
-    async (result: BarcodeScanningResult) => {
-      if (scanned || busy) return;
+    (result: BarcodeScanningResult) => {
+      if (scanned) return;
       setScanned(true);
-      setBusy(true);
-      setError(null);
-      setPairingInProgress(true);
       Vibration.vibrate(80);
-      try {
-        // La caméra plein écran empêche souvent la boîte de dialogue VPN Android.
-        await new Promise(r => setTimeout(r, 500));
-        const outcome = await completePairingFromScan(result.data, language);
-        if (outcome.kind === 'success') {
-          await refresh();
-          reset();
-          onSuccess(outcome.baseUrl);
-          return;
-        }
-        if (outcome.kind === 'error') {
-          setError(`${outcome.title}\n\n${outcome.message}`);
-          setScanned(false);
-        } else if (outcome.kind === 'not_pairing') {
-          setError(t('onboarding.scanPairingWrongQr'));
-          setScanned(false);
-        }
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        setScanned(false);
-      } finally {
-        setBusy(false);
-      }
+      onScan(result.data);
     },
-    [busy, language, onSuccess, refresh, reset, scanned]
+    [onScan, scanned]
   );
 
   return (
@@ -99,14 +80,6 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
             </TouchableOpacity>
             <TouchableOpacity onPress={handleClose} style={{ marginTop: 16 }}>
               <Text style={styles.link}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
-          </View>
-        ) : busy ? (
-          <View style={[styles.center, { paddingTop: insets.top }]}>
-            <ActivityIndicator color={Colors.green} size="large" />
-            <Text style={[styles.hint, { marginTop: 20 }]}>{t('network.tunnel.waitingVpn')}</Text>
-            <TouchableOpacity onPress={handleClose} style={{ marginTop: 16 }}>
-              <Text style={[styles.link, { color: Colors.textMuted }]}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -128,11 +101,6 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
               <View style={styles.frame} />
               <Text style={styles.scanHint}>{t('onboarding.scanPairingHint')}</Text>
             </View>
-            {error ? (
-              <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-                <Text style={styles.error}>{error}</Text>
-              </View>
-            ) : null}
           </>
         )}
       </View>
@@ -142,6 +110,14 @@ export function PairingQrScannerModal({ visible, onClose, onSuccess }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
+  waitRoot: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.bg,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    zIndex: 50,
+  },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: Colors.bg },
   header: {
     position: 'absolute',

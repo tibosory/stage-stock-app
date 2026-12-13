@@ -21,7 +21,10 @@ import { triggerSyncAfterActionIfEnabled } from '../lib/syncAfterAction';
 import { triggerScanMatchHaptic } from '../lib/scanHaptic';
 import { pickBarcodeAtTap, rememberDetectedBarcode } from '../lib/tapToScanBarcode';
 import { openMaterielFicheFromAlerte, openConsoFicheFromAlerte } from '../navigation/openFicheFromAlerte';
-import { completePairingFromScan } from '../lib/completePairingFromScan';
+import {
+  completePairingFromScan,
+  completePairingFromScanAfterCamera,
+} from '../lib/completePairingFromScan';
 import { completeSupabaseProvisioningFromScan } from '../lib/completeSupabaseProvisioningFromScan';
 import { useConnection } from '../context/ConnectionContext';
 import { useNfc } from '../hooks/useNfc';
@@ -503,10 +506,9 @@ export default function ScannerScreen() {
 
     const looksLikePairing =
       /\/pair(\?|$)/i.test(result.data) || /^stagestock:\/\/pair/i.test(result.data);
-    if (looksLikePairing) {
-      await new Promise(r => setTimeout(r, 500));
-    }
-    const pairing = await completePairingFromScan(result.data, language);
+    const pairing = looksLikePairing
+      ? await completePairingFromScanAfterCamera(result.data, language)
+      : await completePairingFromScan(result.data, language);
     if (pairing.kind !== 'not_pairing') {
       await refreshConnection();
       Alert.alert(
