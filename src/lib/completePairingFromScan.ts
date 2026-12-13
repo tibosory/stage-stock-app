@@ -22,8 +22,8 @@ import {
   prepareVpnConsent,
   type EnsureWireGuardResult,
 } from './ensureWireGuardIfNeeded';
-import { fetchWireGuardFromPairingBase } from './wireguardProfile';
-import { getStoredWireGuardProfile, setStoredWireGuardProfile } from './wireguardProfileStorage';
+import { getStoredWireGuardProfile } from './wireguardProfileStorage';
+import { synchroniserProfilTunnelDepuisServeur } from './syncWireGuardProfileFromServer';
 import { tForLanguage, type AppLanguage } from '../i18n/strings';
 
 export type PairingScanResult =
@@ -109,7 +109,9 @@ export async function completePairingFromScan(
     };
   }
 
-  // 5G : le LAN ne répond pas. La demande VPN part avant tout test réseau.
+  // Wi‑Fi : récupérer les clés serveur avant le VPN (le QR peut ne pas contenir wgk).
+  await synchroniserProfilTunnelDepuisServeur(baseUrl);
+
   const consent = await prepareVpnConsent();
   if (consent === 'unavailable') {
     const detail = nativeWireGuardLoadError();
@@ -185,18 +187,11 @@ export async function completePairingFromScan(
   }
 
   const wgBase = ping.testedBase || baseUrl;
+  await synchroniserProfilTunnelDepuisServeur(wgBase);
   if (wg === 'missing' || wg === 'error') {
-    if (!(await getStoredWireGuardProfile())) {
-      const fetched = await fetchWireGuardFromPairingBase(wgBase);
-      if (fetched) await setStoredWireGuardProfile(fetched);
-    }
     wg = await ensureWireGuardIfNeeded();
     if (wg === 'missing' || wg === 'error') {
-      await new Promise(r => setTimeout(r, 500));
-      if (!(await getStoredWireGuardProfile())) {
-        const fetched = await fetchWireGuardFromPairingBase(wgBase);
-        if (fetched) await setStoredWireGuardProfile(fetched);
-      }
+      await synchroniserProfilTunnelDepuisServeur(wgBase);
       wg = await ensureWireGuardIfNeeded();
     }
   }
@@ -235,10 +230,14 @@ export async function completePairingFromScan(
   }
 
   if (!(await getStoredWireGuardProfile())) {
+    const testUrl = `${(wgBase || baseUrl).replace(/\/+$/, '')}/pair/wg.json`;
     return {
       kind: 'error',
       title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
-      message: tForLanguage(language, 'network.tunnel.missing'),
+      message:
+        language === 'en'
+          ? `No tunnel profile on the phone. On Wi‑Fi, open in the phone browser: ${testUrl} (must show wgk / wga). Then scan the Stock QR again. Turn the WireGuard app off.`
+          : `Pas de profil tunnel sur ce téléphone. En Wi‑Fi, ouvrez dans le navigateur du téléphone : ${testUrl} (doit afficher wgk / wga). Puis rescannez le QR Stock. Coupez l’app WireGuard.`,
     };
   }
   if (wg !== 'up' && wg !== 'skipped') {

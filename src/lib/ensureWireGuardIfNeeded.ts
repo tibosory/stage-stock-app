@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 import { checkServerReachableQuick, getResolvedApiBase } from '../config/stageStockApi';
 import { invalidateQuickReachabilityCache } from './networkQuickReachability';
-import { fetchWireGuardFromPairingBase } from './wireguardProfile';
-import { getStoredWireGuardProfile, setStoredWireGuardProfile } from './wireguardProfileStorage';
+import { getStoredWireGuardProfile } from './wireguardProfileStorage';
+import { synchroniserProfilTunnelDepuisServeur } from './syncWireGuardProfileFromServer';
 import {
   ensureWireGuardQueued,
   type EnsureWireGuardDeps,
@@ -73,15 +73,11 @@ export async function ensureWireGuardIfNeeded(
  * Hors LAN : demande le VPN Android puis monte le tunnel.
  * Renvoie un message métier si la synchro doit s’arrêter.
  */
-/** Si aucun profil local : tente GET /pair/wg.json via l’URL déjà jumelée (Wi‑Fi). */
 async function tryFetchAndStoreWireGuardProfile(): Promise<boolean> {
   if (await getStoredWireGuardProfile()) return true;
-  const base = (await getResolvedApiBase())?.replace(/\/+$/, '') ?? '';
+  const base = (await getResolvedApiBase()) ?? '';
   if (!base) return false;
-  const fetched = await fetchWireGuardFromPairingBase(base);
-  if (!fetched) return false;
-  await setStoredWireGuardProfile(fetched);
-  return true;
+  return Boolean(await synchroniserProfilTunnelDepuisServeur(base));
 }
 
 export async function ensureTunnelHorsLigne(): Promise<{
