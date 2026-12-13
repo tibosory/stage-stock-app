@@ -53,36 +53,6 @@ function loopbackMessage(language: AppLanguage): string {
     : 'Le QR utilise 127.0.0.1 (adresse PC seulement). Sur le PC, relancez « StageStock Local » : l’adresse sous le QR doit commencer par 192.168… ou 10…, pas 127.0.0.1. Même Wi‑Fi sur le téléphone et le PC.';
 }
 
-function portFromBase(base: string): string {
-  try {
-    const p = new URL(base).port;
-    return p || '8091';
-  } catch {
-    return '8091';
-  }
-}
-
-function unreachableMessage(language: AppLanguage, testedBase: string, detail: string): string {
-  const port = portFromBase(testedBase);
-  const friendly = toUserFriendlyNetworkMessage(detail, language);
-  if (language === 'en') {
-    return (
-      `${friendly}\n\n` +
-      `Tested: ${testedBase}/health\n\n` +
-      `Same Wi‑Fi as the PC? On the phone browser open ${testedBase}/health (expect status ok). ` +
-      `On the PC: StageStock Local running; Docker up if using the full installer. ` +
-      `Firewall: backend\\windows\\Fix-StageStockFirewall.ps1 (Administrator).`
-    );
-  }
-  return (
-    `${friendly}\n\n` +
-    `Test : ${testedBase}/health\n\n` +
-    `Même Wi‑Fi que le PC ? Testez dans le navigateur du téléphone : ${testedBase}/health (doit afficher status ok). ` +
-    `Sur le PC : « StageStock Local » ouvert, Docker vert si installateur complet. ` +
-    `Pare-feu : backend\\windows\\Fix-StageStockFirewall.ps1 (Administrateur).`
-  );
-}
-
 /** Laisse le temps de démonter caméra / Modal avant VpnService.prepare(). */
 export async function completePairingFromScanAfterCamera(
   raw: string,
@@ -139,35 +109,7 @@ export async function completePairingFromScan(
     };
   }
 
-  const pairingPingOpts = { attempts: 3, timeoutMs: 10_000 };
-  let ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
-  if (!ping.ok) {
-    const probed = await resolveStageStockBaseFromHealthProbe(baseUrl, {
-      maxExtraPorts: 20,
-      timeoutMs: 4_500,
-    });
-    if (probed) {
-      if (probed !== baseUrl) {
-        await setApiBaseOverride(probed);
-        invalidateQuickReachabilityCache();
-        baseUrl = probed;
-      }
-      ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
-    }
-  }
-  if (!ping.ok) {
-    return {
-      kind: 'error',
-      title: language === 'en' ? 'Server not reachable' : 'Serveur injoignable',
-      message:
-        unreachableMessage(language, ping.testedBase, 'timeout') +
-        (language === 'en'
-          ? '\n\nTurn Tailscale off during pairing (only one VPN).'
-          : '\n\nCoupez Tailscale pendant le jumelage (une seule VPN à la fois).'),
-    };
-  }
-
-  // LAN OK : d’abord la demande VPN Android (même sans profil), puis le tunnel.
+  // 5G : le LAN ne répond pas. La demande VPN part avant tout test réseau.
   const consent = await prepareVpnConsent();
   if (consent === 'unavailable') {
     const detail = nativeWireGuardLoadError();
@@ -176,8 +118,8 @@ export async function completePairingFromScan(
       title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
       message:
         language === 'en'
-          ? `VPN module missing. Reinstall CATRACK Pro 1.0.59.${detail ? ` (${detail})` : ''}`
-          : `Le module VPN n’est pas dans cette app. Réinstallez CATRACK Pro 1.0.59.${detail ? ` (${detail})` : ''}`,
+          ? `VPN module missing. Reinstall CATRACK Pro 1.0.60.${detail ? ` (${detail})` : ''}`
+          : `Le module VPN n’est pas dans cette app. Réinstallez CATRACK Pro 1.0.60.${detail ? ` (${detail})` : ''}`,
     };
   }
   if (consent === 'refused') {
@@ -188,19 +130,75 @@ export async function completePairingFromScan(
     };
   }
 
-  const wgBase = ping.testedBase || baseUrl;
-  if (!(await getStoredWireGuardProfile())) {
-    const fetched = await fetchWireGuardFromPairingBase(wgBase);
-    if (fetched) await setStoredWireGuardProfile(fetched);
+  let wg: EnsureWireGuardResult = (await getStoredWireGuardProfile())
+    ? await ensureWireGuardIfNeeded()
+    : 'missing';
+  if (wg === 'refused') {
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: tForLanguage(language, 'network.tunnel.refused'),
+    };
   }
-  let wg = await ensureWireGuardIfNeeded();
+
+  const tunnelPret = wg === 'up' || wg === 'skipped';
+  const pairingPingOpts = {
+    attempts: tunnelPret ? 4 : 2,
+    timeoutMs: tunnelPret ? 5_000 : 3_000,
+  };
+  let ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
+  if (!ping.ok && !tunnelPret) {
+    const probed = await resolveStageStockBaseFromHealthProbe(baseUrl, {
+      maxExtraPorts: 8,
+      timeoutMs: 2_500,
+    });
+    if (probed) {
+      if (probed !== baseUrl) {
+        await setApiBaseOverride(probed);
+        invalidateQuickReachabilityCache();
+        baseUrl = probed;
+      }
+      ping = await pairingPingHealthBase(baseUrl, pairingPingOpts);
+    }
+  }
+  if (!ping.ok && tunnelPret) {
+    await new Promise(r => setTimeout(r, 1500));
+    invalidateQuickReachabilityCache();
+    ping = await pairingPingHealthBase(baseUrl, { attempts: 3, timeoutMs: 5_000 });
+  }
+  if (!ping.ok) {
+    if (wg === 'missing') {
+      return {
+        kind: 'error',
+        title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+        message:
+          language === 'en'
+            ? 'Android should have asked for the CATRACK VPN. This QR has no tunnel keys. In Régie-Tech: Stock → New phone, reload the page, scan again. Turn Tailscale off.'
+            : 'Android a dû demander le VPN CATRACK. Ce QR n’a pas les clés du tunnel. Dans Régie-Tech : Stock → Nouveau téléphone, rechargez la page, rescannez. Coupez Tailscale.',
+      };
+    }
+    return {
+      kind: 'error',
+      title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
+      message: tForLanguage(language, 'network.tunnel.error'),
+    };
+  }
+
+  const wgBase = ping.testedBase || baseUrl;
   if (wg === 'missing' || wg === 'error') {
-    await new Promise(r => setTimeout(r, 500));
     if (!(await getStoredWireGuardProfile())) {
       const fetched = await fetchWireGuardFromPairingBase(wgBase);
       if (fetched) await setStoredWireGuardProfile(fetched);
     }
     wg = await ensureWireGuardIfNeeded();
+    if (wg === 'missing' || wg === 'error') {
+      await new Promise(r => setTimeout(r, 500));
+      if (!(await getStoredWireGuardProfile())) {
+        const fetched = await fetchWireGuardFromPairingBase(wgBase);
+        if (fetched) await setStoredWireGuardProfile(fetched);
+      }
+      wg = await ensureWireGuardIfNeeded();
+    }
   }
   if (wg === 'refused') {
     return {
