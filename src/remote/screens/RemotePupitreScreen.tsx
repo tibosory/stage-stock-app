@@ -155,13 +155,17 @@ export default function RemotePupitreScreen() {
           {ligneCommande.trim() || (live ? R.ligneVide : R.maquetteActive)}
         </Text>
       </View>
-      {compact ? null : <Text style={styles.hint}>{R.pupitreHint}</Text>}
+      {paysage ? null : rang(RANG_SELECT)}
       <View style={[styles.body, paysage && styles.bodyPaysage]}>
-        <View style={styles.padWrap}>
+        <View style={[styles.padWrap, paysage && styles.padWrapPaysage]}>
           <RemotePadNumerique compact={compact} disabled={mute} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.scrollFlex} contentContainerStyle={styles.scroll}>
-          {rang(RANG_SELECT)}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={styles.scrollFlex}
+          contentContainerStyle={styles.scroll}
+        >
+          {paysage ? rang(RANG_SELECT) : null}
           {rang(RANG_CIBLES)}
           {rang(RANG_PAL)}
           {rang(RANG_NIVEAU)}
@@ -184,14 +188,16 @@ const styles = StyleSheet.create({
   hint: { color: rt.muted, fontSize: 11, paddingHorizontal: 12, marginBottom: 4 },
   cmdBox: {
     marginHorizontal: 8,
-    marginBottom: 6,
+    marginBottom: 4,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 6,
     backgroundColor: '#050608',
     borderWidth: 1,
     borderColor: rt.borderStrong,
     borderRadius: 4,
-    minHeight: 52,
+    minHeight: 44,
+    flexGrow: 0,
+    flexShrink: 0,
   },
   cmdLabel: {
     color: rt.secondary,
@@ -209,8 +215,18 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, minHeight: 0, flexDirection: 'column' },
   bodyPaysage: { flexDirection: 'row' },
-  padWrap: { flex: 1, minHeight: 0, minWidth: 0, paddingHorizontal: 8, marginBottom: 4 },
-  scrollFlex: { flex: 1, minHeight: 0, minWidth: 0 },
+  padWrap: {
+    flex: 1.8,
+    minHeight: 220,
+    minWidth: 0,
+    paddingHorizontal: 8,
+    marginBottom: 6,
+    zIndex: 2,
+    elevation: 4,
+    overflow: 'hidden',
+  },
+  padWrapPaysage: { flex: 1.2, minHeight: 0, marginBottom: 0 },
+  scrollFlex: { flex: 0.9, minHeight: 72, minWidth: 0, zIndex: 0 },
   scroll: { paddingHorizontal: 8, paddingBottom: 8, gap: 6 },
-  rang: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  rang: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 },
 });

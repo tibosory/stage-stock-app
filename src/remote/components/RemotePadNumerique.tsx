@@ -56,7 +56,7 @@ export function RemotePadNumerique({ disabled, compact }: { disabled?: boolean; 
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minHeight: 240, minWidth: 0, gap: 8 },
+  wrap: { flex: 1, minHeight: 0, minWidth: 0, gap: 8 },
   wrapCompact: { minHeight: 0, gap: 4 },
   buf: {
     color: rt.text,
@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   bufCompact: { fontSize: 18, minHeight: 22 },
-  grid: { flex: 1, minHeight: 200, gap: 8 },
+  grid: { flex: 1, minHeight: 0, gap: 8 },
   gridCompact: { minHeight: 0, gap: 4 },
-  row: { flex: 1, flexDirection: 'row', gap: 8, minHeight: 52 },
+  row: { flex: 1, flexDirection: 'row', gap: 8, minHeight: 44 },
   rowCompact: { minHeight: 32, gap: 4 },
 });
