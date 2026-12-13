@@ -173,8 +173,8 @@ export async function completePairingFromScan(
         title: language === 'en' ? '4G tunnel' : 'Tunnel 4G',
         message:
           language === 'en'
-            ? 'Android should have asked for the CATRACK VPN. This QR has no tunnel keys. In Régie-Tech: Stock → New phone, reload the page, scan again. Turn Tailscale off.'
-            : 'Android a dû demander le VPN CATRACK. Ce QR n’a pas les clés du tunnel. Dans Régie-Tech : Stock → Nouveau téléphone, rechargez la page, rescannez. Coupez Tailscale.',
+            ? 'No 4G tunnel keys on this phone. Turn Wi‑Fi on (same network as the PC), open Régie-Tech → Stock → New phone, reload (F5), scan that QR. Turn the WireGuard/Tailscale apps off first.'
+            : 'Pas de clés tunnel 4G sur ce téléphone. Activez le Wi‑Fi (même réseau que le PC), ouvrez Régie-Tech → Stock → Nouveau téléphone, rechargez (F5), scannez ce QR. Coupez d’abord les apps WireGuard et Tailscale.',
       };
     }
     return {
