@@ -155,9 +155,9 @@ export default function RemotePupitreScreen() {
       <Text style={styles.hint}>{R.pupitreHint}</Text>
       <View style={styles.padWrap}>
         <RemotePadNumerique disabled={mute} />
-        {rang(RANG_SELECT)}
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scrollFlex} contentContainerStyle={styles.scroll}>
+        {rang(RANG_SELECT)}
         {rang(RANG_CIBLES)}
         {rang(RANG_PAL)}
         {rang(RANG_NIVEAU)}
@@ -202,7 +202,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  padWrap: { minHeight: 220, paddingHorizontal: 8, marginBottom: 4 },
+  padWrap: { flex: 1.2, minHeight: 248, paddingHorizontal: 8, marginBottom: 4 },
+  scrollFlex: { flex: 1, minHeight: 0 },
   scroll: { paddingHorizontal: 8, paddingBottom: 8, gap: 6 },
   rang: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });
