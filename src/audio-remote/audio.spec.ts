@@ -184,6 +184,7 @@ function couches_et_vu() {
   assert.equal(c[0]!.libelle, '1–8');
   assert.equal(c[8]!.debut, 65);
   assert.equal(c[8]!.fin, 72);
+  assert.equal(couchesMix(24, 8).length, 3);
   assert.deepEqual(couchesMix(0, 8), []);
   assert.equal(vuNiveauLocal(FADER_INF, true), 0);
   assert.equal(vuNiveauLocal(0, false), 0);

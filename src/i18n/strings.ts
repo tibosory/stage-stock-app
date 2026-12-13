@@ -573,7 +573,7 @@ const fr: Dict = {
   'network.accueilpro.lastSync': 'Dernières synchronisations Accueil Pro',
   'network.accueilpro.lastPush': '↑ {stamp}',
   'network.accueilpro.lastPull': '↓ {stamp}',
-  'network.accueilpro.routes': 'Routes : /api/accueilpro/snapshot · /api/accueilpro/bulk (même PC, Tailscale ou Wi‑Fi).',
+  'network.accueilpro.routes': 'Routes : /api/accueilpro/snapshot · /api/accueilpro/bulk (même PC, Wi‑Fi ou tunnel 4G).',
   'network.accueilpro.routesSupabase':
     'Backend Supabase : tables ap_* + bucket Storage accueilpro-files (PDF conventions, documents orga).',
   'network.accueilpro.okTitle': 'Accueil Pro',
@@ -1885,7 +1885,7 @@ const fr: Dict = {
   'login.device.submit': 'Se connecter',
   'login.server.section': 'Serveur CATRACK Pro',
   'login.server.hint':
-    'Avant de créer un compte en ligne, jumelez le PC serveur (même Wi‑Fi ou Tailscale).',
+    'Avant de créer un compte en ligne, jumelez le PC serveur (même Wi‑Fi, ou tunnel 4G hors salle).',
   'login.server.resolved': 'Serveur : {url}',
   'login.server.missing': 'Aucun serveur configuré pour l’instant.',
   'login.server.saveTest': 'Enregistrer l’URL et tester',
@@ -2829,7 +2829,7 @@ const en: Dict = {
   'network.accueilpro.lastSync': 'Last Accueil Pro syncs',
   'network.accueilpro.lastPush': '↑ {stamp}',
   'network.accueilpro.lastPull': '↓ {stamp}',
-  'network.accueilpro.routes': 'Routes: /api/accueilpro/snapshot · /api/accueilpro/bulk (same PC, Tailscale or Wi‑Fi).',
+  'network.accueilpro.routes': 'Routes: /api/accueilpro/snapshot · /api/accueilpro/bulk (same PC, Wi‑Fi or 4G tunnel).',
   'network.accueilpro.routesSupabase':
     'Supabase backend: ap_* tables + accueilpro-files Storage bucket (convention PDFs, org documents).',
   'network.accueilpro.okTitle': 'Accueil Pro',
@@ -4129,7 +4129,7 @@ const en: Dict = {
   'login.device.pinPlaceholder': '••••',
   'login.device.submit': 'Sign in',
   'login.server.section': 'CATRACK Pro server',
-  'login.server.hint': 'Pair the PC server (same Wi‑Fi or Tailscale) before creating an online account.',
+  'login.server.hint': 'Pair the PC server (same Wi‑Fi, or 4G tunnel off site) before creating an online account.',
   'login.server.resolved': 'Server: {url}',
   'login.server.missing': 'No server configured yet.',
   'login.server.saveTest': 'Save URL and test',

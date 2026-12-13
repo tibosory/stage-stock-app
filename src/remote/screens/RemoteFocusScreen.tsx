@@ -264,12 +264,16 @@ export default function RemoteFocusScreen() {
         </View>
       )}
 
-      {a('pan') && a('tilt') ? encodersPouces : couleur || extra.length ? (
-        <View style={styles.poucesMilieuSeul}>
-          {couleur}
-          {extras}
-        </View>
-      ) : null}
+      {a('pan') && a('tilt')
+        ? encodersPouces
+        : couleur || extra.length > 0
+          ? (
+            <View style={styles.poucesMilieuSeul}>
+              {couleur}
+              {extras}
+            </View>
+            )
+          : null}
       <RemoteBarrePlayback disabled={lectureSeule} />
       <RemoteDock />
     </RemoteSafe>
