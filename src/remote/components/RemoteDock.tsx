@@ -7,11 +7,11 @@ import { rt } from '../theme';
 import type { RemoteStackParamList } from '../types';
 
 const ITEMS: { route: keyof RemoteStackParamList; label: string }[] = [
+  { route: 'RemotePupitre', label: R.pupitre },
   { route: 'RemoteFocus', label: R.focus },
-  { route: 'RemoteProjecteurs', label: R.liste },
   { route: 'RemoteGroupes', label: R.groupes },
   { route: 'RemoteMemoires', label: R.memoires },
-  { route: 'RemotePatch', label: R.patch },
+  { route: 'RemoteProjecteurs', label: R.liste },
 ];
 
 export function RemoteDock() {
@@ -27,7 +27,7 @@ export function RemoteDock() {
             key={it.route}
             onPress={() => {
               if (it.route === 'RemoteFocus') nav.navigate('RemoteFocus', {});
-              else nav.navigate(it.route as 'RemoteProjecteurs');
+              else nav.navigate(it.route as 'RemotePupitre');
             }}
             style={[styles.item, active && styles.itemOn]}
             accessibilityRole="button"

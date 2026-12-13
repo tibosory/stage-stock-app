@@ -75,6 +75,7 @@ export default function RemoteVueScreen() {
 
         <Text style={styles.section}>{R.raccourcis}</Text>
         <View style={styles.grid}>
+          <Bouton label={R.pupitre} onPress={() => nav.navigate('RemotePupitre')} />
           <Bouton label={R.projecteurs} onPress={() => nav.navigate('RemoteProjecteurs')} />
           <Bouton label={R.focus} onPress={() => nav.navigate('RemoteFocus', {})} />
           <Bouton label={R.groupes} onPress={() => nav.navigate('RemoteGroupes')} />

@@ -10,6 +10,7 @@ export const FILTRES_OSC_FOCUS: readonly string[] = [
   '/eos/out/param',
   '/eos/out/get',
   '/eos/out/user',
+  '/eos/out/cmd',
 ];
 
 export function nomsOscASubscribe(parametres: readonly ParametreProjecteur[]): string[] {

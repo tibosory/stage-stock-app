@@ -28,6 +28,7 @@ import {
   estToucheEos,
   nomOscParametre,
   patchDepuisOutParam,
+  texteCommandeOsc,
   type ToucheEos,
 } from './adapters/eos/commandesEos';
 import { creerDebounce } from './debounce';
@@ -96,6 +97,7 @@ type Ctx = {
   commanderTouche: (nom: ToucheEos) => void;
   commanderRoue: (delta: number) => void;
   commanderSelectionCanal: (canal: number) => void;
+  ligneCommande: string;
 };
 
 const RemoteContext = createContext<Ctx | null>(null);
@@ -109,6 +111,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
   const [consolesAutorisees, setConsolesAutorisees] = useState<ConsoleAutorisee[]>([]);
   const [reseau, setReseau] = useState<SnapshotReseau>(RESEAU_VIDE);
   const [osc, setOsc] = useState<OscEtat>(OSC_IDLE);
+  const [ligneCommande, setLigneCommande] = useState('');
   const clientRef = useRef<EosClient | null>(null);
   const catalogueRef = useRef(catalogue);
   const sessionRef = useRef(session);
@@ -215,6 +218,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
     setSelectionId(null);
     setSession(SESSION_IDLE);
     setOsc(OSC_IDLE);
+    setLigneCommande('');
     setCatalogue(catalogueMaquette());
   }, [annulerDebounces, setSelectionId]);
 
@@ -228,6 +232,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
     subscribedRef.current = [];
     setSelectionId(null);
     setOsc(OSC_IDLE);
+    setLigneCommande('');
     setSession({
       mode: 'maquette',
       host,
@@ -259,6 +264,11 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
     });
     const client = new EosClient(createNativeTcpTransport());
     client.setOnRetour(msg => {
+      const cmd = texteCommandeOsc(msg.address, msg.args);
+      if (cmd != null) {
+        setLigneCommande(cmd);
+        return;
+      }
       const patch = patchDepuisOutParam(msg.address, msg.args);
       const id = selectionIdRef.current;
       if (!patch || !id) return;
@@ -519,6 +529,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       commanderTouche,
       commanderRoue,
       commanderSelectionCanal,
+      ligneCommande,
     }),
     [
       session,
@@ -547,6 +558,7 @@ export function RemoteProvider({ children }: { children: ReactNode }) {
       commanderTouche,
       commanderRoue,
       commanderSelectionCanal,
+      ligneCommande,
     ]
   );
 

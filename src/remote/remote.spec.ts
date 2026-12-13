@@ -20,6 +20,7 @@ import {
   adresseTouche,
   estToucheEos,
   patchDepuisOutParam,
+  texteCommandeOsc,
 } from './adapters/eos/commandesEos';
 import { percentDepuisPage } from './lib/faderPad';
 import {
@@ -103,6 +104,13 @@ function parse_groupes_et_params() {
   assert.equal(adresseRoue(), '/eos/wheel');
   assert.equal(estToucheEos('full'), true);
   assert.equal(estToucheEos('invente'), false);
+  assert.equal(estToucheEos('thru'), true);
+  assert.equal(estToucheEos('record'), true);
+  assert.equal(estToucheEos('softkey_1'), true);
+  assert.equal(adresseTouche('thru'), '/eos/key/thru');
+  assert.equal(adresseTouche('record'), '/eos/key/record');
+  assert.equal(texteCommandeOsc('/eos/out/cmd', ['Chan 12 At Full']), 'Chan 12 At Full');
+  assert.equal(texteCommandeOsc('/eos/out/param/intens', ['x']), null);
   assert.deepEqual(patchDepuisOutParam('/eos/out/param/intens', [80, 0, 100]), { intensite: 80 });
   assert.equal(patchDepuisOutParam('/eos/out/param/red', [1]), null);
   console.log('  ✓ parse groupes / cues / out-param');
@@ -111,6 +119,7 @@ function parse_groupes_et_params() {
 function subscribe_cible_et_verrou() {
   assert.equal(pingDansFiltres(FILTRES_OSC_FOCUS), true);
   assert.ok(FILTRES_OSC_FOCUS.includes('/eos/out/ping'));
+  assert.ok(FILTRES_OSC_FOCUS.includes('/eos/out/cmd'));
   assert.deepEqual(nomsOscASubscribe(['intensite', 'couleur', 'pan']), ['intens', 'pan']);
   assert.deepEqual(diffSubscribe(['intens', 'pan'], ['intens']), {
     activer: [],

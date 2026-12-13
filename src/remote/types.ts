@@ -110,4 +110,5 @@ export type RemoteStackParamList = {
   RemoteGroupes: undefined;
   RemotePatch: undefined;
   RemoteMemoires: undefined;
+  RemotePupitre: undefined;
 };

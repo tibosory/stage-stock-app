@@ -56,6 +56,54 @@ export const TOUCHES_EOS = [
   'clear_cmd',
   'plus',
   'minus',
+  'thru',
+  'at',
+  'sneak',
+  'cue',
+  'group',
+  'macro',
+  'sub',
+  'preset',
+  'intensity_palette',
+  'focus_palette',
+  'color_palette',
+  'beam_palette',
+  'record',
+  'update',
+  'undo',
+  'live',
+  'blind',
+  'time',
+  'wait',
+  'plus_percent',
+  'minus_percent',
+  'select_last',
+  'go_to_cue',
+  'park',
+  'label',
+  'copy_to',
+  'delete',
+  'part',
+  'address',
+  'flash',
+  'chan_check',
+  'offset',
+  'effect',
+  'mark',
+  'capture',
+  'query',
+  'assert',
+  'block',
+  'softkey_1',
+  'softkey_2',
+  'softkey_3',
+  'softkey_4',
+  'softkey_5',
+  'softkey_6',
+  'softkey_7',
+  'softkey_8',
+  'more_softkeys',
+  'shift',
   '0',
   '1',
   '2',
@@ -76,6 +124,13 @@ export function estToucheEos(nom: string): nom is ToucheEos {
 
 export function adresseTouche(nom: ToucheEos): string {
   return `/eos/key/${nom}`;
+}
+
+/** Ligne de commande renvoyée par la console (`/eos/out/cmd`). */
+export function texteCommandeOsc(address: string, args: unknown[]): string | null {
+  if (!address.toLowerCase().includes('/eos/out/cmd')) return null;
+  const s = args.find(a => typeof a === 'string');
+  return typeof s === 'string' ? s : null;
 }
 
 export function adresseRoue(): string {

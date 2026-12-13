@@ -7,6 +7,7 @@ import RemoteFocusScreen from './screens/RemoteFocusScreen';
 import RemoteGroupesScreen from './screens/RemoteGroupesScreen';
 import RemotePatchScreen from './screens/RemotePatchScreen';
 import RemoteMemoiresScreen from './screens/RemoteMemoiresScreen';
+import RemotePupitreScreen from './screens/RemotePupitreScreen';
 import type { RemoteStackParamList } from './types';
 
 const Stack = createStackNavigator<RemoteStackParamList>();
@@ -21,6 +22,7 @@ export function RemoteStackNavigator() {
       <Stack.Screen name="RemoteVue" component={RemoteVueScreen} />
       <Stack.Screen name="RemoteProjecteurs" component={RemoteProjecteursScreen} />
       <Stack.Screen name="RemoteFocus" component={RemoteFocusScreen} />
+      <Stack.Screen name="RemotePupitre" component={RemotePupitreScreen} />
       <Stack.Screen name="RemoteGroupes" component={RemoteGroupesScreen} />
       <Stack.Screen name="RemotePatch" component={RemotePatchScreen} />
       <Stack.Screen name="RemoteMemoires" component={RemoteMemoiresScreen} />
