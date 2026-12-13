@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class CattrackRemoteNetModule : Module() {
   private val socketRef = AtomicReference<Socket?>(null)
+  private val videoSocketRef = AtomicReference<Socket?>(null)
   private val io = Executors.newSingleThreadExecutor()
   private val wifiNetwork = AtomicReference<Network?>(null)
   private val cellNetwork = AtomicReference<Network?>(null)
@@ -93,8 +94,42 @@ class CattrackRemoteNetModule : Module() {
       )
     }
 
+    /** Session TCP vidéoprojecteur (PT-RZ120) : socket dédié, pas le socket Eos. */
+    AsyncFunction("videoOpen") { host: String, port: Int, timeoutMs: Int ->
+      videoCloseInternal()
+      attendreWifi(1200)
+      val s = Socket()
+      s.tcpNoDelay = true
+      val wifi = wifiNetwork.get()
+      if (wifi != null) {
+        try {
+          wifi.bindSocket(s)
+        } catch (_: Exception) {
+        }
+      }
+      val t = timeoutMs.coerceIn(500, 20000)
+      s.connect(InetSocketAddress(host, port), t)
+      s.soTimeout = t
+      videoSocketRef.set(s)
+      lireJusquaCr(s)
+    }
+
+    AsyncFunction("videoWrite") { data: String ->
+      val s = videoSocketRef.get() ?: throw IOException("Vidéo non connectée")
+      val bytes = Base64.decode(data, Base64.NO_WRAP)
+      val out = s.getOutputStream()
+      out.write(bytes)
+      out.flush()
+      lireJusquaCr(s)
+    }
+
+    Function("videoClose") {
+      videoCloseInternal()
+    }
+
     OnDestroy {
       disconnectInternal()
+      videoCloseInternal()
       releaseDual()
     }
   }
@@ -156,6 +191,20 @@ class CattrackRemoteNetModule : Module() {
     lastBoundToWifi.set(false)
   }
 
+  private fun lireJusquaCr(s: Socket): String {
+    val inp = s.getInputStream()
+    val buf = StringBuilder()
+    while (true) {
+      val b = inp.read()
+      if (b < 0) break
+      if (b == 0x0d) break
+      if (b == 0x0a) continue
+      buf.append(b.toChar())
+      if (buf.length > 512) break
+    }
+    return buf.toString()
+  }
+
   private fun attendreWifi(ms: Int) {
     val deadline = System.currentTimeMillis() + ms
     while (wifiNetwork.get() == null && System.currentTimeMillis() < deadline) {
@@ -203,6 +252,14 @@ class CattrackRemoteNetModule : Module() {
 
   private fun disconnectInternal() {
     val s = socketRef.getAndSet(null)
+    try {
+      s?.close()
+    } catch (_: Exception) {
+    }
+  }
+
+  private fun videoCloseInternal() {
+    val s = videoSocketRef.getAndSet(null)
     try {
       s?.close()
     } catch (_: Exception) {

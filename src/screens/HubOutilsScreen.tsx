@@ -48,6 +48,18 @@ export default function HubOutilsScreen() {
           <Text style={[s.toolCta, s.toolCtaAudio]}>{t('home.audioRemoteHero.cta')}</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity
+          style={[s.tool, s.toolVideo, { width: cardW }]}
+          onPress={() => navigation.navigate('WorkspaceVideoRemote' as never)}
+          activeOpacity={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={t('home.videoRemoteHero.a11y')}
+        >
+          <Text style={s.toolTitle}>{t('home.tile.videoRemote')}</Text>
+          <Text style={s.toolSub}>{t('home.videoRemoteHero.sub')}</Text>
+          <Text style={[s.toolCta, s.toolCtaVideo]}>{t('home.videoRemoteHero.cta')}</Text>
+        </TouchableOpacity>
+
         <View style={[s.row, { width: cardW }]}>
           <TouchableOpacity
             style={s.half}
@@ -92,6 +104,7 @@ const s = StyleSheet.create({
     ...Shadow.card,
   },
   toolAudio: { borderColor: Colors.blue },
+  toolVideo: { borderColor: Colors.yellow },
   toolTitle: {
     color: Colors.textPrimary,
     fontSize: 20,
@@ -108,6 +121,7 @@ const s = StyleSheet.create({
   },
   toolCta: { color: Colors.green, fontSize: 15, fontWeight: '800' },
   toolCtaAudio: { color: Colors.blue },
+  toolCtaVideo: { color: Colors.yellow },
   row: { flexDirection: 'row', gap: 12, alignSelf: 'center' },
   half: {
     flex: 1,
