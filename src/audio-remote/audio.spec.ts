@@ -31,7 +31,7 @@ import {
 import { peutEnvoyerCommandes, viderFileSurPerteLiaison } from './lib/fileCommandes';
 import { creerDebounce } from './lib/debounce';
 import { estIpv4 } from './lib/ip';
-import { tranchesParPage, vuNiveauLocal } from './lib/mixLayout';
+import { couchesMix, dispositionBus, dispositionMix, vuNiveauLocal } from './lib/dispositionMix';
 
 function adresses_spec_v110() {
   assert.equal(PORT_OSC_DM7, 49900);
@@ -154,13 +154,41 @@ function lister(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-function mix_layout_pages_et_vu() {
-  assert.equal(tranchesParPage(true), 8);
-  assert.equal(tranchesParPage(false), 4);
+function disposition_ecran() {
+  const telPaysage = dispositionMix(780, 360);
+  assert.equal(telPaysage.paysage, true);
+  assert.equal(telPaysage.keysEnRangee, true);
+  assert.ok(telPaysage.stripW * telPaysage.tranches <= 780);
+  assert.ok(telPaysage.compact);
+
+  const tablette = dispositionMix(1180, 720);
+  assert.equal(tablette.paysage, true);
+  assert.ok(tablette.stripW > telPaysage.stripW);
+
+  const portrait = dispositionMix(390, 780);
+  assert.equal(portrait.paysage, false);
+  assert.ok(portrait.tranches <= 4);
+
+  const busPaysage = dispositionBus(700, 140, 48);
+  assert.equal(busPaysage.colonnes * busPaysage.lignes >= 48, true);
+  assert.ok(busPaysage.cote * busPaysage.lignes + 6 * (busPaysage.lignes - 1) <= 140 + 2);
+
+  const busPortrait = dispositionBus(360, 220, 48);
+  assert.ok(busPortrait.colonnes * busPortrait.lignes >= 48);
+  console.log('  ✓ disposition Mix / bus selon l’écran');
+}
+
+function couches_et_vu() {
+  const c = couchesMix(72, 8);
+  assert.equal(c.length, 9);
+  assert.equal(c[0]!.libelle, '1–8');
+  assert.equal(c[8]!.debut, 65);
+  assert.equal(c[8]!.fin, 72);
+  assert.deepEqual(couchesMix(0, 8), []);
   assert.equal(vuNiveauLocal(FADER_INF, true), 0);
   assert.equal(vuNiveauLocal(0, false), 0);
   assert.ok(vuNiveauLocal(0, true) > 40);
-  console.log('  ✓ mix : pages 8/4, VU local muet à 0');
+  console.log('  ✓ couches MixPad et VU local');
 }
 
 function isolation() {
@@ -217,7 +245,8 @@ async function main() {
   peq_graphique();
   file_sans_replay();
   ip_ok();
-  mix_layout_pages_et_vu();
+  disposition_ecran();
+  couches_et_vu();
   isolation();
   await debounce_cancel();
 }

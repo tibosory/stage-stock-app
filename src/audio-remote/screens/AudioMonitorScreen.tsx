@@ -1,19 +1,22 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
+import { poserOrientationMix } from '../adapters/nativeUdp';
 import { MIX_MAX, TRANCHES_PAGE } from '../adapters/yamaha-dm7/adresses';
 import { FADER_INF } from '../adapters/yamaha-dm7/fader';
 import { AudioDock } from '../components/AudioDock';
 import { AudioFader } from '../components/AudioFader';
 import { AudioHeader, AudioSafe, BandeauSession, Bouton } from '../components/AudioChrome';
 import { A } from '../copy';
+import { dispositionBus } from '../lib/dispositionMix';
 import { useAudio } from '../AudioContext';
 import { at } from '../theme';
 import type { AudioStackParamList } from '../types';
 
 export default function AudioMonitorScreen() {
   const nav = useNavigation<StackNavigationProp<AudioStackParamList>>();
+  const { width, height } = useWindowDimensions();
   const {
     session,
     osc,
@@ -31,6 +34,12 @@ export default function AudioMonitorScreen() {
   const [departs, setDeparts] = useState<Record<string, number>>({});
   const [ons, setOns] = useState<Record<string, boolean>>({});
   const [pres, setPres] = useState<Record<string, boolean>>({});
+  const [grilleW, setGrilleW] = useState(width);
+
+  useEffect(() => {
+    poserOrientationMix('sensor');
+    return () => poserOrientationMix('portrait');
+  }, []);
 
   const slice = useMemo(() => {
     const start = page * TRANCHES_PAGE;
@@ -38,6 +47,9 @@ export default function AudioMonitorScreen() {
   }, [page, voies]);
   const maxPage = Math.max(0, Math.ceil(voies.length / TRANCHES_PAGE) - 1);
   const bus = mixs.find(m => m.n === busMonitor) ?? mixs[0];
+  const paysage = width > height;
+  const grilleH = Math.round(Math.min(paysage ? height * 0.34 : height * 0.3, 240));
+  const grille = dispositionBus(grilleW, grilleH, MIX_MAX);
 
   if (session.mode === 'idle') {
     return (
@@ -55,22 +67,33 @@ export default function AudioMonitorScreen() {
 
   return (
     <AudioSafe>
-      <AudioHeader title={A.monitor} subtitle={`${session.host} · Mix ${busMonitor}`} />
+      <AudioHeader compact={paysage} title={A.monitor} subtitle={`${session.host} · Mix ${busMonitor}`} />
       <BandeauSession mode={session.mode} perdu={osc.phase === 'perdu'} messagePerdu={osc.erreur} />
       <Text style={styles.hint}>{A.busRetour}</Text>
-      <ScrollView horizontal contentContainerStyle={styles.buses}>
+      <View
+        style={[styles.grilleWrap, { height: grilleH }]}
+        onLayout={e => {
+          const w = e.nativeEvent.layout.width;
+          if (w > 0 && Math.abs(w - grilleW) > 2) setGrilleW(w);
+        }}
+      >
         {Array.from({ length: MIX_MAX }, (_, i) => i + 1).map(n => (
           <Pressable
             key={n}
             onPress={() => setBusMonitor(n)}
-            style={[styles.busChip, n === busMonitor && styles.busChipOn]}
+            style={[
+              styles.busChip,
+              { width: grille.cote, height: grille.cote },
+              n === busMonitor && styles.busChipOn,
+            ]}
             accessibilityRole="button"
             accessibilityLabel={`Mix ${n}`}
+            accessibilityState={{ selected: n === busMonitor }}
           >
-            <Text style={styles.busTxt}>{n}</Text>
+            <Text style={[styles.busTxt, grille.cote < 36 && styles.busTxtSm]}>{n}</Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
       {bus ? (
         <View style={styles.busMaster}>
           <AudioFader
@@ -98,7 +121,7 @@ export default function AudioMonitorScreen() {
           onPress={() => setPage(p => p + 1)}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView style={styles.listScroll} contentContainerStyle={styles.list}>
         {slice.map(v => {
           const k = key(v.n);
           const niv = departs[k] ?? FADER_INF;
@@ -155,22 +178,30 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   warn: { color: at.warn, fontSize: 15, fontWeight: '700' },
   hint: { color: at.secondary, fontSize: 13, fontWeight: '700', paddingHorizontal: 16, marginBottom: 6 },
-  buses: { paddingHorizontal: 12, gap: 6, paddingBottom: 8 },
+  grilleWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    overflow: 'hidden',
+  },
   busChip: {
-    minWidth: 44,
-    minHeight: 44,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: at.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
   },
   busChipOn: { backgroundColor: at.accentSoft, borderColor: at.accent },
   busTxt: { color: at.text, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  busTxtSm: { fontSize: 11 },
   busMaster: { paddingHorizontal: 16, gap: 8, marginBottom: 8 },
   navRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 8 },
-  list: { paddingHorizontal: 12, paddingBottom: 32, gap: 12 },
+  listScroll: { flex: 1, minHeight: 0 },
+  list: { paddingHorizontal: 12, paddingBottom: 16, gap: 12 },
   row: {
     backgroundColor: at.card,
     borderWidth: 1,

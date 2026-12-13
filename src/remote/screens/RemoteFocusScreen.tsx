@@ -94,9 +94,10 @@ export default function RemoteFocusScreen() {
       Alert.alert(R.extinction, `${R.extinctionMaquette}\n\n${R.extinctionHint}`);
       return;
     }
+    const id = p.id;
     Alert.alert(R.extinction, `${R.extinctionConfirm}\n\n${R.extinctionHint}`, [
       { text: R.annuler, style: 'cancel' },
-      { text: R.extinction, style: 'destructive', onPress={() => commanderExtinction(p.id) },
+      { text: R.extinction, style: 'destructive', onPress: () => commanderExtinction(id) },
     ]);
   }, [commanderExtinction, commandesLive, p]);
 
