@@ -71,7 +71,11 @@ function foldIcsLine(line: string): string {
 }
 
 /** Génère un calendrier ICS (une journée entière par prochaine échéance VGP). */
-export function buildVgpIcsCalendar(items: Materiel[], calName: string = 'CATRACK Pro — VGP'): string {
+export function buildVgpIcsCalendar(
+  items: Materiel[],
+  calName: string = 'CATRACK Pro — VGP',
+  pilotees: Map<string, string | null> = new Map()
+): string {
   const now = new Date();
   const stamp = format(now, "yyyyMMdd'T'HHmmss'Z'");
   const lines: string[] = [
@@ -83,14 +87,21 @@ export function buildVgpIcsCalendar(items: Materiel[], calName: string = 'CATRAC
   ];
 
   for (const m of items) {
-    if (!isVgpActif(m)) continue;
-    const jours = m.vgp_periodicite_jours;
-    if (jours == null || jours <= 0) continue;
-    let due = computeVgpProchaineDate(m);
-    if (!due) {
-      const today = new Date();
-      today.setHours(12, 0, 0, 0);
-      due = today;
+    let due: Date | null;
+    if (pilotees.has(m.id)) {
+      const iso = pilotees.get(m.id);
+      if (!iso) continue;
+      due = parseISO(`${iso}T12:00:00`);
+    } else {
+      if (!isVgpActif(m)) continue;
+      const jours = m.vgp_periodicite_jours;
+      if (jours == null || jours <= 0) continue;
+      due = computeVgpProchaineDate(m);
+      if (!due) {
+        const today = new Date();
+        today.setHours(12, 0, 0, 0);
+        due = today;
+      }
     }
     const dayStr = format(due, 'yyyyMMdd');
     const uid = `vgp-${m.id}-${dayStr}@stagestock.local`;
@@ -110,8 +121,8 @@ export function buildVgpIcsCalendar(items: Materiel[], calName: string = 'CATRAC
   return lines.join('\r\n') + '\r\n';
 }
 
-export async function shareVgpIcsFile(items: Materiel[]): Promise<void> {
-  const ics = buildVgpIcsCalendar(items);
+export async function shareVgpIcsFile(items: Materiel[], pilotees?: Map<string, string | null>): Promise<void> {
+  const ics = buildVgpIcsCalendar(items, undefined, pilotees);
   const base = FileSystem.cacheDirectory;
   if (!base) throw new Error('Cache indisponible');
   const path = `${base}stagestock_vgp_controles.ics`;

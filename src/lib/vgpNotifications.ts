@@ -4,7 +4,8 @@ import {
   type TimeIntervalTriggerInput,
 } from 'expo-notifications';
 import { Platform } from 'react-native';
-import { addDays, startOfDay, setHours, format } from 'date-fns';
+import { addDays, startOfDay, setHours, format, parseISO } from 'date-fns';
+import { echeancesPilotees } from './regieEcheances';
 import { Materiel } from '../types';
 import { isVgpActif, computeVgpProchaineDate } from './vgp';
 import { getVgpNotificationAdvanceDays } from './vgpPrefs';
@@ -51,11 +52,18 @@ export async function rescheduleVgpDueReminders(materiels: Materiel[]): Promise<
     });
   };
 
+  const pilotees = await echeancesPilotees().catch(() => new Map<string, string | null>());
   for (const m of materiels) {
-    if (!isVgpActif(m)) continue;
-    const jours = m.vgp_periodicite_jours;
-    if (jours == null || jours <= 0) continue;
-    const due = computeVgpProchaineDate(m);
+    let due: Date | null;
+    if (pilotees.has(m.id)) {
+      const iso = pilotees.get(m.id);
+      due = iso ? parseISO(`${iso}T12:00:00`) : null;
+    } else {
+      if (!isVgpActif(m)) continue;
+      const jours = m.vgp_periodicite_jours;
+      if (jours == null || jours <= 0) continue;
+      due = computeVgpProchaineDate(m);
+    }
     if (!due) continue;
 
     const dayJ = setHours(startOfDay(due), 9);

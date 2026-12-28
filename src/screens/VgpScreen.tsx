@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -39,6 +39,17 @@ import { syncMaterielNoticeAttachments } from '../lib/materielAttachments';
 import { pushMaterielNoticesToSupabaseAfterSave } from '../lib/supabase';
 import { useLanguage } from '../context/LanguageContext';
 import { getDateFnsLocale } from '../i18n/dateLocales';
+import { useEcheancesRegie } from '../components/vgp/useEcheancesRegie';
+import { EcheancesRegiePanel, EtatEcheance } from '../components/vgp/EcheancesRegiePanel';
+import { ControleRegieModal, ProgrammationRegie } from '../components/vgp/ControleRegieModal';
+import {
+  ControleEnAttente,
+  EcheanceAffichee,
+  derniereRealisation,
+  estEpiVgp,
+  libellePeriodicite,
+  prochaineApres,
+} from '../lib/regieEcheances.utils';
 
 function fmtDate(raw: string | null | undefined, language: 'fr' | 'en' | 'es' | 'de' | 'it' | 'pt'): string {
   if (!raw?.trim()) return '—';
@@ -51,9 +62,13 @@ type VgpSection = { title: string; data: Materiel[] };
 export default function VgpScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { can } = useAppAuth();
+  const { can, user } = useAppAuth();
   const { t, language } = useLanguage();
   const editOk = can('edit_inventory');
+  const regie = useEcheancesRegie();
+  const { synchroniser: synchroniserRegie, liees, pilotes } = regie;
+  const [controleId, setControleId] = useState<string | null>(null);
+  const dateFr = (d: string | null | undefined) => fmtDate(d, language);
 
   const [list, setList] = useState<Materiel[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,12 +91,35 @@ export default function VgpScreen() {
     setAllMats(all);
   }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); void synchroniserRegie(); }, [load, synchroniserRegie]));
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
+    await Promise.all([load(), synchroniserRegie()]);
     setRefreshing(false);
+  };
+
+  const clePilotes = [...pilotes].map(([id, e]) => `${id}:${e.aFaire ? e.datePrevue : ''}`).join('|');
+  useEffect(() => {
+    if (!clePilotes) return;
+    void getMateriel().then(rescheduleVgpDueReminders).catch(() => undefined);
+  }, [clePilotes]);
+
+  const noms = useMemo(() => new Map(allMats.map(m => [m.id, m.nom])), [allMats]);
+
+  const enregistrerControleRegie = async (e: EcheanceAffichee, c: ControleEnAttente) => {
+    await regie.enregistrer(c);
+    const m = allMats.find(x => x.id === e.materielId);
+    if (!m || !estEpiVgp(e.nature) || c.resultat === 'NON_REALISABLE') return;
+    const derniereConnue = m.vgp_derniere_visite?.slice(0, 10) ?? '';
+    const suivante = prochaineApres(regie.echeances, e);
+    await updateMateriel(m.id, {
+      ...(c.dateReelle >= derniereConnue ? { vgp_derniere_visite: c.dateReelle } : {}),
+      ...(suivante ? { prochain_controle: suivante } : {}),
+    });
+    await load();
+    await rescheduleVgpDueReminders(await getMateriel());
+    void triggerSyncAfterActionIfEnabled();
   };
 
   const openEdit = (m: Materiel) => {
@@ -180,7 +218,7 @@ export default function VgpScreen() {
   };
 
   const saveEdit = async () => {
-    if (!editMat) return;
+    if (!editMat || pilotes.has(editMat.id)) return;
     const j = parseInt(periodicite.trim(), 10);
     if (!periodicite.trim() || !Number.isFinite(j) || j <= 0) {
       Alert.alert(t('vgp.period.invalidTitle'), t('vgp.period.invalidBody'));
@@ -214,7 +252,7 @@ export default function VgpScreen() {
   };
 
   const retirerVgp = () => {
-    if (!editMat) return;
+    if (!editMat || pilotes.has(editMat.id)) return;
     Alert.alert(t('vgp.removeFollowTitle'), t('vgp.removeFollowBody', { name: editMat.nom }), [
       { text: t('common.cancel'), style: 'cancel' },
       {
@@ -238,6 +276,11 @@ export default function VgpScreen() {
   };
 
   const marquerVisiteAujourdhui = async (m: Materiel) => {
+    const pilote = pilotes.get(m.id);
+    if (pilote) {
+      setControleId(pilote.echeanceId);
+      return;
+    }
     const j = m.vgp_periodicite_jours;
     if (!j || j <= 0) {
       Alert.alert(t('tab.vgp'), t('vgp.needPeriod'));
@@ -261,14 +304,15 @@ export default function VgpScreen() {
   };
 
   const handleExportIcs = async () => {
-    const vgp = list.filter(m => isVgpActif(m));
+    const pilotees = new Map([...pilotes].map(([id, e]) => [id, e.aFaire ? e.datePrevue : null]));
+    const vgp = suivi.filter(m => isVgpActif(m) || !!pilotees.get(m.id));
     if (!vgp.length) {
       Alert.alert(t('tab.importExport'), t('vgp.export.none'));
       return;
     }
     setExporting(true);
     try {
-      await shareVgpIcsFile(vgp);
+      await shareVgpIcsFile(vgp, pilotees);
     } catch (e: any) {
       Alert.alert(t('vgp.export.failTitle'), e?.message ?? t('importExport.failGeneric'));
     } finally {
@@ -277,7 +321,7 @@ export default function VgpScreen() {
   };
 
   const pickCandidates = allMats.filter(
-    m => !isVgpActif(m) && m.nom.toLowerCase().includes(pickSearch.trim().toLowerCase())
+    m => !isVgpActif(m) && !pilotes.has(m.id) && m.nom.toLowerCase().includes(pickSearch.trim().toLowerCase())
   );
 
   const addToVgp = async (m: Materiel) => {
@@ -298,13 +342,26 @@ export default function VgpScreen() {
     if (fresh) openEdit(fresh);
   };
 
+  // Les matériels programmés par Régie-Tech rejoignent la zone EPI ou VGP correspondante.
+  const suivi = useMemo(() => {
+    if (!pilotes.size) return list;
+    const ids = new Set(list.map(m => m.id));
+    return [...list, ...allMats.filter(m => pilotes.has(m.id) && !ids.has(m.id))];
+  }, [list, allMats, pilotes]);
+  const enZoneEpi = useCallback(
+    (m: Materiel) => {
+      const pilote = pilotes.get(m.id);
+      return pilote ? pilote.nature === 'EPI' : isVgpEpi(m);
+    },
+    [pilotes]
+  );
   const epiSuivi = useMemo(
-    () => list.filter(isVgpEpi).sort((a, b) => a.nom.localeCompare(b.nom, language)),
-    [list]
+    () => suivi.filter(enZoneEpi).sort((a, b) => a.nom.localeCompare(b.nom, language)),
+    [suivi, enZoneEpi]
   );
   const autresSuivi = useMemo(
-    () => list.filter(m => !isVgpEpi(m)).sort((a, b) => a.nom.localeCompare(b.nom, language)),
-    [list]
+    () => suivi.filter(m => !enZoneEpi(m)).sort((a, b) => a.nom.localeCompare(b.nom, language)),
+    [suivi, enZoneEpi]
   );
   const sections = useMemo((): VgpSection[] => {
     const out: VgpSection[] = [];
@@ -326,28 +383,40 @@ export default function VgpScreen() {
     Platform.OS === 'android' ? Math.max(insets.bottom, 64) : Math.max(insets.bottom, 16);
 
   const renderItem = ({ item: m }: { item: Materiel }) => {
-    const proch = vgpProchaineEcheanceIso(m);
-    const retard = isVgpEnRetard(m);
-    const incomplet = !m.vgp_periodicite_jours || m.vgp_periodicite_jours <= 0;
+    const pilote = pilotes.get(m.id);
+    const liee = liees.get(m.id);
+    const proch = pilote ? liee?.datePrevue ?? null : vgpProchaineEcheanceIso(m);
+    const retard = pilote ? !!liee?.enRetard : isVgpEnRetard(m);
+    const incomplet = !pilote && (!m.vgp_periodicite_jours || m.vgp_periodicite_jours <= 0);
+    const realisee = pilote ? derniereRealisation(regie.echeances, m.id) : null;
+    const derniereVisite =
+      realisee && realisee > (m.vgp_derniere_visite?.slice(0, 10) ?? '') ? realisee : m.vgp_derniere_visite;
+    const typeControle = pilote ? pilote.designation : m.vgp_libelle;
+    const periodeRegie = pilote ? libellePeriodicite(pilote.periodicite, pilote.intervalleValeur) : '';
     return (
       <Card>
-        <TouchableOpacity onPress={() => editOk && openEdit(m)} activeOpacity={0.85}>
+        <TouchableOpacity
+          onPress={() => (editOk ? openEdit(m) : pilote && setControleId(pilote.echeanceId))}
+          activeOpacity={0.85}
+        >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, marginRight: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Text style={s.name}>{m.nom}</Text>
-                {isVgpEpi(m) && (
+                {enZoneEpi(m) && (
                   <View style={s.epiPill}>
                     <Text style={s.epiPillText}>EPI</Text>
                   </View>
                 )}
               </View>
-              {m.vgp_libelle ? (
-                <Text style={s.sub}>{m.vgp_libelle}</Text>
+              {typeControle ? (
+                <Text style={s.sub}>{typeControle}</Text>
               ) : null}
               <Text style={s.sub}>
-                {t('vgp.row.lastVisit', { date: fmtDate(m.vgp_derniere_visite, language) })}
-                {m.vgp_periodicite_jours ? t('vgp.row.everyDays', { n: m.vgp_periodicite_jours }) : ''}
+                {t('vgp.row.lastVisit', { date: fmtDate(derniereVisite, language) })}
+                {pilote
+                  ? periodeRegie ? ` · ${periodeRegie}` : ''
+                  : m.vgp_periodicite_jours ? t('vgp.row.everyDays', { n: m.vgp_periodicite_jours }) : ''}
               </Text>
               {!!(m.notice_pdf_local || m.notice_pdf_url) && (
                 <Text style={s.subReport}>Dernier rapport PDF joint</Text>
@@ -357,6 +426,7 @@ export default function VgpScreen() {
                   due: proch ? fmtDate(proch, language) : incomplet ? t('vgp.row.nextIncomplete') : t('vgp.row.nextDash'),
                 })}
               </Text>
+              {pilote ? <EtatEcheance e={pilote} regie={regie} /> : null}
             </View>
             <View style={{ alignItems: 'flex-end', gap: 6 }}>
               {retard ? (
@@ -373,9 +443,11 @@ export default function VgpScreen() {
         </TouchableOpacity>
         {editOk && (
           <View style={s.rowBtns}>
-            <TouchableOpacity style={s.smallBtn} onPress={() => marquerVisiteAujourdhui(m)}>
-              <Text style={s.smallBtnText}>{t('vgp.visitToday')}</Text>
-            </TouchableOpacity>
+            {(!pilote || liee) && (
+              <TouchableOpacity style={s.smallBtn} onPress={() => marquerVisiteAujourdhui(m)}>
+                <Text style={s.smallBtnText}>{pilote ? 'Saisir le contrôle' : t('vgp.visitToday')}</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={s.smallBtnOutline}
               onPress={() => navigation.navigate('MaterielDetail', { materielId: m.id })}
@@ -448,6 +520,10 @@ export default function VgpScreen() {
         stickySectionHeadersEnabled
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 + bottomSafePad }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.green} />}
+        extraData={regie}
+        ListHeaderComponent={
+          <EcheancesRegiePanel regie={regie} noms={noms} fmtDate={dateFr} onOuvrir={e => setControleId(e.echeanceId)} />
+        }
         ListEmptyComponent={
           <View style={s.empty}>
             <Text style={{ fontSize: 40 }}>📅</Text>
@@ -500,6 +576,10 @@ export default function VgpScreen() {
       >
         {editMat && (
           <>
+            {pilotes.has(editMat.id) ? (
+              <ProgrammationRegie e={pilotes.get(editMat.id)!} regie={regie} fmtDate={dateFr} />
+            ) : (
+            <>
             <View style={s.epiSwitchRow}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={s.epiSwitchLabel}>Afficher dans la zone EPI</Text>
@@ -529,6 +609,8 @@ export default function VgpScreen() {
             />
             <DateField label={t('vgp.edit.lastVisit')} value={derniere} onChange={setDerniere} allowClear />
             <Text style={s.modalHint}>{t('vgp.edit.nextHint')}</Text>
+            </>
+            )}
             <Card style={{ marginTop: 6, marginBottom: 10 }}>
               <Text style={s.sectionTitle}>{t('vgp.pdf.section')}</Text>
               {!!(editMat.notice_pdf_local || editMat.notice_pdf_url) ? (
@@ -554,8 +636,23 @@ export default function VgpScreen() {
                 )}
               </View>
             </Card>
-            <FormButtons onCancel={closeEdit} onSave={saveEdit} loading={saving} />
-            {editOk && (
+            {pilotes.has(editMat.id) ? (
+              liees.has(editMat.id) && (
+                <TouchableOpacity
+                  style={s.mainBtn}
+                  onPress={() => {
+                    const id = liees.get(editMat.id)!.echeanceId;
+                    closeEdit();
+                    setTimeout(() => setControleId(id), 350);
+                  }}
+                >
+                  <Text style={s.mainBtnText}>Saisir le contrôle</Text>
+                </TouchableOpacity>
+              )
+            ) : (
+              <FormButtons onCancel={closeEdit} onSave={saveEdit} loading={saving} />
+            )}
+            {editOk && !pilotes.has(editMat.id) && (
               <TouchableOpacity style={s.dangerBtn} onPress={retirerVgp}>
                 <Text style={s.dangerBtnText}>{t('vgp.removeFromTracking')}</Text>
               </TouchableOpacity>
@@ -563,6 +660,17 @@ export default function VgpScreen() {
           </>
         )}
       </BottomModal>
+
+      <ControleRegieModal
+        echeanceId={controleId}
+        regie={regie}
+        noms={noms}
+        controleur={user?.nom ?? null}
+        editOk={editOk}
+        fmtDate={dateFr}
+        onClose={() => setControleId(null)}
+        onEnregistrer={enregistrerControleRegie}
+      />
     </TabScreenSafeArea>
   );
 }

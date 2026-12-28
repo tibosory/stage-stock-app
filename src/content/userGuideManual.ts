@@ -35,7 +35,7 @@ export const USER_GUIDE_META = {
   subtitle: 'Guide pas à pas avec exemples concrets',
 
   versionLabel:
-    '9 sept. 2026 — v1.0.43 (préparation Accueil Pro, sync inventaire)',
+    '28 déc. 2026 — v1.0.43 (échéances VGP Régie-Tech)',
 };
 
 
@@ -249,6 +249,12 @@ export const USER_GUIDE_SECTIONS: UserGuideSection[] = [
     paragraphs: [
 
       'Alertes : stocks bas, prêts en retard, maintenance et échéances de contrôle. Notifications configurables dans Paramètres.',
+
+      'VGP relié à Régie-Tech : quand le téléphone est relié à Régie-Tech (onglet Réseau), l’écran VGP affiche en tête les échéances programmées dans Régie-Tech et leur état de synchronisation. Le bouton Synchroniser actualise la liste.',
+
+      'Pour un matériel dont l’échéance vient de Régie-Tech, la programmation se modifie dans Régie-Tech. Touchez Saisir le contrôle pour indiquer la date, le résultat et vos observations. Sans réseau, le contrôle reste en attente d’envoi et part à la prochaine synchronisation.',
+
+      'Les zones EPI et VGP restent en place. Les matériels sans échéance Régie-Tech se programment toujours directement dans CATRACK.',
 
     ],
 
