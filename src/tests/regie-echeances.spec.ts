@@ -5,6 +5,12 @@ import {
   EcheanceRegie,
   afficherEcheances,
   controlesOrphelins,
+  corpsControle,
+  mimePiece,
+  nomPhoto,
+  piecesOrphelines,
+  refusPiece,
+  resumeControle,
   derniereRealisation,
   echeancesLieesParMateriel,
   etatDepuisHttp,
@@ -112,6 +118,37 @@ function test_sync() {
   assert.equal(libellePeriodicite('TOUS_X_MOIS', 18), 'Tous les 18 mois');
 }
 
+function test_complements() {
+  const photo = { pieceId: 'ph1', type: 'photo' as const, uri: 'file:///a.jpg', nom: 'photo-1.jpg' };
+  const rapport = { pieceId: 'r1', type: 'rapport' as const, uri: 'file:///r.pdf', nom: 'rapport.pdf' };
+  const c: ControleEnAttente = {
+    ...controle,
+    anomalies: [{ description: 'Couture', gravite: 'FORTE' }],
+    pieces: [photo, rapport],
+  };
+  const corps = corpsControle(c);
+  assert.equal('pieces' in corps, false);
+  assert.equal(corps.anomalies?.length, 1);
+  assert.equal(resumeControle(c), '1 anomalie · 1 photo · Rapport PDF');
+
+  const transmis = marquerTransmis({ ...cache, attente: [c] }, c);
+  assert.equal(transmis.pieces.length, 2);
+  assert.equal(transmis.pieces[0].controleId, 'c1');
+  assert.equal(etatEcheance(afficherEcheances(transmis, '2026-12-28')[0], 'a_jour').libelle, 'Contrôle transmis · 2 pièces à envoyer');
+  const refuse = { ...transmis, pieces: [{ ...transmis.pieces[0], refus: 'Format' }] };
+  assert.equal(etatEcheance(afficherEcheances(refuse, '2026-12-28')[0], 'a_jour').ton, 'erreur');
+  assert.equal(piecesOrphelines({ ...transmis, echeances: [] }).length, 2);
+  assert.deepEqual(lireCache(JSON.stringify({ echeances: [], attente: [] })).pieces, []);
+  assert.equal(refusPiece(413), true);
+  assert.equal(refusPiece(500), false);
+  assert.equal(nomPhoto('file:///x', 2, 'image/png'), 'photo-2.png');
+  assert.equal(nomPhoto('file:///x.jpeg', 1), 'photo-1.jpg');
+  assert.equal(mimePiece(rapport), 'application/pdf');
+  assert.equal(libelleSync('hors_ligne', null, 0, 1), 'Régie-Tech injoignable · 1 pièce à envoyer');
+}
+
+test_complements();
+console.log('  ✓ anomalies et pièces du contrôle');
 test_liaison();
 console.log('  ✓ liaison des échéances Régie-Tech');
 test_file_attente();

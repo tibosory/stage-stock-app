@@ -48,6 +48,37 @@ export type ControleEnAttente = {
   resultat: ResultatControle;
   observations: string | null;
   controleur: string | null;
+  anomalies?: AnomalieControle[];
+  pieces?: PieceControle[];
+  refus?: string | null;
+};
+
+export type GraviteAnomalie = 'FAIBLE' | 'MOYENNE' | 'FORTE' | 'CRITIQUE';
+
+export const GRAVITE_LABELS: Record<GraviteAnomalie, string> = {
+  FAIBLE: 'Faible',
+  MOYENNE: 'Moyenne',
+  FORTE: 'Forte',
+  CRITIQUE: 'Critique',
+};
+
+export type AnomalieControle = { description: string; gravite: GraviteAnomalie };
+
+export const MAX_ANOMALIES = 20;
+export const MAX_PHOTOS = 10;
+export const TAILLE_MAX_PIECE = 25 * 1024 * 1024;
+
+export type PieceControle = {
+  pieceId: string;
+  type: 'photo' | 'rapport';
+  uri: string;
+  nom: string;
+};
+
+export type PieceEnAttente = PieceControle & {
+  controleId: string;
+  echeanceId: string;
+  materielId: string;
   refus?: string | null;
 };
 
@@ -57,9 +88,10 @@ export type CacheRegie = {
   echeances: EcheanceRegie[];
   recuLe: string | null;
   attente: ControleEnAttente[];
+  pieces: PieceEnAttente[];
 };
 
-export const CACHE_VIDE: CacheRegie = { echeances: [], recuLe: null, attente: [] };
+export const CACHE_VIDE: CacheRegie = { echeances: [], recuLe: null, attente: [], pieces: [] };
 
 export function jourLocal(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -91,6 +123,7 @@ export function lireCache(raw: string | null): CacheRegie {
       echeances: lireReponseEcheances(c) ?? [],
       recuLe: typeof c.recuLe === 'string' ? c.recuLe : null,
       attente: Array.isArray(c.attente) ? c.attente : [],
+      pieces: Array.isArray(c.pieces) ? c.pieces : [],
     };
   } catch {
     return CACHE_VIDE;
@@ -109,10 +142,23 @@ export function refusDefinitif(status: number): boolean {
   return status === 400 || status === 404 || status === 409;
 }
 
+/** Corps envoyé à Régie-Tech ; les fichiers suivent un par un. */
+export function corpsControle(c: ControleEnAttente) {
+  const { pieces: _pieces, refus: _refus, ...corps } = c;
+  return corps;
+}
+
 export function marquerTransmis(cache: CacheRegie, c: ControleEnAttente): CacheRegie {
+  const pieces = (c.pieces ?? []).map((p) => ({
+    ...p,
+    controleId: c.controleId,
+    echeanceId: c.echeanceId,
+    materielId: c.materielId,
+  }));
   return {
     ...cache,
     attente: cache.attente.filter((x) => x.controleId !== c.controleId),
+    pieces: [...cache.pieces, ...pieces],
     echeances: cache.echeances.map((e) =>
       e.echeanceId === c.echeanceId
         ? { ...e, realisation: { dateReelle: c.dateReelle, resultat: c.resultat, controleId: c.controleId } }
@@ -123,6 +169,7 @@ export function marquerTransmis(cache: CacheRegie, c: ControleEnAttente): CacheR
 
 export type EcheanceAffichee = EcheanceRegie & {
   local: ControleEnAttente | null;
+  piecesEnAttente: PieceEnAttente[];
   aFaire: boolean;
   enRetard: boolean;
 };
@@ -134,7 +181,8 @@ export function afficherEcheances(cache: CacheRegie, aujourdhui = jourLocal()): 
       const local = locaux.get(e.echeanceId) ?? null;
       const aFaire = !e.realisation && !local && e.statut !== 'ANNULEE';
       const enRetard = aFaire && e.datePrevue < aujourdhui;
-      return { ...e, local, aFaire, enRetard, statut: enRetard ? 'EN_RETARD' : e.statut };
+      const piecesEnAttente = cache.pieces.filter((p) => p.echeanceId === e.echeanceId);
+      return { ...e, local, piecesEnAttente, aFaire, enRetard, statut: enRetard ? 'EN_RETARD' : e.statut };
     })
     .sort((a, b) => a.datePrevue.localeCompare(b.datePrevue));
 }
@@ -187,12 +235,54 @@ export function prochaineApres(liste: EcheanceAffichee[], e: EcheanceRegie): str
 export function etatEcheance(e: EcheanceAffichee, sync: EtatSyncRegie): { libelle: string; ton: 'ok' | 'attente' | 'erreur' } {
   if (e.local?.refus) return { libelle: `Refusé par Régie-Tech : ${e.local.refus}`, ton: 'erreur' };
   if (e.local) return { libelle: 'Contrôle en attente d’envoi', ton: 'attente' };
+  const refusees = e.piecesEnAttente.filter((p) => p.refus).length;
+  if (refusees) {
+    return { libelle: `${refusees} pièce${refusees > 1 ? 's' : ''} refusée${refusees > 1 ? 's' : ''} par Régie-Tech`, ton: 'erreur' };
+  }
+  const n = e.piecesEnAttente.length;
+  if (n) return { libelle: `Contrôle transmis · ${n} pièce${n > 1 ? 's' : ''} à envoyer`, ton: 'attente' };
   if (e.realisation) return { libelle: 'Contrôle transmis à Régie-Tech', ton: 'ok' };
   if (sync === 'a_jour') return { libelle: 'Synchronisée avec Régie-Tech', ton: 'ok' };
   return { libelle: 'Copie locale, non actualisée', ton: 'attente' };
 }
 
-export function libelleSync(sync: EtatSyncRegie, recuLe: string | null, enAttente: number): string {
+export function refusPiece(status: number): boolean {
+  return refusDefinitif(status) || status === 413;
+}
+
+export function mimePiece(p: PieceControle): string {
+  if (p.type === 'rapport') return 'application/pdf';
+  const ext = p.nom.toLowerCase().split('.').pop();
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'heic' || ext === 'heif') return 'image/heic';
+  return 'image/jpeg';
+}
+
+export function nomPhoto(uri: string, n: number, mime?: string | null): string {
+  const parMime: Record<string, string> = { 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heic' };
+  const ext = (mime && parMime[mime]) || /\.(png|webp|heic)$/i.exec(uri)?.[1].toLowerCase() || 'jpg';
+  return `photo-${n}.${ext}`;
+}
+
+export function piecesOrphelines(cache: CacheRegie): PieceEnAttente[] {
+  const ids = new Set(cache.echeances.map((e) => e.echeanceId));
+  return cache.pieces.filter((p) => !ids.has(p.echeanceId));
+}
+
+export function resumeControle(c: Pick<ControleEnAttente, 'anomalies' | 'pieces'>): string {
+  const a = c.anomalies?.length ?? 0;
+  const ph = c.pieces?.filter((p) => p.type === 'photo').length ?? 0;
+  return [
+    a ? `${a} anomalie${a > 1 ? 's' : ''}` : '',
+    ph ? `${ph} photo${ph > 1 ? 's' : ''}` : '',
+    c.pieces?.some((p) => p.type === 'rapport') ? 'Rapport PDF' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function libelleSync(sync: EtatSyncRegie, recuLe: string | null, enAttente: number, pieces = 0): string {
   const quand = recuLe
     ? new Date(recuLe).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     : null;
@@ -204,7 +294,11 @@ export function libelleSync(sync: EtatSyncRegie, recuLe: string | null, enAttent
     refuse: 'Accès refusé par Régie-Tech. Vérifiez le jumelage dans Réseau.',
     indisponible: 'Cette version de Régie-Tech ne transmet pas encore les échéances.',
   };
-  return enAttente ? `${base[sync]} · ${enAttente} contrôle${enAttente > 1 ? 's' : ''} à envoyer` : base[sync];
+  const suite = [
+    enAttente ? `${enAttente} contrôle${enAttente > 1 ? 's' : ''} à envoyer` : '',
+    pieces ? `${pieces} pièce${pieces > 1 ? 's' : ''} à envoyer` : '',
+  ].filter(Boolean);
+  return [base[sync], ...suite].join(' · ');
 }
 
 export function libellePeriodicite(periodicite: string, n: number | null): string {

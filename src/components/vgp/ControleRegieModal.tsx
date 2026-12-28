@@ -1,8 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors } from '../../theme/colors';
 import { BottomModal, DateField, FormButtons, Input } from '../UI';
+import { effacerPiece } from '../../lib/regieEcheances';
 import {
+  AnomalieControle,
+  PieceControle,
+  resumeControle,
   ControleEnAttente,
   EcheanceAffichee,
   NATURE_LABELS,
@@ -13,6 +17,7 @@ import {
   libellePeriodicite,
   nouvelIdControle,
 } from '../../lib/regieEcheances.utils';
+import { ComplementControle, PiecesEnAttente } from './ComplementControle';
 import { EtatEcheance } from './EcheancesRegiePanel';
 import type { EcheancesRegie } from './useEcheancesRegie';
 
@@ -73,12 +78,22 @@ export function ControleRegieModal({
   const [date, setDate] = useState(jourLocal());
   const [resultat, setResultat] = useState<ResultatControle | null>(null);
   const [observations, setObservations] = useState('');
+  const [anomalies, setAnomalies] = useState<AnomalieControle[]>([]);
+  const [pieces, setPieces] = useState<PieceControle[]>([]);
   const [saving, setSaving] = useState(false);
+  const brouillon = useRef<PieceControle[]>([]);
+  brouillon.current = pieces;
 
   useEffect(() => {
     setDate(jourLocal());
     setResultat(null);
     setObservations('');
+    setAnomalies([]);
+    setPieces([]);
+    return () => {
+      for (const p of brouillon.current) void effacerPiece(p);
+      brouillon.current = [];
+    };
   }, [echeanceId]);
 
   const enregistrer = async () => {
@@ -91,8 +106,12 @@ export function ControleRegieModal({
       Alert.alert('Date invalide', 'Indiquez la date à laquelle le contrôle a été réalisé.');
       return;
     }
-    if ((resultat === 'NON_CONFORME' || resultat === 'OBSERVATIONS') && !observations.trim()) {
-      Alert.alert('Observations manquantes', 'Décrivez ce qui a été constaté pendant le contrôle.');
+    if (anomalies.some((a) => !a.description.trim())) {
+      Alert.alert('Anomalie incomplète', 'Décrivez chaque anomalie ou retirez-la.');
+      return;
+    }
+    if ((resultat === 'NON_CONFORME' || resultat === 'OBSERVATIONS') && !observations.trim() && !anomalies.length) {
+      Alert.alert('Observations manquantes', 'Décrivez ce qui a été constaté ou ajoutez une anomalie.');
       return;
     }
     setSaving(true);
@@ -105,7 +124,10 @@ export function ControleRegieModal({
         resultat,
         observations: observations.trim() || null,
         controleur,
+        anomalies: anomalies.map((a) => ({ ...a, description: a.description.trim() })),
+        pieces,
       });
+      brouillon.current = [];
       onClose();
     } catch (err: any) {
       Alert.alert('Erreur', err?.message ?? 'Le contrôle n’a pas pu être enregistré.');
@@ -118,7 +140,7 @@ export function ControleRegieModal({
   return (
     <BottomModal
       visible={!!e}
-      onClose={onClose}
+      onClose={() => !saving && onClose()}
       title={e ? noms.get(e.materielId) ?? e.designation : 'Échéance'}
     >
       {e ? (
@@ -129,8 +151,10 @@ export function ControleRegieModal({
               <Text style={s.cle}>Réalisation : </Text>
               {fmtDate(fait.dateReelle)} · {RESULTAT_LABELS[fait.resultat as ResultatControle] ?? fait.resultat}
               {e.local?.observations ? `\n${e.local.observations}` : ''}
+              {e.local && resumeControle(e.local) ? `\n${resumeControle(e.local)}` : ''}
             </Text>
           ) : null}
+          <PiecesEnAttente pieces={e.piecesEnAttente} regie={regie} editOk={editOk} />
           {e.local?.refus && editOk ? (
             <TouchableOpacity
               style={s.btn}
@@ -163,7 +187,14 @@ export function ControleRegieModal({
                 multiline
                 placeholder="Constats, réserves, actions à prévoir"
               />
-              <FormButtons onCancel={onClose} onSave={() => void enregistrer()} loading={saving} />
+              <ComplementControle
+                anomalies={anomalies}
+                onAnomalies={setAnomalies}
+                pieces={pieces}
+                onPieces={setPieces}
+                graviteDefaut={resultat === 'NON_CONFORME' ? 'FORTE' : 'MOYENNE'}
+              />
+              <FormButtons onCancel={() => !saving && onClose()} onSave={() => void enregistrer()} loading={saving} />
             </>
           ) : null}
         </>

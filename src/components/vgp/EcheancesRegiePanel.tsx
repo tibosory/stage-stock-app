@@ -11,7 +11,9 @@ import {
   controlesOrphelins,
   etatEcheance,
   libelleSync,
+  piecesOrphelines,
 } from '../../lib/regieEcheances.utils';
+import { PiecesEnAttente } from './ComplementControle';
 import type { EcheancesRegie } from './useEcheancesRegie';
 
 const APERCU = 5;
@@ -27,7 +29,9 @@ export function EcheancesRegiePanel({
   noms,
   fmtDate,
   onOuvrir,
+  editOk,
 }: {
+  editOk: boolean;
   regie: EcheancesRegie;
   noms: Map<string, string>;
   fmtDate: (d: string | null | undefined) => string;
@@ -39,9 +43,12 @@ export function EcheancesRegiePanel({
   if (etat === 'non_relie') return null;
 
   const enAttente = cache.attente.filter((c) => !c.refus).length;
+  const piecesAttente = cache.pieces.filter((p) => !p.refus).length;
   const orphelins = controlesOrphelins(cache);
-  const aFaire = echeances.filter((e) => e.aFaire || e.local);
-  const passees = echeances.filter((e) => !e.aFaire && !e.local).reverse();
+  const piecesSeules = piecesOrphelines(cache);
+  const enCours = (e: EcheanceAffichee) => e.aFaire || !!e.local || e.piecesEnAttente.length > 0;
+  const aFaire = echeances.filter(enCours);
+  const passees = echeances.filter((e) => !enCours(e)).reverse();
   const visibles = historique ? passees : aFaire;
   const couleur = etat === 'a_jour' ? Colors.green : etat === 'refuse' ? Colors.red : etat === 'en_cours' ? Colors.blue : Colors.yellow;
 
@@ -53,7 +60,7 @@ export function EcheancesRegiePanel({
       </View>
       <View style={s.syncRow}>
         {etat === 'en_cours' ? <ActivityIndicator size="small" color={couleur} /> : <View style={[s.dot, { backgroundColor: couleur }]} />}
-        <Text style={[s.sync, { color: couleur }]}>{libelleSync(etat, cache.recuLe, enAttente)}</Text>
+        <Text style={[s.sync, { color: couleur }]}>{libelleSync(etat, cache.recuLe, enAttente, piecesAttente)}</Text>
         <TouchableOpacity
           style={s.btn}
           onPress={() => void regie.synchroniser()}
@@ -78,6 +85,13 @@ export function EcheancesRegiePanel({
           ) : null}
         </Card>
       ))}
+
+      {piecesSeules.length ? (
+        <Card>
+          <Text style={s.name}>Pièces de contrôle à envoyer</Text>
+          <PiecesEnAttente pieces={piecesSeules} regie={regie} editOk={editOk} />
+        </Card>
+      ) : null}
 
       {passees.length ? (
         <View style={s.tabs}>

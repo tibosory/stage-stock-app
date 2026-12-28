@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   abandonnerControle,
+  abandonnerPiece,
+  relancerPiece,
   lireCacheRegie,
   mettreControleEnAttente,
   regieReliee,
@@ -54,6 +56,18 @@ export function useEcheancesRegie() {
     setCache(await abandonnerControle(controleId));
   }, []);
 
+  const retirerPiece = useCallback(async (pieceId: string) => {
+    setCache(await abandonnerPiece(pieceId));
+  }, []);
+
+  const renvoyerPiece = useCallback(
+    async (pieceId: string) => {
+      setCache(await relancerPiece(pieceId));
+      void synchroniser();
+    },
+    [synchroniser],
+  );
+
   const echeances = useMemo(
     () => (etat === 'non_relie' ? [] : afficherEcheances(cache)),
     [cache, etat],
@@ -61,7 +75,7 @@ export function useEcheancesRegie() {
   const liees = useMemo(() => echeancesLieesParMateriel(echeances), [echeances]);
   const pilotes = useMemo(() => materielsPilotes(echeances), [echeances]);
 
-  return { cache, etat, echeances, liees, pilotes, synchroniser, enregistrer, abandonner };
+  return { cache, etat, echeances, liees, pilotes, synchroniser, enregistrer, abandonner, retirerPiece, renvoyerPiece };
 }
 
 export type EcheancesRegie = ReturnType<typeof useEcheancesRegie>;

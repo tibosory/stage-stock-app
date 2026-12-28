@@ -113,13 +113,18 @@ export default function VgpScreen() {
     if (!m || !estEpiVgp(e.nature) || c.resultat === 'NON_REALISABLE') return;
     const derniereConnue = m.vgp_derniere_visite?.slice(0, 10) ?? '';
     const suivante = prochaineApres(regie.echeances, e);
-    await updateMateriel(m.id, {
-      ...(c.dateReelle >= derniereConnue ? { vgp_derniere_visite: c.dateReelle } : {}),
-      ...(suivante ? { prochain_controle: suivante } : {}),
-    });
-    await load();
-    await rescheduleVgpDueReminders(await getMateriel());
-    void triggerSyncAfterActionIfEnabled();
+    // Le contrôle est déjà en file d’envoi : la mise à jour locale reste secondaire.
+    try {
+      await updateMateriel(m.id, {
+        ...(c.dateReelle >= derniereConnue ? { vgp_derniere_visite: c.dateReelle } : {}),
+        ...(suivante ? { prochain_controle: suivante } : {}),
+      });
+      await load();
+      await rescheduleVgpDueReminders(await getMateriel());
+      void triggerSyncAfterActionIfEnabled();
+    } catch {
+      /* la date du contrôle reste visible via Régie-Tech */
+    }
   };
 
   const openEdit = (m: Materiel) => {
@@ -522,7 +527,7 @@ export default function VgpScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.green} />}
         extraData={regie}
         ListHeaderComponent={
-          <EcheancesRegiePanel regie={regie} noms={noms} fmtDate={dateFr} onOuvrir={e => setControleId(e.echeanceId)} />
+          <EcheancesRegiePanel regie={regie} noms={noms} fmtDate={dateFr} onOuvrir={e => setControleId(e.echeanceId)} editOk={editOk} />
         }
         ListEmptyComponent={
           <View style={s.empty}>
