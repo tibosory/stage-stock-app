@@ -99,15 +99,37 @@ export type PieceEnAttente = PieceControle & {
 
 export type EtatSyncRegie = 'non_relie' | 'en_cours' | 'a_jour' | 'hors_ligne' | 'refuse' | 'indisponible';
 
+export type ControleHistoriqueRegie = {
+  controleId: string;
+  materielId: string;
+  programmeId: string | null;
+  programme: string | null;
+  nature: string;
+  dateReelle: string;
+  datePrevue: string | null;
+  resultat: string;
+  observations: string | null;
+  controleur: string | null;
+  spontane: boolean;
+};
+
 export type CacheRegie = {
   echeances: EcheanceRegie[];
   spontanes: ControleSpontaneRegie[];
+  historique: ControleHistoriqueRegie[];
   recuLe: string | null;
   attente: ControleEnAttente[];
   pieces: PieceEnAttente[];
 };
 
-export const CACHE_VIDE: CacheRegie = { echeances: [], spontanes: [], recuLe: null, attente: [], pieces: [] };
+export const CACHE_VIDE: CacheRegie = {
+  echeances: [],
+  spontanes: [],
+  historique: [],
+  recuLe: null,
+  attente: [],
+  pieces: [],
+};
 
 export function jourLocal(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -140,6 +162,26 @@ export function lireSpontanes(json: unknown): ControleSpontaneRegie[] {
   );
 }
 
+export function lireHistorique(json: unknown): ControleHistoriqueRegie[] {
+  const liste = (json as { historique?: unknown } | null)?.historique;
+  if (!Array.isArray(liste)) return [];
+  return liste.filter(
+    (c): c is ControleHistoriqueRegie =>
+      !!c && typeof c.controleId === 'string' && typeof c.materielId === 'string' && typeof c.dateReelle === 'string',
+  );
+}
+
+/** Contrôles d’un matériel, du plus récent au plus ancien. Un programme restreint la liste. */
+export function historiqueDuMateriel(
+  historique: ControleHistoriqueRegie[],
+  materielId: string,
+  programmeId?: string | null,
+): ControleHistoriqueRegie[] {
+  return historique
+    .filter((c) => c.materielId === materielId && (!programmeId || c.programmeId === programmeId || c.spontane))
+    .sort((a, b) => b.dateReelle.localeCompare(a.dateReelle) || b.controleId.localeCompare(a.controleId));
+}
+
 export function lireCache(raw: string | null): CacheRegie {
   if (!raw) return CACHE_VIDE;
   try {
@@ -147,6 +189,7 @@ export function lireCache(raw: string | null): CacheRegie {
     return {
       echeances: lireReponseEcheances(c) ?? [],
       spontanes: lireSpontanes(c),
+      historique: lireHistorique(c),
       recuLe: typeof c.recuLe === 'string' ? c.recuLe : null,
       attente: Array.isArray(c.attente) ? c.attente : [],
       pieces: Array.isArray(c.pieces) ? c.pieces : [],
@@ -204,6 +247,22 @@ export function marquerTransmis(cache: CacheRegie, c: ControleEnAttente): CacheR
           }
         : e,
     ),
+    historique: [
+      {
+        controleId: c.controleId,
+        materielId: c.materielId,
+        programmeId: cache.echeances.find((e) => e.echeanceId === c.echeanceId)?.programmeId ?? null,
+        programme: cache.echeances.find((e) => e.echeanceId === c.echeanceId)?.designation ?? null,
+        nature: c.nature ?? cache.echeances.find((e) => e.echeanceId === c.echeanceId)?.nature ?? 'AUTRE',
+        dateReelle: c.dateReelle,
+        datePrevue: cache.echeances.find((e) => e.echeanceId === c.echeanceId)?.datePrevue ?? null,
+        resultat: c.resultat,
+        observations: c.observations,
+        controleur: c.controleur,
+        spontane: !c.echeanceId,
+      },
+      ...cache.historique.filter((h) => h.controleId !== c.controleId),
+    ],
     spontanes: c.echeanceId
       ? cache.spontanes
       : [

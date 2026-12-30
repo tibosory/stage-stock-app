@@ -42,6 +42,7 @@ import { getDateFnsLocale } from '../i18n/dateLocales';
 import { useEcheancesRegie } from '../components/vgp/useEcheancesRegie';
 import { EcheancesRegiePanel, EtatEcheance } from '../components/vgp/EcheancesRegiePanel';
 import { ControleRegieModal, ProgrammationRegie } from '../components/vgp/ControleRegieModal';
+import { HistoriqueControlesModal } from '../components/vgp/HistoriqueControlesModal';
 import {
   ControleEnAttente,
   EcheanceAffichee,
@@ -68,6 +69,7 @@ export default function VgpScreen() {
   const regie = useEcheancesRegie();
   const { synchroniser: synchroniserRegie, liees, pilotes } = regie;
   const [controleId, setControleId] = useState<string | null>(null);
+  const [historiqueDe, setHistoriqueDe] = useState<{ materielId: string; programmeId: string | null; titre: string } | null>(null);
   const [spontane, setSpontane] = useState<{ materielId: string; nature: 'EPI' | 'VGP_HORS_EPI' } | null>(null);
   const [spontaneOpen, setSpontaneOpen] = useState(false);
   const [spontaneNature, setSpontaneNature] = useState<'EPI' | 'VGP_HORS_EPI'>('VGP_HORS_EPI');
@@ -477,6 +479,22 @@ export default function VgpScreen() {
             </TouchableOpacity>
           </View>
         )}
+        {regie.etat !== 'non_relie' ? (
+          <View style={s.rowBtns}>
+            <TouchableOpacity
+              style={s.smallBtnOutline}
+              onPress={() =>
+                setHistoriqueDe({
+                  materielId: m.id,
+                  programmeId: pilote?.programmeId ?? null,
+                  titre: m.nom,
+                })
+              }
+            >
+              <Text style={s.smallBtnOutlineText}>Historique</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </Card>
     );
   };
@@ -738,6 +756,15 @@ export default function VgpScreen() {
             ))}
         </View>
       </BottomModal>
+
+      <HistoriqueControlesModal
+        materielId={historiqueDe?.materielId ?? null}
+        programmeId={historiqueDe?.programmeId}
+        titre={historiqueDe?.titre ?? 'Historique'}
+        historique={regie.cache.historique}
+        fmtDate={dateFr}
+        onClose={() => setHistoriqueDe(null)}
+      />
 
       <ControleRegieModal
         echeanceId={controleId}

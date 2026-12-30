@@ -27,6 +27,8 @@ import {
   propositionValide,
   controlesSpontanesEnAttente,
   lireSpontanes,
+  lireHistorique,
+  historiqueDuMateriel,
 } from '../lib/regieEcheances.utils';
 
 const ech = (id: string, datePrevue: string, extra: Partial<EcheanceRegie> = {}): EcheanceRegie => ({
@@ -176,6 +178,69 @@ function test_proposition() {
   assert.deepEqual(lireCache(JSON.stringify({ echeances: [] })).spontanes, []);
 }
 
+function test_historique() {
+  const lignes = lireHistorique({
+    historique: [
+      {
+        controleId: 'h1',
+        materielId: 'm1',
+        programmeId: 'p1',
+        programme: 'Harnais',
+        nature: 'EPI',
+        dateReelle: '2025-06-01',
+        datePrevue: '2025-06-15',
+        resultat: 'CONFORME',
+        observations: null,
+        controleur: null,
+        spontane: false,
+      },
+      {
+        controleId: 'h2',
+        materielId: 'm1',
+        programmeId: null,
+        programme: null,
+        nature: 'EPI',
+        dateReelle: '2026-02-01',
+        datePrevue: null,
+        resultat: 'OBSERVATIONS',
+        observations: 'Couture',
+        controleur: 'Alex',
+        spontane: true,
+      },
+      {
+        controleId: 'h3',
+        materielId: 'm2',
+        programmeId: 'p2',
+        programme: 'Nacelle',
+        nature: 'VGP_HORS_EPI',
+        dateReelle: '2026-03-01',
+        datePrevue: '2026-03-01',
+        resultat: 'CONFORME',
+        observations: null,
+        controleur: null,
+        spontane: false,
+      },
+    ],
+  });
+  assert.equal(lignes.length, 3);
+  assert.deepEqual(
+    historiqueDuMateriel(lignes, 'm1').map((c) => c.controleId),
+    ['h2', 'h1'],
+  );
+  assert.deepEqual(
+    historiqueDuMateriel(lignes, 'm1', 'p1').map((c) => c.controleId),
+    ['h2', 'h1'],
+  );
+  assert.deepEqual(lireCache(JSON.stringify({ echeances: [] })).historique, []);
+  const transmis = marquerTransmis(
+    { ...CACHE_VIDE, historique: lignes, attente: [controle] },
+    controle,
+  );
+  assert.equal(transmis.historique[0].controleId, controle.controleId);
+}
+
+test_historique();
+console.log('  ✓ historique des contrôles');
 test_proposition();
 console.log('  ✓ proposition et contrôle spontané');
 test_liaison();

@@ -14,6 +14,7 @@ import {
   materielsPilotes,
   lireCache,
   lireReponseEcheances,
+  lireHistorique,
   lireSpontanes,
   marquerTransmis,
   mimePiece,
@@ -189,7 +190,13 @@ export function synchroniserEcheancesRegie(): Promise<{ cache: CacheRegie; etat:
       const json = await res.json();
       const echeances = lireReponseEcheances(json);
       if (!echeances) return { cache, etat: 'indisponible' as const };
-      cache = await ecrire({ ...cache, echeances, spontanes: lireSpontanes(json), recuLe: new Date().toISOString() });
+      cache = await ecrire({
+        ...cache,
+        echeances,
+        spontanes: lireSpontanes(json),
+        historique: lireHistorique(json),
+        recuLe: new Date().toISOString(),
+      });
       return { cache, etat };
     } catch {
       return { cache, etat: 'hors_ligne' as const };

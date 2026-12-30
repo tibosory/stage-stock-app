@@ -258,6 +258,8 @@ export const USER_GUIDE_SECTIONS: UserGuideSection[] = [
 
       'Vous pouvez proposer la prochaine date d’échéance avec le contrôle. Régie-Tech ne l’applique qu’après validation. Le bouton Contrôle spontané transmet un contrôle fait sans échéance prévue ; Régie-Tech le signale.',
 
+      'Le bouton Historique, sur la fiche d’un matériel relié, affiche les contrôles déjà réalisés, pas seulement l’échéance en cours. Les mêmes passages apparaissent à l’ouverture du contrôle.',
+
       'Les zones EPI et VGP restent en place. Les matériels sans échéance Régie-Tech se programment toujours directement dans CATRACK.',
 
     ],

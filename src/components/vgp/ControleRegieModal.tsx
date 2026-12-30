@@ -17,6 +17,8 @@ import {
   libellePeriodicite,
   nouvelIdControle,
   propositionValide,
+  historiqueDuMateriel,
+  ControleHistoriqueRegie,
 } from '../../lib/regieEcheances.utils';
 import { ComplementControle, PiecesEnAttente } from './ComplementControle';
 import { EtatEcheance } from './EcheancesRegiePanel';
@@ -54,6 +56,27 @@ export function ProgrammationRegie({
           </Text>
         ))}
       <EtatEcheance e={e} regie={regie} />
+    </View>
+  );
+}
+
+function HistoriqueDansControle({
+  lignes,
+  fmtDate,
+}: {
+  lignes: ControleHistoriqueRegie[];
+  fmtDate: (d: string | null | undefined) => string;
+}) {
+  if (!lignes.length) return null;
+  return (
+    <View style={s.prog}>
+      <Text style={s.progTitle}>Contrôles précédents</Text>
+      {lignes.slice(0, 6).map((c) => (
+        <Text key={c.controleId} style={s.ligne}>
+          {fmtDate(c.dateReelle)} · {RESULTAT_LABELS[c.resultat as ResultatControle] ?? c.resultat}
+          {c.spontane ? ' · spontané' : c.programme ? ` · ${c.programme}` : ''}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -177,6 +200,12 @@ export function ControleRegieModal({
             </Text>
           ) : null}
           {e ? <PiecesEnAttente pieces={e.piecesEnAttente} regie={regie} editOk={editOk} /> : null}
+          {cible ? (
+            <HistoriqueDansControle
+              lignes={historiqueDuMateriel(regie.cache.historique, cible.materielId, e?.programmeId)}
+              fmtDate={fmtDate}
+            />
+          ) : null}
           {e?.proposition ? (
             <Text style={s.ligne}>
               <Text style={s.cle}>Date proposée : </Text>
