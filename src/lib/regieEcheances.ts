@@ -14,6 +14,7 @@ import {
   materielsPilotes,
   lireCache,
   lireReponseEcheances,
+  lireSpontanes,
   marquerTransmis,
   mimePiece,
   nouvelIdControle,
@@ -78,7 +79,15 @@ export async function regieReliee(): Promise<boolean> {
 export function mettreControleEnAttente(c: ControleEnAttente): Promise<CacheRegie> {
   return enSerie(async () => {
     const cache = await lireCacheRegie();
-    return ecrire({ ...cache, attente: [...cache.attente.filter((x) => x.echeanceId !== c.echeanceId), c] });
+    return ecrire({
+      ...cache,
+      attente: [
+        ...cache.attente.filter((x) =>
+          x.controleId !== c.controleId && (!c.echeanceId || x.echeanceId !== c.echeanceId),
+        ),
+        c,
+      ],
+    });
   });
 }
 
@@ -177,9 +186,10 @@ export function synchroniserEcheancesRegie(): Promise<{ cache: CacheRegie; etat:
       const res = await fetchWithTimeout(`${api}/echeances`, { method: 'GET', headers }, DELAI_MS);
       const etat = etatDepuisHttp(res.status);
       if (etat !== 'a_jour') return { cache, etat };
-      const echeances = lireReponseEcheances(await res.json());
+      const json = await res.json();
+      const echeances = lireReponseEcheances(json);
       if (!echeances) return { cache, etat: 'indisponible' as const };
-      cache = await ecrire({ ...cache, echeances, recuLe: new Date().toISOString() });
+      cache = await ecrire({ ...cache, echeances, spontanes: lireSpontanes(json), recuLe: new Date().toISOString() });
       return { cache, etat };
     } catch {
       return { cache, etat: 'hors_ligne' as const };

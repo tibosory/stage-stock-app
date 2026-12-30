@@ -68,6 +68,10 @@ export default function VgpScreen() {
   const regie = useEcheancesRegie();
   const { synchroniser: synchroniserRegie, liees, pilotes } = regie;
   const [controleId, setControleId] = useState<string | null>(null);
+  const [spontane, setSpontane] = useState<{ materielId: string; nature: 'EPI' | 'VGP_HORS_EPI' } | null>(null);
+  const [spontaneOpen, setSpontaneOpen] = useState(false);
+  const [spontaneNature, setSpontaneNature] = useState<'EPI' | 'VGP_HORS_EPI'>('VGP_HORS_EPI');
+  const [spontaneSearch, setSpontaneSearch] = useState('');
   const dateFr = (d: string | null | undefined) => fmtDate(d, language);
 
   const [list, setList] = useState<Materiel[]>([]);
@@ -107,10 +111,22 @@ export default function VgpScreen() {
 
   const noms = useMemo(() => new Map(allMats.map(m => [m.id, m.nom])), [allMats]);
 
-  const enregistrerControleRegie = async (e: EcheanceAffichee, c: ControleEnAttente) => {
+  const enregistrerControleRegie = async (e: EcheanceAffichee | null, c: ControleEnAttente) => {
     await regie.enregistrer(c);
-    const m = allMats.find(x => x.id === e.materielId);
-    if (!m || !estEpiVgp(e.nature) || c.resultat === 'NON_REALISABLE') return;
+    const nature = e?.nature ?? c.nature ?? '';
+    const m = allMats.find(x => x.id === (e?.materielId ?? c.materielId));
+    if (!m || !estEpiVgp(nature) || c.resultat === 'NON_REALISABLE') return;
+    if (!e) {
+      try {
+        const derniereConnue = m.vgp_derniere_visite?.slice(0, 10) ?? '';
+        if (c.dateReelle >= derniereConnue) await updateMateriel(m.id, { vgp_derniere_visite: c.dateReelle });
+        await load();
+        void triggerSyncAfterActionIfEnabled();
+      } catch {
+        /* le contrôle spontané est déjà en file d’envoi */
+      }
+      return;
+    }
     const derniereConnue = m.vgp_derniere_visite?.slice(0, 10) ?? '';
     const suivante = prochaineApres(regie.echeances, e);
     // Le contrôle est déjà en file d’envoi : la mise à jour locale reste secondaire.
@@ -509,6 +525,11 @@ export default function VgpScreen() {
               </TouchableOpacity>
             </>
           )}
+          {editOk && regie.etat !== 'non_relie' && (
+            <TouchableOpacity style={s.outlineBtn} onPress={() => setSpontaneOpen(true)}>
+              <Text style={s.outlineBtnText}>Contrôle spontané</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -666,6 +687,58 @@ export default function VgpScreen() {
         )}
       </BottomModal>
 
+      <BottomModal
+        visible={spontaneOpen}
+        onClose={() => {
+          setSpontaneOpen(false);
+          setSpontaneSearch('');
+        }}
+        title="Contrôle spontané"
+      >
+        <Text style={s.modalHint}>
+          Contrôle réalisé sans échéance prévue. Régie-Tech l’enregistrera et le signalera.
+        </Text>
+        <View style={s.rowBtns}>
+          <TouchableOpacity
+            style={spontaneNature === 'EPI' ? s.smallBtn : s.smallBtnOutline}
+            onPress={() => setSpontaneNature('EPI')}
+          >
+            <Text style={spontaneNature === 'EPI' ? s.smallBtnText : s.smallBtnOutlineText}>EPI</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={spontaneNature === 'VGP_HORS_EPI' ? s.smallBtn : s.smallBtnOutline}
+            onPress={() => setSpontaneNature('VGP_HORS_EPI')}
+          >
+            <Text style={spontaneNature === 'VGP_HORS_EPI' ? s.smallBtnText : s.smallBtnOutlineText}>VGP</Text>
+          </TouchableOpacity>
+        </View>
+        <TextInput
+          style={s.search}
+          placeholder="Rechercher un matériel"
+          placeholderTextColor={Colors.textMuted}
+          value={spontaneSearch}
+          onChangeText={setSpontaneSearch}
+        />
+        <View style={s.pickList}>
+          {allMats
+            .filter(m => m.nom.toLowerCase().includes(spontaneSearch.trim().toLowerCase()))
+            .slice(0, 80)
+            .map(m => (
+              <TouchableOpacity
+                key={m.id}
+                style={s.pickRow}
+                onPress={() => {
+                  setSpontaneOpen(false);
+                  setSpontaneSearch('');
+                  setTimeout(() => setSpontane({ materielId: m.id, nature: spontaneNature }), 350);
+                }}
+              >
+                <Text style={s.pickName}>{m.nom}</Text>
+              </TouchableOpacity>
+            ))}
+        </View>
+      </BottomModal>
+
       <ControleRegieModal
         echeanceId={controleId}
         regie={regie}
@@ -673,7 +746,11 @@ export default function VgpScreen() {
         controleur={user?.nom ?? null}
         editOk={editOk}
         fmtDate={dateFr}
-        onClose={() => setControleId(null)}
+        spontane={spontane}
+        onClose={() => {
+          setControleId(null);
+          setSpontane(null);
+        }}
         onEnregistrer={enregistrerControleRegie}
       />
     </TabScreenSafeArea>

@@ -38,6 +38,18 @@ export type EcheanceRegie = {
   salle: string | null;
   modifieeLe: string;
   realisation: { dateReelle: string; resultat: string; controleId: string | null } | null;
+  proposition?: { controleId: string; date: string } | null;
+};
+
+export type ControleSpontaneRegie = {
+  controleId: string;
+  materielId: string;
+  nature: string;
+  dateReelle: string;
+  resultat: string;
+  observations: string | null;
+  controleur: string | null;
+  proposition: string | null;
 };
 
 export type ControleEnAttente = {
@@ -48,6 +60,9 @@ export type ControleEnAttente = {
   resultat: ResultatControle;
   observations: string | null;
   controleur: string | null;
+  /** Absente pour un contrôle spontané. */
+  nature?: string | null;
+  prochaineEcheanceProposee?: string | null;
   anomalies?: AnomalieControle[];
   pieces?: PieceControle[];
   refus?: string | null;
@@ -86,12 +101,13 @@ export type EtatSyncRegie = 'non_relie' | 'en_cours' | 'a_jour' | 'hors_ligne' |
 
 export type CacheRegie = {
   echeances: EcheanceRegie[];
+  spontanes: ControleSpontaneRegie[];
   recuLe: string | null;
   attente: ControleEnAttente[];
   pieces: PieceEnAttente[];
 };
 
-export const CACHE_VIDE: CacheRegie = { echeances: [], recuLe: null, attente: [], pieces: [] };
+export const CACHE_VIDE: CacheRegie = { echeances: [], spontanes: [], recuLe: null, attente: [], pieces: [] };
 
 export function jourLocal(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -115,12 +131,22 @@ export function lireReponseEcheances(json: unknown): EcheanceRegie[] | null {
   );
 }
 
+export function lireSpontanes(json: unknown): ControleSpontaneRegie[] {
+  const liste = (json as { spontanes?: unknown } | null)?.spontanes;
+  if (!Array.isArray(liste)) return [];
+  return liste.filter(
+    (c): c is ControleSpontaneRegie =>
+      !!c && typeof c.controleId === 'string' && typeof c.materielId === 'string' && typeof c.dateReelle === 'string',
+  );
+}
+
 export function lireCache(raw: string | null): CacheRegie {
   if (!raw) return CACHE_VIDE;
   try {
     const c = JSON.parse(raw) as Partial<CacheRegie>;
     return {
       echeances: lireReponseEcheances(c) ?? [],
+      spontanes: lireSpontanes(c),
       recuLe: typeof c.recuLe === 'string' ? c.recuLe : null,
       attente: Array.isArray(c.attente) ? c.attente : [],
       pieces: Array.isArray(c.pieces) ? c.pieces : [],
@@ -144,8 +170,16 @@ export function refusDefinitif(status: number): boolean {
 
 /** Corps envoyé à Régie-Tech ; les fichiers suivent un par un. */
 export function corpsControle(c: ControleEnAttente) {
-  const { pieces: _pieces, refus: _refus, ...corps } = c;
-  return corps;
+  const { pieces: _pieces, refus: _refus, echeanceId, nature, prochaineEcheanceProposee, ...corps } = c;
+  return {
+    ...corps,
+    ...(echeanceId ? { echeanceId } : { nature }),
+    ...(prochaineEcheanceProposee ? { prochaineEcheanceProposee } : {}),
+  };
+}
+
+export function propositionValide(date: string, dateControle: string): boolean {
+  return !date || (/^\d{4}-\d{2}-\d{2}$/.test(date) && date > dateControle);
 }
 
 export function marquerTransmis(cache: CacheRegie, c: ControleEnAttente): CacheRegie {
@@ -160,11 +194,36 @@ export function marquerTransmis(cache: CacheRegie, c: ControleEnAttente): CacheR
     attente: cache.attente.filter((x) => x.controleId !== c.controleId),
     pieces: [...cache.pieces, ...pieces],
     echeances: cache.echeances.map((e) =>
-      e.echeanceId === c.echeanceId
-        ? { ...e, realisation: { dateReelle: c.dateReelle, resultat: c.resultat, controleId: c.controleId } }
+      e.echeanceId && e.echeanceId === c.echeanceId
+        ? {
+            ...e,
+            realisation: { dateReelle: c.dateReelle, resultat: c.resultat, controleId: c.controleId },
+            proposition: c.prochaineEcheanceProposee
+              ? { controleId: '', date: c.prochaineEcheanceProposee }
+              : e.proposition ?? null,
+          }
         : e,
     ),
+    spontanes: c.echeanceId
+      ? cache.spontanes
+      : [
+          {
+            controleId: c.controleId,
+            materielId: c.materielId,
+            nature: c.nature ?? 'AUTRE',
+            dateReelle: c.dateReelle,
+            resultat: c.resultat,
+            observations: c.observations,
+            controleur: c.controleur,
+            proposition: c.prochaineEcheanceProposee ?? null,
+          },
+          ...cache.spontanes.filter((s) => s.controleId !== c.controleId),
+        ],
   };
+}
+
+export function controlesSpontanesEnAttente(cache: CacheRegie): ControleEnAttente[] {
+  return cache.attente.filter((c) => !c.echeanceId);
 }
 
 export type EcheanceAffichee = EcheanceRegie & {
@@ -218,7 +277,7 @@ export function derniereRealisation(liste: EcheanceAffichee[], materielId: strin
 
 export function controlesOrphelins(cache: CacheRegie): ControleEnAttente[] {
   const ids = new Set(cache.echeances.map((e) => e.echeanceId));
-  return cache.attente.filter((c) => !ids.has(c.echeanceId));
+  return cache.attente.filter((c) => !!c.echeanceId && !ids.has(c.echeanceId));
 }
 
 export function nouvelIdControle(): string {

@@ -256,6 +256,8 @@ export const USER_GUIDE_SECTIONS: UserGuideSection[] = [
 
       'Avec le contrôle, vous pouvez signaler des anomalies (+ Anomalie, puis la gravité), joindre jusqu’à 10 photos et un rapport PDF. Ces éléments sont transmis à Régie-Tech. Si une pièce est refusée, ouvrez l’échéance pour la renvoyer ou la retirer.',
 
+      'Vous pouvez proposer la prochaine date d’échéance avec le contrôle. Régie-Tech ne l’applique qu’après validation. Le bouton Contrôle spontané transmet un contrôle fait sans échéance prévue ; Régie-Tech le signale.',
+
       'Les zones EPI et VGP restent en place. Les matériels sans échéance Régie-Tech se programment toujours directement dans CATRACK.',
 
     ],

@@ -24,6 +24,9 @@ import {
   nouvelIdControle,
   prochaineApres,
   refusDefinitif,
+  propositionValide,
+  controlesSpontanesEnAttente,
+  lireSpontanes,
 } from '../lib/regieEcheances.utils';
 
 const ech = (id: string, datePrevue: string, extra: Partial<EcheanceRegie> = {}): EcheanceRegie => ({
@@ -149,6 +152,32 @@ function test_complements() {
 
 test_complements();
 console.log('  ✓ anomalies et pièces du contrôle');
+function test_proposition() {
+  assert.equal(propositionValide('', '2026-12-28'), true);
+  assert.equal(propositionValide('2027-01-10', '2026-12-28'), true);
+  assert.equal(propositionValide('2026-12-28', '2026-12-28'), false);
+  const spontane: ControleEnAttente = {
+    ...controle,
+    echeanceId: '',
+    nature: 'EPI',
+    prochaineEcheanceProposee: '2027-06-01',
+  };
+  const corps = corpsControle(spontane);
+  assert.equal('echeanceId' in corps, false);
+  assert.equal(corps.nature, 'EPI');
+  assert.equal(corps.prochaineEcheanceProposee, '2027-06-01');
+  const lie = corpsControle({ ...controle, prochaineEcheanceProposee: '2027-06-01' });
+  assert.equal(lie.echeanceId, 'e1');
+  assert.equal('nature' in lie, false);
+  const transmis = marquerTransmis({ ...CACHE_VIDE, attente: [spontane] }, spontane);
+  assert.equal(transmis.spontanes[0].proposition, '2027-06-01');
+  assert.equal(controlesSpontanesEnAttente({ ...CACHE_VIDE, attente: [spontane] }).length, 1);
+  assert.equal(lireSpontanes({ spontanes: transmis.spontanes }).length, 1);
+  assert.deepEqual(lireCache(JSON.stringify({ echeances: [] })).spontanes, []);
+}
+
+test_proposition();
+console.log('  ✓ proposition et contrôle spontané');
 test_liaison();
 console.log('  ✓ liaison des échéances Régie-Tech');
 test_file_attente();

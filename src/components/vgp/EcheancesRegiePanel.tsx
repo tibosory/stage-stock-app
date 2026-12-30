@@ -12,6 +12,7 @@ import {
   etatEcheance,
   libelleSync,
   piecesOrphelines,
+  controlesSpontanesEnAttente,
 } from '../../lib/regieEcheances.utils';
 import { PiecesEnAttente } from './ComplementControle';
 import type { EcheancesRegie } from './useEcheancesRegie';
@@ -82,6 +83,35 @@ export function EcheancesRegiePanel({
             <TouchableOpacity style={[s.btn, s.btnAlone]} onPress={() => void regie.abandonner(c.controleId)}>
               <Text style={s.btnText}>Retirer ce contrôle</Text>
             </TouchableOpacity>
+          ) : null}
+        </Card>
+      ))}
+
+      {controlesSpontanesEnAttente(cache).map((c) => (
+        <Card key={c.controleId}>
+          <Text style={s.name}>{noms.get(c.materielId) ?? 'Matériel'}</Text>
+          <Text style={s.sub}>Contrôle spontané du {fmtDate(c.dateReelle)}</Text>
+          <Text style={[s.etat, { color: c.refus ? Colors.red : Colors.yellow }]}>
+            {c.refus ? `Refusé par Régie-Tech : ${c.refus}` : 'Contrôle en attente d’envoi'}
+          </Text>
+          {c.refus ? (
+            <TouchableOpacity style={[s.btn, s.btnAlone]} onPress={() => void regie.abandonner(c.controleId)}>
+              <Text style={s.btnText}>Retirer ce contrôle</Text>
+            </TouchableOpacity>
+          ) : null}
+        </Card>
+      ))}
+
+      {cache.spontanes.slice(0, 5).map((c) => (
+        <Card key={c.controleId}>
+          <Text style={s.name}>{noms.get(c.materielId) ?? 'Matériel'}</Text>
+          <Text style={s.sub}>
+            Contrôle spontané du {fmtDate(c.dateReelle)} · {NATURE_LABELS[c.nature] ?? c.nature} ·{' '}
+            {RESULTAT_LABELS[c.resultat as ResultatControle] ?? c.resultat}
+          </Text>
+          <Text style={[s.etat, { color: Colors.green }]}>Signalé à Régie-Tech</Text>
+          {c.proposition ? (
+            <Text style={s.sub}>Date proposée : {fmtDate(c.proposition)} · en attente de validation</Text>
           ) : null}
         </Card>
       ))}
